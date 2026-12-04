@@ -29,6 +29,7 @@ import BookManager from "./features/admin/BookManager";
 import ForgotPassword from "./features/auth/ForgotPassword";
 import OwnerUsers from "./features/owner/OwnerUsers";
 import VerifyRegistration from "./features/auth/VerifyRegistration";
+import VerifyEmailLogin from "./features/auth/VerifyEmailLogin";
 import MemberCirculation from "./features/circulation/MemberCirculation";
 import QrLabelsPage from "./features/circulation/QrLabelsPage";
 import BorrowDialog from "./features/circulation/BorrowDialog";
@@ -51,6 +52,8 @@ export default function App() {
   const [forgotOpen, setForgotOpen] = useState(false);
   const [registerEmail, setRegisterEmail] = useState("");
   const [registrationDelivery, setRegistrationDelivery] = useState<"local"|"email"|null>(null);
+  const [pendingLoginEmail, setPendingLoginEmail] = useState<string|null>(null);
+  const [pendingLoginDelivery, setPendingLoginDelivery] = useState<"local"|"email"|null>(null);
   const [user, setUser] =
     useState<User | null>(null);
   const [, setGoogleLinked] = useState(false);
@@ -285,6 +288,15 @@ export default function App() {
         setRegistrationDelivery(result.delivery === "local" ? "local" : "email");
         setAuthMode(null);
         setMessage(result.message || "Permintaan kode OTP berhasil diproses.");
+        return;
+      }
+
+      if (result.pending_otp && authMode === "login") {
+        setPendingLoginEmail(authForm.email.trim().toLowerCase());
+        setPendingLoginDelivery(result.delivery === "local" ? "local" : "email");
+        setAuthForm(previous => ({...previous, password:""}));
+        setAuthMode(null);
+        setMessage(result.message || "Masukkan kode OTP yang diterima melalui email untuk menyelesaikan login.");
         return;
       }
 
@@ -845,6 +857,25 @@ export default function App() {
           />
         )}
 
+        {pendingLoginEmail && !user && (
+          <VerifyEmailLogin email={pendingLoginEmail} delivery={pendingLoginDelivery}
+            onBack={() => {
+              setPendingLoginEmail(null); setPendingLoginDelivery(null);
+              setAuthMode("login"); resetMessages();
+            }}
+            onVerified={async (account, setup, linked) => {
+              setUser(account);
+              setSetupRequired(setup);
+              setGoogleLinked(linked);
+              setPendingLoginEmail(null);
+              setPendingLoginDelivery(null);
+              setAuthForm({display_name:"",email:"",password:""});
+              if (!setup) await loadFavorites();
+              if (!setup && isStaff(account.role)) await loadAdmin();
+              setMessage(`Selamat datang, ${account.display_name}!`);
+            }} />
+        )}
+
         {registerEmail && !user && (
           <VerifyRegistration email={registerEmail} delivery={registrationDelivery} onBack={() => {setRegisterEmail("");setRegistrationDelivery(null);setAuthMode("login");resetMessages();}} onVerified={async (account) => {
             setUser(account);setGoogleLinked(false);setRegisterEmail("");setRegistrationDelivery(null);setAuthForm({display_name:"",email:"",password:""});
@@ -853,7 +884,7 @@ export default function App() {
         )}
 
         {/* FORM LOGIN / REGISTER */}
-        {authMode && !user && !registerEmail && (
+        {authMode && !user && !registerEmail && !pendingLoginEmail && (
           <AuthPanel authMode={authMode} authForm={authForm} setAuthForm={setAuthForm} busy={busy} handleAuth={handleAuth} setAuthMode={setAuthMode} setForgotOpen={setForgotOpen} resetMessages={resetMessages} handleGoogle={() => handleGoogle(false)} />
         )}
 
