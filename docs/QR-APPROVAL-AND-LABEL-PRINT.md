@@ -3,7 +3,7 @@
 ## Alur final
 
 1. **Anggota:** pilih buku -> Ajukan Peminjaman (1 sampai 7 hari). Status internal `pending`, belum disetujui.
-2. **Owner/Admin:** menu **Sirkulasi** -> **01 Persetujuan pengajuan** -> klik **ACC pengajuan** atau **Tolak**. Tidak ada scan QR pada tahap ini.
+2. **Owner/Admin:** menu **Sirkulasi** -> **01 Persetujuan pengajuan** -> klik **ACC pengajuan** atau **Tolak**. QR pengajuan dari anggota bisa dipindai terlebih dahulu untuk mencari transaksi, tetapi **scan tidak wajib**.
 3. **Owner/Admin:** di **02 Serahkan buku fisik**, pilih pengajuan yang sudah di-ACC, lalu **scan label QR fisik** pada eksemplar yang diserahkan dan klik **Konfirmasi penyerahan**. Sistem memastikan kode cocok dengan judul dan eksemplar tidak sedang dipinjam. Baru di tahap ini status berubah menjadi `active`, stok berkurang, dan waktu pengembalian dihitung.
 4. **Owner/Admin:** di **03 Pengembalian buku**, scan kode QR -> klik **Periksa transaksi** -> lihat nama peminjam, judul, tenggat, dan estimasi denda -> **Selesaikan pengembalian**. Setelah konfirmasi, status berubah menjadi `returned` dan stok bertambah.
 
@@ -32,6 +32,7 @@ Menu **QR & Label** hanya terlihat oleh Owner/Admin aktif.
 - Cetak **satu label** atau **semua hasil filter** ke A4 (maksimal 150 per batch)
 - Pilih label kecil **62 × 46 mm** (3 kolom A4) atau sedang **92 × 64 mm** (2 kolom A4)
 - QR berisi **kode eksemplar**, bukan link login/identitas pengguna dan tidak memuat token
+- **Default satu QR kotak per label**. Barcode garis Code128 hanya ditambahkan bila petugas mencentang **Tambahkan barcode garis (opsional, scanner laser 1D)** sebelum mencetak
 - Kode copy **tidak berubah** ketika buku dipindahkan ke rak lain
 - Cetak melalui browser `window.print()`: jika tidak memiliki printer, gunakan **Save as PDF**; lembar cetak terpisah dari navbar, daftar, dan dark mode
 
