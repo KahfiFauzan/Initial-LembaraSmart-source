@@ -3,6 +3,7 @@ import { accountSetupRequired, accountSetupRoute } from "./account-setup";
 import { adminInvitationsRoute } from "./admin-invitations";
 import { registrationRoute } from "./registration";
 import { circulationRoute } from "./circulation";
+import { rackRoute } from "./racks";
 import { firebaseGoogleRoute } from "./firebase-auth";
 
 type Role = "user" | "admin" | "owner";
@@ -1154,6 +1155,9 @@ export default {
       // QR, permohonan buku fisik, dan pengembalian; otorisasi dari sesi D1.
       const noticeResponse = await notificationsRoute(request, env.DB, user, url);
       if (noticeResponse) return noticeResponse;
+
+      const rackResponse = await rackRoute(request, env, user, url);
+      if (rackResponse) return rackResponse;
 
       const circulation = await circulationRoute(request, env, user, url);
       if (circulation) return circulation;
