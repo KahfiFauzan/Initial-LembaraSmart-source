@@ -17,13 +17,18 @@ type CopyLabel = {
   rack_name: string | null;
   rack_room: string | null;
   retired_at: number | null;
+  condition_state: "good" | "lost" | "damaged";
+  edition_isbn: string | null;
+  report_open: number;
   borrowed: number;
 };
 type Format = "compact" | "medium";
 const MAX_BATCH = 150;
 
 function status(copy: CopyLabel) {
-  return copy.retired_at ? "Ditarik dari koleksi" : copy.borrowed ? "Sedang dipinjam" : "Siap dipinjam";
+  return copy.retired_at
+    ? copy.condition_state==="lost"?"Hilang (ditarik)":copy.condition_state==="damaged"?"Rusak (ditarik)":"Ditarik"
+    : copy.report_open?"Laporan kondisi pending":copy.borrowed?"Sedang dipinjam":"Siap dipinjam";
 }
 
 export function PrintedLabel({ copy, includeLaserBarcode = false }: { copy: CopyLabel; includeLaserBarcode?: boolean }) {
@@ -109,14 +114,15 @@ export default function QrLabelsPage() {
     (bookId === "all" || String(copy.book_id) === bookId) &&
     (availability === "all" ||
       (availability === "active" && !copy.retired_at) ||
-      (availability === "ready" && !copy.retired_at && !copy.borrowed) ||
+      (availability === "ready" && !copy.retired_at && !copy.borrowed && !copy.report_open) ||
       (availability === "borrowed" && !copy.retired_at && !!copy.borrowed) ||
+      (availability === "reported" && !!copy.report_open) ||
       (availability === "retired" && !!copy.retired_at))
   ), [copies, bookId, availability]);
   const active = filtered.find(copy => copy.id === selectedId) ?? filtered[0] ?? null;
 
   function startPrint(items: CopyLabel[]) {
-    if (!items.length || items.length > MAX_BATCH) return;
+    if (!items.length || items.length > MAX_BATCH || items.some(copy=>!!copy.retired_at||!!copy.report_open)) return;
     // Render the print-only labels synchronously BEFORE the print dialog opens.
     // This avoids blank print previews caused by asynchronous state updates.
     flushSync(() => setPrinting(items));
@@ -124,8 +130,9 @@ export default function QrLabelsPage() {
     window.print();
   }
 
-  const ready = copies.filter(copy => !copy.retired_at && !copy.borrowed).length;
+  const ready = copies.filter(copy => !copy.retired_at && !copy.borrowed && !copy.report_open).length;
   const borrowed = copies.filter(copy => !copy.retired_at && !!copy.borrowed).length;
+  const printable = filtered.filter(copy => !copy.retired_at && !copy.report_open);
 
   return (
     <section className="ls-qr-page" aria-labelledby="ls-qr-title">
@@ -165,6 +172,7 @@ export default function QrLabelsPage() {
                 <option value="active">Semua label aktif</option>
                 <option value="ready">Tersedia</option>
                 <option value="borrowed">Sedang dipinjam</option>
+                <option value="reported">Dalam pemeriksaan</option>
                 <option value="retired">Ditarik</option>
                 <option value="all">Semua status</option>
               </select>
@@ -181,7 +189,7 @@ export default function QrLabelsPage() {
                     <small>{copy.copy_code}</small>
                     <small>{copy.rack_code ? "Rak " + copy.rack_code : "Rak belum diatur"}</small>
                   </span>
-                  <span className={copy.retired_at ? "ls-qr-status retired" : copy.borrowed ? "ls-qr-status loaned" : "ls-qr-status ready"}>
+                  <span className={copy.retired_at ? "ls-qr-status retired" : copy.report_open ? "ls-qr-status loaned" : copy.borrowed ? "ls-qr-status loaned" : "ls-qr-status ready"}>
                     {status(copy)}
                   </span>
                 </button>
@@ -202,7 +210,13 @@ export default function QrLabelsPage() {
               <p className="ls-qr-preview-author">{active.author}</p>
               <div className="ls-qr-preview-meta"><span>Eksemplar {active.copy_number}</span><span>{active.rack_code ? "Rak " + active.rack_code : "Rak belum diatur"}</span></div>
             </div>
-            <p className="ls-qr-note">QR ini adalah identitas buku fisik (LSB-...), untuk scan ketika buku diserahkan dan dikembalikan. Tidak dipakai untuk ACC pengajuan anggota.</p>
+            <p className="ls-qr-note">
+              {active.retired_at
+                ? "Label ini sudah TIDAK AKTIF karena buku ditarik. Jangan cetak atau gunakan kembali. Jika ada pengganti, gunakan kode LSB baru."
+                : active.report_open
+                  ? "Eksemplar sedang dalam pemeriksaan hilang/rusak. Label diblokir sementara sampai keputusan dibuat."
+                  : "QR ini adalah identitas buku fisik (LSB-...), untuk scan saat penyerahan dan pengembalian. Bukan untuk ACC anggota."}
+            </p>
           </> : <p className="ls-qr-placeholder">Pilih eksemplar untuk melihat QR ukuran besar.</p>}
           <div className="ls-qr-print-actions">
             <label>Ukuran kertas label
@@ -216,10 +230,10 @@ export default function QrLabelsPage() {
                 onChange={event => setIncludeLaserBarcode(event.target.checked)} />
               Tambahkan barcode garis (opsional, hanya untuk scanner laser 1D)
             </label>
-            <button className="ls-qr-print-primary" type="button" disabled={!active}
+            <button className="ls-qr-print-primary" type="button" disabled={!active||!!active.retired_at||!!active.report_open}
               onClick={() => active && startPrint([active])}>Cetak label ini</button>
-            <button className="ls-qr-print-secondary" type="button" disabled={!filtered.length || filtered.length > MAX_BATCH}
-              onClick={() => startPrint(filtered)}>Cetak {filtered.length} label (A4)</button>
+            <button className="ls-qr-print-secondary" type="button" disabled={!printable.length || printable.length > MAX_BATCH}
+              onClick={() => startPrint(printable)}>Cetak {printable.length} label aktif (A4)</button>
             {filtered.length > MAX_BATCH && <small>Untuk cetak massal, batasi pilihan hingga {MAX_BATCH} label per proses.</small>}
           </div>
         </div>
