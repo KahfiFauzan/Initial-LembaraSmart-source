@@ -23,7 +23,7 @@
 .loan-pill.active{background:#E8F2EC;color:#256547}.loan-pill.pending{background:#FFF4DB;color:#8D682C}.loan-pill.returned{background:#EBF1F8;color:#3B779A}
 .action-link{background:transparent;border:0;color:var(--ls-blue);font-size:11px;text-decoration:underline;padding:4px 3px}
 @media(max-width:800px){.circulation-grid{grid-template-columns:1fr}}
-@media print{body *{visibility:hidden !important}.circulation-labels .copy-label-grid,.circulation-labels .copy-label-grid *{visibility:visible !important}.circulation-labels .copy-label-grid{position:absolute;left:15px;top:15px;display:grid;grid-template-columns:repeat(4,1fr);width:95%}.copy-label{break-inside:avoid}}
+/* Printing now belongs exclusively to the dedicated QR page / portal. */
 
 .copy-barcode{max-width:185px;max-height:45px;width:100%}
 
@@ -37,3 +37,42 @@
 
 .circulation-table tr.circulation-target td{background:var(--ls-elevated);border-bottom-color:var(--ls-blue)}
 .circulation-table tr.circulation-target td:first-child{box-shadow:inset 3px 0 0 var(--ls-blue)}
+
+/* Three clear, independent stages: ACC, physical handoff, and return. */
+.circulation-workflow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--ls-border);background:var(--ls-paper);margin:0 0 22px}
+.circulation-workflow span{display:flex;align-items:center;gap:12px;padding:18px 17px;color:var(--ls-navy);border-right:1px solid var(--ls-border);font-size:12px;font-weight:700}
+.circulation-workflow span:last-child{border-right:0}
+.circulation-workflow strong{font:400 24px "Instrument Serif",Georgia,serif;color:var(--ls-blue)}
+.circulation-work-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:20px;align-items:start}
+.circulation-step{border-radius:4px;min-height:340px;padding:22px}
+.circulation-step-title{display:flex;gap:12px;align-items:start;margin-bottom:23px;padding-bottom:18px;border-bottom:1px solid var(--ls-border)}
+.circulation-step-number{flex:none;font:400 30px/1 "Instrument Serif",Georgia,serif;color:var(--ls-blue)}
+.circulation-step-title h3{font:400 25px/1.15 "Instrument Serif",Georgia,serif}
+.circulation-step-title p{margin:8px 0 0;font-size:11px;color:var(--ls-muted);line-height:1.7}
+.circulation-approval-list{display:flex;flex-direction:column;gap:10px;max-height:470px;overflow-y:auto}
+.circulation-approval-card{display:flex;flex-direction:column;gap:6px;border:1px solid var(--ls-border);padding:15px;background:var(--ls-panel)}
+.circulation-approval-card small{font-size:10px;color:var(--ls-blue)}
+.circulation-approval-card strong{font-size:14px;line-height:1.4;color:var(--ls-navy)}
+.circulation-approval-card span{font-size:11px;color:var(--ls-muted)}
+.circulation-approval-actions{display:flex;flex-wrap:wrap;gap:8px}
+.circulation-approval-actions .button{margin-top:9px;font-size:11px;padding:10px}
+.circulation-approval-list .button-primary{background:var(--ls-brand-blue)}
+.circulation-empty{font-size:12px;color:var(--ls-muted);padding:8px}
+.circulation-context{background:var(--ls-elevated);border-left:3px solid var(--ls-blue);padding:12px;margin:14px 0!important;font-size:11px!important;color:var(--ls-navy)!important}
+.circulation-step-hint{font-size:11px!important;line-height:1.7;margin:14px 0 0!important;color:var(--ls-muted)}
+.circulation-step>.button{width:100%;margin-top:13px}
+.circulation-return-preview{display:flex;flex-direction:column;gap:8px;margin-top:15px;background:var(--ls-elevated);border:1px solid var(--ls-border);padding:15px}
+.circulation-return-preview>small{font-size:10px;color:var(--ls-blue);letter-spacing:.06em}
+.circulation-return-preview strong{font-size:14px}
+.circulation-return-preview span{font-size:11px;color:var(--ls-muted)}
+.circulation-return-preview .button{margin-top:10px}
+.circulation-label-shortcut{padding:18px 22px;background:var(--ls-elevated);border:1px solid var(--ls-border);display:flex;justify-content:space-between;align-items:center;gap:15px;margin:0 0 22px}
+.circulation-label-shortcut strong{font-size:13px;color:var(--ls-navy)}
+.circulation-label-shortcut p{font-size:11px;color:var(--ls-muted);margin:6px 0 0;line-height:1.65}
+.circulation-label-shortcut button{white-space:nowrap}
+.circulation-table-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.circulation-table-heading .button{margin-top:0;font-size:11px;padding:8px 12px}
+.circulation-table .loan-pill.approved{background:#E6F1FC;color:#286487}
+:root[data-theme="dark"] .circulation-table .loan-pill.approved{background:#1D506F;color:#D1EDFD}
+@media(max-width:1130px){.circulation-work-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.circulation-step:last-child{grid-column:1/-1}}
+@media(max-width:750px){.circulation-work-grid{grid-template-columns:1fr}.circulation-step:last-child{grid-column:auto}.circulation-workflow{grid-template-columns:1fr}.circulation-workflow span{border-right:0;border-bottom:1px solid var(--ls-border)}.circulation-workflow span:last-child{border:0}.circulation-label-shortcut{align-items:start;flex-direction:column}}
