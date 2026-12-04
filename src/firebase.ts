@@ -9,9 +9,11 @@ const firebaseConfig = {
 };
 
 // Authentication via D1 remains usable if Firebase has not been configured.
-const configured = Object.values(firebaseConfig).every(
-  value => typeof value === "string" && value.trim().length > 0
-);
+const configured = Object.values(firebaseConfig).every(value => {
+  if (typeof value !== "string" || !value.trim()) return false;
+  // Template values are never a valid Firebase project configuration.
+  return !/^(replace[-_]|your[-_]|changeme|example)/i.test(value.trim());
+});
 const app = configured
   ? (getApps().length ? getApp() : initializeApp(firebaseConfig))
   : null;
