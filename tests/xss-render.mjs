@@ -11,7 +11,7 @@ const outfile=join(process.cwd(),".security-bookcard-ssr.mjs");
 try {
   await build({
     entryPoints:["src/components/books/BookCard.tsx"],
-    bundle:true,platform:"node",format:"esm",outfile,
+    bundle:true,platform:"node",format:"esm",jsx:"automatic",outfile,
     external:["react","react/*","react-dom","react-dom/*"],
     loader:{".css":"empty"},
     logLevel:"silent"
