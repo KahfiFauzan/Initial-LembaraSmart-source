@@ -1,0 +1,37 @@
+.ls-detail{padding:24px 0 70px;color:var(--ls-navy)}
+.ls-detail-top{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:6px 0 28px;border-bottom:1px solid var(--ls-border)}
+.ls-detail-back{border:0;background:transparent;color:var(--ls-blue);font-size:12px;font-weight:700;padding:10px 0}
+.ls-detail-back span{font-size:18px;margin-right:7px}
+.ls-detail-back:hover{text-decoration:underline}
+.ls-detail-kicker{color:var(--ls-muted);font-size:10px;font-weight:700;letter-spacing:.14em}
+.ls-detail-layout{display:grid;grid-template-columns:minmax(240px,.8fr) minmax(0,1.18fr);gap:clamp(30px,6vw,100px);padding-top:42px;align-items:start}
+.ls-detail-cover-col{display:flex;flex-direction:column;align-items:center}
+.ls-detail-cover{width:100%;max-width:410px;aspect-ratio:.8;background:var(--ls-elevated);padding:24px;box-shadow:0 18px 36px var(--ls-shadow)}
+.ls-detail-cover .book-cover{width:100%;height:100%;padding:0;background:transparent}
+.ls-detail-cover .book-cover img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(9px 14px 14px rgba(8,25,39,.22))}
+.ls-detail-cover-note{display:block;margin-top:15px;color:var(--ls-muted);font-size:11px;text-align:center;line-height:1.6}
+.ls-detail-category{font-size:10px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--ls-blue)}
+.ls-detail-content h1{font:400 clamp(39px,4.8vw,68px)/1.04 "Instrument Serif",Georgia,serif;letter-spacing:-.035em;margin:18px 0;color:var(--ls-navy)}
+.ls-detail-author{font-size:14px;color:var(--ls-muted);margin:0 0 19px}
+.ls-detail-author strong{color:var(--ls-navy);font-weight:600}
+.ls-detail-availability{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--ls-success);font-weight:700;margin:0 0 32px}
+.ls-detail-dot{width:8px;height:8px;border-radius:50%;background:currentColor}
+.ls-detail-availability:has(.is-empty){color:var(--ls-danger)}
+.ls-detail-facts{border-top:1px solid var(--ls-border);border-bottom:1px solid var(--ls-border);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;padding:22px 0}
+.ls-detail-facts div{display:flex;flex-direction:column;gap:8px;min-width:0}
+.ls-detail-facts span{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--ls-muted)}
+.ls-detail-facts strong{font-size:12px;line-height:1.5;color:var(--ls-navy);overflow-wrap:anywhere}
+.ls-detail-description{margin-top:31px}
+.ls-detail-description h2{font:400 31px/1.1 "Instrument Serif",Georgia,serif;margin:0 0 14px;color:var(--ls-navy)}
+.ls-detail-description p{font-size:14px;line-height:1.95;white-space:pre-wrap;color:var(--ls-muted);margin:0}
+.ls-detail-cta{margin-top:32px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:11px}
+.ls-detail-cta p{font-weight:700;font-size:12px;margin:0 0 2px;grid-column:1/-1}
+.ls-detail-borrow{background:var(--ls-brand-blue);border:1px solid var(--ls-brand-blue);color:#fff;padding:14px 16px;font-weight:700;font-size:12px;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:12px;border-radius:3px}
+.ls-detail-borrow:hover:not(:disabled){background:var(--ls-brand-navy);border-color:var(--ls-brand-navy)}
+.ls-detail-borrow:disabled{opacity:.55;cursor:not-allowed}
+.ls-detail-save{border:1px solid var(--ls-border);background:var(--ls-paper);color:var(--ls-navy);font-size:11px;font-weight:700;padding:12px;border-radius:3px}
+.ls-detail-save:hover:not(:disabled){border-color:var(--ls-blue)}
+.ls-detail-borrow:focus-visible,.ls-detail-save:focus-visible,.ls-detail-back:focus-visible{outline:2px solid var(--ls-blue);outline-offset:3px}
+.ls-detail-policy{border-top:1px solid var(--ls-border);margin:24px 0 0;padding-top:18px;color:var(--ls-muted);font-size:11px;line-height:1.75}
+@media(max-width:760px){.ls-detail-layout{grid-template-columns:1fr;gap:30px;padding-top:26px}.ls-detail-cover{max-width:330px}.ls-detail-top{align-items:flex-start}.ls-detail-kicker{display:none}.ls-detail-content h1{font-size:47px}}
+@media(max-width:460px){.ls-detail-cover{max-width:285px;padding:15px}.ls-detail-content h1{font-size:40px}.ls-detail-facts{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.ls-detail-cta{grid-template-columns:1fr}}
