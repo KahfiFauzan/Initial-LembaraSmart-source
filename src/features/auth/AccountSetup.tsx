@@ -7,6 +7,7 @@ import "./AccountSetup.css";
 type Props = { user: User; onComplete: () => void };
 
 export default function AccountSetup({ user, onComplete }: Props) {
+  const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -41,7 +42,7 @@ export default function AccountSetup({ user, onComplete }: Props) {
     setError("");
     try {
       await api("/api/account/setup/confirm", jsonRequest("POST", {
-        email, code, new_password: newPassword,
+        email, code, display_name: displayName.trim(), new_password: newPassword,
       }));
       setNewPassword("");
       setConfirmPassword("");
@@ -56,11 +57,12 @@ export default function AccountSetup({ user, onComplete }: Props) {
       <div className="ls-onboarding-brand">
         <img src="/lembarasmart-horizontal.png" alt="LembaraSmart" />
       </div>
-      <p className="ls-onboarding-kicker">AKTIVASI AKUN {user.role === "owner" ? "OWNER" : "ADMIN"}</p>
-      <h1 id="setup-title">Amankan akun sebelum mulai.</h1>
+      <p className="ls-onboarding-kicker">PENDAFTARAN {user.role === "owner" ? "OWNER" : "ADMIN"} PRIBADI</p>
+      <h1 id="setup-title">Buat akun pribadi.</h1>
       <p className="ls-onboarding-intro">
-        Kamu masuk dengan akun contoh <strong>{user.email}</strong>. Ganti ke Gmail pribadimu,
-        verifikasi dengan OTP, lalu buat kata sandi baru. Akses pengelolaan baru aktif setelah selesai.
+        Kamu sudah login menggunakan akun dummy <strong>{user.email}</strong>.
+        Buat akun {user.role === "owner" ? "Owner" : "Admin"} baru dengan email pribadi,
+        kode OTP, dan password yang berbeda. Akun dummy tetap ada untuk pengujian lokal.
       </p>
       <div className="ls-onboarding-steps">
         <span className={stage === "email" ? "active" : ""}>01 · Email baru</span>
@@ -70,6 +72,10 @@ export default function AccountSetup({ user, onComplete }: Props) {
       {error && <p className="ls-onboarding-error" role="alert">{error}</p>}
       {stage === "email" ? (
         <form className="ls-onboarding-form" onSubmit={requestCode}>
+          <label htmlFor="ls-display-name">Nama akun baru</label>
+          <input id="ls-display-name" type="text" required minLength={2} maxLength={80}
+            autoComplete="name" placeholder="Nama lengkap"
+            value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
           <label htmlFor="ls-new-email">Alamat email baru (Gmail)</label>
           <input id="ls-new-email" type="email" required autoComplete="email"
             placeholder="nama@gmail.com" value={email} maxLength={254}
@@ -80,7 +86,7 @@ export default function AccountSetup({ user, onComplete }: Props) {
         </form>
       ) : (
         <form className="ls-onboarding-form" onSubmit={verifyCode}>
-          <p className="ls-onboarding-target">Kode dikirim ke <strong>{email}</strong></p>
+          <p className="ls-onboarding-target">Akun baru: <strong>{displayName}</strong> ({email})</p>
           <label htmlFor="ls-email-code">Kode verifikasi 6 digit</label>
           <input id="ls-email-code" required inputMode="numeric" autoComplete="one-time-code"
             placeholder="000000" minLength={6} maxLength={6} pattern="[0-9]{6}"
@@ -103,8 +109,10 @@ export default function AccountSetup({ user, onComplete }: Props) {
         </form>
       )}
       <p className="ls-onboarding-footer">
-        Untuk pengujian lokal tanpa layanan email, kode OTP dicetak di terminal Worker.
-        Untuk website online, OTP dikirim ke email baru melalui penyedia email yang dikonfigurasi.
+        Form ini hanya tersedia melalui localhost setelah login akun dummy.
+        Jika layanan email belum disetel, OTP pengujian tampil di terminal Worker,
+        bukan dikirim ke Gmail. Setelah selesai, login menggunakan akun baru.
+        Akun dummy tidak boleh dipakai lewat ngrok atau website publik.
       </p>
     </section>
   );
