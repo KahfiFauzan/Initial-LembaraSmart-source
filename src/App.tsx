@@ -50,6 +50,7 @@ const BLANK_BOOK: BookForm = {
 export default function App() {
   const [forgotOpen, setForgotOpen] = useState(false);
   const [registerEmail, setRegisterEmail] = useState("");
+  const [registrationDelivery, setRegistrationDelivery] = useState<"local"|"email"|null>(null);
   const [user, setUser] =
     useState<User | null>(null);
   const [, setGoogleLinked] = useState(false);
@@ -281,8 +282,9 @@ export default function App() {
       if (authMode === "register") {
         if (!result.pending) throw new Error("Pendaftaran belum dikirim sebagai OTP.");
         setRegisterEmail(authForm.email.trim().toLowerCase());
+        setRegistrationDelivery(result.delivery === "local" ? "local" : "email");
         setAuthMode(null);
-        setMessage("Kode OTP pendaftaran sudah diminta. Cek email atau terminal lokal.");
+        setMessage(result.message || "Permintaan kode OTP berhasil diproses.");
         return;
       }
 
@@ -844,8 +846,8 @@ export default function App() {
         )}
 
         {registerEmail && !user && (
-          <VerifyRegistration email={registerEmail} onBack={() => {setRegisterEmail("");setAuthMode("login");resetMessages();}} onVerified={async (account) => {
-            setUser(account);setGoogleLinked(false);setRegisterEmail("");setAuthForm({display_name:"",email:"",password:""});
+          <VerifyRegistration email={registerEmail} delivery={registrationDelivery} onBack={() => {setRegisterEmail("");setRegistrationDelivery(null);setAuthMode("login");resetMessages();}} onVerified={async (account) => {
+            setUser(account);setGoogleLinked(false);setRegisterEmail("");setRegistrationDelivery(null);setAuthForm({display_name:"",email:"",password:""});
             await loadFavorites();setMessage(`Akun berhasil diverifikasi. Selamat datang, ${account.display_name}!`);
           }} />
         )}
