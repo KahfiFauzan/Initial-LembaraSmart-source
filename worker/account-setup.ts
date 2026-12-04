@@ -13,6 +13,10 @@ const fail = (message: string, status = 400) => response({ success: false, messa
 const hex = (b: Uint8Array) => Array.from(b, n => n.toString(16).padStart(2, "0")).join("");
 const normalize = (v: unknown) => typeof v === "string" ? v.trim().toLowerCase() : "";
 const localHost = (url: URL) => ["localhost", "127.0.0.1"].includes(url.hostname);
+// Bootstrap staff accounts must never work through ngrok/proxies, even with Host rewritten.
+const directLocal = (request: Request, url: URL) =>
+  localHost(url) && !["x-forwarded-host", "x-forwarded-for", "forwarded", "x-original-host"]
+    .some(header => request.headers.has(header));
 
 async function hmac(env: SetupEnv, value: string): Promise<string> {
   if (!env.PASSWORD_RESET_SECRET || env.PASSWORD_RESET_SECRET.length < 32) throw new Error("PASSWORD_RESET_SECRET not configured");
@@ -68,7 +72,16 @@ export async function accountSetupRoute(request: Request, envInput: Env, url: UR
   if (request.method !== "POST" || !["/api/account/setup/request", "/api/account/setup/confirm"].includes(path)) return null;
   const env = envInput as SetupEnv;
   if (!(await accountSetupRequired(env.DB, user.id))) return fail("Akun sudah aktif.", 409);
+  // Restrict registration to an authenticated seeded account, never a regular Owner/Admin.
+  const isDemoOwner = user.role === "owner" && user.email.toLowerCase() === "owner@example.com";
+  const isDemoAdmin = user.role === "admin" && user.email.toLowerCase() === "admin@example.com";
+  if (!isDemoOwner && !isDemoAdmin) return fail("Hanya akun dummy yang dapat mendaftarkan akun staff baru.", 403);
+  if (!directLocal(request, url)) return fail("Pendaftaran lewat akun dummy hanya tersedia di localhost, bukan ngrok atau hosting publik.", 403);
   if (!env.PASSWORD_RESET_SECRET || env.PASSWORD_RESET_SECRET.length < 32) return fail("Secret verifikasi email belum dikonfigurasi.", 503);
+  if (isDemoOwner) {
+    const owner = await env.DB.prepare("SELECT user_id FROM owner_accounts WHERE slot=2").first();
+    if (owner) return fail("Owner pribadi sudah terdaftar. Silakan login dengan akun Owner pribadi.", 409);
+  }
   const payload = await request.json().catch(() => null) as Record<string, unknown> | null;
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) return fail("Data tidak valid.");
   const email = normalize(payload.email);
@@ -120,25 +133,49 @@ export async function accountSetupRoute(request: Request, envInput: Env, url: UR
     .bind(user.id).run();
   const expected = await hmac(env, `setup:${user.id}:${email}:${code}`);
   if (!safeEq(old.code_hash, expected)) return fail("Kode OTP salah.", 400);
+  const displayName = typeof payload.display_name === "string" ? payload.display_name.trim() : "";
+  if (displayName.length < 2 || displayName.length > 80) return fail("Nama akun harus 2–80 karakter.");
   const current = await env.DB.prepare("SELECT password_hash,password_salt FROM users WHERE id=?")
     .bind(user.id).first<{ password_hash: string; password_salt: string }>();
-  if (!current) return fail("Akun tidak ditemukan.", 404);
+  if (!current) return fail("Akun dummy tidak ditemukan.", 404);
   if (safeEq(await pbkdf2(password, current.password_salt), current.password_hash)) {
-    return fail("Password baru harus berbeda dengan password sementara.");
+    return fail("Password baru harus berbeda dengan password dummy.");
   }
   const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
   const hash = await pbkdf2(password, salt);
+  const accountRole = isDemoOwner ? "user" : "admin";
+  // Validate OTP again in SQL: the new staff account must only be inserted if
+  // the logged-in demo account has a valid, unused OTP for that exact email.
+  // D1 batch runs atomically, so failure never leaves a partial Owner grant.
+  const insert = env.DB.prepare(`INSERT INTO users
+    (display_name,email,password_hash,password_salt,role,must_complete_setup)
+    SELECT ?,?,?,?,?,0
+    WHERE EXISTS (SELECT 1 FROM pending_account_emails
+      WHERE user_id=? AND new_email=? AND code_hash=? AND expires_at>? AND attempts<=5)
+    ${isDemoOwner ? "AND NOT EXISTS (SELECT 1 FROM owner_accounts WHERE slot=2)" : ""}`)
+    .bind(displayName, email, hash, salt, accountRole, user.id, email, expected, Date.now());
+  const commands = [insert];
+  if (isDemoOwner) {
+    commands.push(env.DB.prepare(`INSERT INTO owner_accounts(slot,user_id)
+      SELECT 2,id FROM users WHERE email=?
+      AND EXISTS (SELECT 1 FROM pending_account_emails
+        WHERE user_id=? AND new_email=? AND code_hash=? AND expires_at>? AND attempts<=5)
+      AND NOT EXISTS (SELECT 1 FROM owner_accounts WHERE slot=2)`)
+      .bind(email, user.id, email, expected, Date.now()));
+  }
+  commands.push(
+    env.DB.prepare("DELETE FROM pending_account_emails WHERE user_id=?").bind(user.id),
+    env.DB.prepare("DELETE FROM sessions WHERE user_id=?").bind(user.id),
+  );
   try {
-    const updated = await env.DB.batch([
-      env.DB.prepare(`UPDATE users SET email=?,password_hash=?,password_salt=?,must_complete_setup=0
-        WHERE id=? AND must_complete_setup=1 AND EXISTS (SELECT 1 FROM pending_account_emails
-          WHERE user_id=? AND new_email=? AND code_hash=? AND expires_at>? AND attempts<=5)`)
-        .bind(email, hash, salt, user.id, user.id, email, expected, Date.now()),
-      env.DB.prepare("DELETE FROM pending_account_emails WHERE user_id=?").bind(user.id),
-      env.DB.prepare("DELETE FROM sessions WHERE user_id=?").bind(user.id),
-      env.DB.prepare("DELETE FROM firebase_identities WHERE user_id=?").bind(user.id),
-    ]);
-    if (!updated[0].meta.changes) return fail("Kode tidak berlaku atau sudah digunakan.", 409);
-  } catch { return fail("Email tidak dapat digunakan. Periksa apakah sudah terdaftar.", 409); }
-  return response({ success: true, message: "Akun telah diaktifkan. Masuk kembali dengan email dan password baru." }, 200);
+    const updated = await env.DB.batch(commands);
+    if (!updated[0].meta.changes || (isDemoOwner && !updated[1].meta.changes)) {
+      return fail("Pendaftaran tidak dapat dilanjutkan. OTP mungkin kedaluwarsa atau Owner sudah terdaftar.", 409);
+    }
+  } catch {
+    return fail("Akun gagal dibuat. Pastikan email belum dipakai dan migrasi D1 sudah dijalankan.", 409);
+  }
+  return response({ success: true, message: isDemoOwner
+    ? "Owner pribadi berhasil dibuat. Akun dummy tetap tersedia di localhost. Silakan login dengan email dan password baru."
+    : "Admin pribadi berhasil dibuat. Akun dummy tetap tersedia di localhost. Silakan login dengan email dan password baru." }, 200);
 }
