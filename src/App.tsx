@@ -778,7 +778,7 @@ export default function App() {
             setAdminBooks([]);
             setView("home");
             setAuthMode("login");
-            setMessage("Email terverifikasi dan password diganti. Silakan login dengan akun baru.");
+            setMessage("Akun pribadi berhasil dibuat. Silakan login dengan email dan password baru; akun dummy tetap tersedia di localhost.");
           }} />
         ) : (<>
         {(view === "admin" || view === "owner" || view === "loans" || view === "racks") && <LibraryHero view={view} count={catalog.length} />}
