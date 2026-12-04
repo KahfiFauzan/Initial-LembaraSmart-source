@@ -178,3 +178,28 @@ try:
 except sqlite3.IntegrityError:
     pass
 print("OK: migration 0016, book synopsis/page count and validation")
+
+# Migration 0017 is additive: existing history and active loans are intact.
+DB.executescript((MIGRATIONS / "0017_two_step_loan_approval.sql").read_text(encoding="utf-8"))
+assert DB.execute("SELECT status,approved_at FROM loan_requests WHERE id=?", (original_id,)).fetchone() == ("returned", None)
+DB.execute("INSERT INTO loan_requests(user_id,book_id,duration_days,requested_at) VALUES(?,?,?,?)",
+    (reader,1,4,now))
+approval_id = DB.execute("SELECT last_insert_rowid()").fetchone()[0]
+stock_before = DB.execute("SELECT stock FROM books WHERE id=1").fetchone()[0]
+try:
+    DB.execute("UPDATE loan_requests SET status='active',copy_id=?,issued_at=?,due_at=? WHERE id=?",
+        (copy_one,now,now+4*86400000,approval_id))
+    raise AssertionError("Checkout without staff ACC should be rejected by trigger")
+except sqlite3.IntegrityError:
+    pass
+assert DB.execute("SELECT stock FROM books WHERE id=1").fetchone()[0] == stock_before
+assert DB.execute("SELECT status FROM loan_requests WHERE id=?", (approval_id,)).fetchone()[0] == "pending"
+DB.execute("UPDATE loan_requests SET approved_at=?,approved_by=? WHERE id=?",
+    (now,personal_id,approval_id))
+DB.execute("UPDATE loan_requests SET status='active',copy_id=?,issued_at=?,due_at=? WHERE id=?",
+    (copy_one,now,now+4*86400000,approval_id))
+assert DB.execute("SELECT stock FROM books WHERE id=1").fetchone()[0] == stock_before-1
+DB.execute("UPDATE loan_requests SET status='returned',returned_at=? WHERE id=?", (now,approval_id))
+assert DB.execute("SELECT stock FROM books WHERE id=1").fetchone()[0] == stock_before
+assert DB.execute("SELECT approved_by FROM loan_requests WHERE id=?", (approval_id,)).fetchone()[0] == personal_id
+print("OK: migration 0017, no history rebuild, ACC required by trigger and stock safe")
