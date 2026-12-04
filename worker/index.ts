@@ -218,6 +218,38 @@ async function hasGoogleLinked(
   return Boolean(row?.linked);
 }
 
+
+// Throttle failed logins by address and account without exposing whether an email exists.
+// Uses the existing password_reset_limits table as a generic rate-limit store.
+async function loginLimitKeys(request: Request, email: string): Promise<string[]> {
+  const ip = request.headers.get("CF-Connecting-IP") || "local";
+  return Promise.all([
+    sha256("login-ip:" + ip),
+    sha256("login-account:" + email),
+  ]);
+}
+async function tooManyLogins(db: D1Database, keys: string[]): Promise<boolean> {
+  const now = Date.now();
+  for (let i = 0; i < keys.length; i++) {
+    const entry = await db.prepare(
+      "SELECT window_started,counter FROM password_reset_limits WHERE key_hash=?"
+    ).bind(keys[i]).first<{window_started:number;counter:number}>();
+    if (entry && now - entry.window_started < 15 * 60_000 && entry.counter >= (i === 0 ? 20 : 8)) return true;
+  }
+  return false;
+}
+async function recordFailedLogin(db: D1Database, keys: string[]): Promise<void> {
+  const now = Date.now();
+  for (const key of keys) {
+    await db.prepare(`INSERT INTO password_reset_limits(key_hash,window_started,counter)
+      VALUES(?,?,1)
+      ON CONFLICT(key_hash) DO UPDATE SET
+      counter=CASE WHEN excluded.window_started-window_started>=900000 THEN 1 ELSE counter+1 END,
+      window_started=CASE WHEN excluded.window_started-window_started>=900000 THEN excluded.window_started ELSE window_started END`
+    ).bind(key,now).run();
+  }
+}
+
 function correctOrigin(
   request: Request,
   url: URL
@@ -633,6 +665,12 @@ export default {
           );
         }
 
+        // Apply limits before costly PBKDF2 comparison.
+        const loginKeys = await loginLimitKeys(request, email);
+        if (await tooManyLogins(env.DB, loginKeys)) {
+          return fail("Terlalu banyak percobaan login. Coba lagi dalam 15 menit.", 429);
+        }
+
         const account = await env.DB.prepare(
           "SELECT u.id, u.display_name, u.email, " +
           "CASE WHEN o.user_id IS NOT NULL THEN 'owner' ELSE u.role END AS role, " +
@@ -653,11 +691,16 @@ export default {
             account.password_hash
           )
         ) {
+          await recordFailedLogin(env.DB, loginKeys);
           return fail(
             "Email atau kata sandi salah.",
             401
           );
         }
+
+        // Successful authentication clears the account-specific failure count.
+        await env.DB.prepare("DELETE FROM password_reset_limits WHERE key_hash=?")
+          .bind(loginKeys[1]).run();
 
         const sessionCookie =
           await createSession(
