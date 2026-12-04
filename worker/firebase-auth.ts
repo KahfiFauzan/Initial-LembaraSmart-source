@@ -165,13 +165,50 @@ export async function firebaseGoogleRoute(
   if (!user) {
     const existing = await existingAccount(env.DB, verified.email);
     if (existing) {
-      return reject(
-        "Email sudah punya akun LembaraSmart. Masuk dengan password dahulu, lalu pilih 'Hubungkan Google' di bagian akun.",
-        409
-      );
-    }
+      // A verified Google account may claim its *own* ordinary Gmail member
+      // account without a second profile-level "Link Google" button.
+      // Never promote or auto-link owner/admin or incomplete setup accounts.
+      // Google OAuth's verified email is the sole identity evidence here.
+      const isGmail = /@(gmail\.com|googlemail\.com)$/i.test(verified.email);
+      if (existing.role !== "user" || !isGmail ||
+          await accountSetupRequired(env.DB, existing.id)) {
+        return reject(
+          "Email ini sudah terdaftar. Untuk akun petugas atau email non-Gmail, masuk menggunakan email dan password LembaraSmart.",
+          409
+        );
+      }
 
-    // Tidak ada password lokal yang dapat dipakai Google-only user.
+      const linked = await env.DB.prepare(
+        "SELECT firebase_uid FROM firebase_identities WHERE user_id=?"
+      ).bind(existing.id).first<{ firebase_uid: string }>();
+      if (linked && linked.firebase_uid !== verified.uid) {
+        return reject("Email ini sudah terhubung ke akun Google yang berbeda.", 409);
+      }
+
+      if (!linked) {
+        try {
+          // Guard the INSERT itself against concurrent role elevation.
+          const result = await env.DB.prepare(`
+            INSERT INTO firebase_identities(firebase_uid,user_id,provider)
+            SELECT ?,u.id,'google.com' FROM users u
+            LEFT JOIN owner_accounts o ON o.user_id=u.id
+            WHERE u.id=? AND lower(u.email)=? AND u.role='user'
+              AND u.must_complete_setup=0 AND o.user_id IS NULL
+          `).bind(verified.uid, existing.id, verified.email).run();
+          if (!result.meta.changes) {
+            return reject("Akun tidak memenuhi syarat untuk login Google otomatis.", 403);
+          }
+        } catch {
+          // Parallel attempts with the same Google account can be idempotent.
+          const concurrent = await linkedAccount(env.DB, verified.uid);
+          if (!concurrent || concurrent.id !== existing.id) {
+            return reject("Akun Google tidak dapat dihubungkan ke email ini.", 409);
+          }
+        }
+      }
+      user = await linkedAccount(env.DB, verified.uid);
+    } else {
+      // Tidak ada password lokal yang dapat dipakai Google-only user.
     // Diset dengan nilai yang tidak mungkin cocok dengan PBKDF2 hex 64 karakter.
     const blockedPasswordHash = `!google:${crypto.randomUUID()}`;
     const randomSalt = crypto.randomUUID().replace(/-/g, "");
@@ -194,7 +231,8 @@ export async function firebaseGoogleRoute(
         "Tidak bisa membuat akun Google. Periksa apakah email sudah dipakai.", 409
       );
     }
-    user = await linkedAccount(env.DB, verified.uid);
+      user = await linkedAccount(env.DB, verified.uid);
+    }
   }
 
   if (!user) return reject("Tidak dapat memuat akun LembaraSmart.", 500);
