@@ -29,7 +29,7 @@ import BookManager from "./features/admin/BookManager";
 import ForgotPassword from "./features/auth/ForgotPassword";
 import OwnerUsers from "./features/owner/OwnerUsers";
 import VerifyRegistration from "./features/auth/VerifyRegistration";
-import CirculationPage from "./features/circulation/CirculationPage";
+import MemberCirculation from "./features/circulation/MemberCirculation";
 import QrLabelsPage from "./features/circulation/QrLabelsPage";
 import BorrowDialog from "./features/circulation/BorrowDialog";
 import RackPage from "./features/racks/RackPage";
@@ -887,7 +887,7 @@ export default function App() {
         )}
 
         {view === "loans" && user && (
-          <CirculationPage user={user} books={catalog} focusLoanId={selectedLoanId} onOpenLabels={() => setView("labels")} refresh={async () => {
+          <MemberCirculation user={user} focusLoanId={selectedLoanId} refresh={async () => {
             await loadCatalog();
             if (isStaff(user.role)) await loadAdmin();
           }} />
