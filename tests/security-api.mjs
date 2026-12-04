@@ -326,6 +326,7 @@ async function main(){
   mustStatus(await request("/api/auth/login",{method:"POST",body:{email:"rexxazstore@example.com",password:pwd},headers:{"X-Forwarded-For":"203.0.113.1"}}),403,"public tunnel cannot access demo User");
   report("Demo Owner/Admin/User local-only, Owner privileged actions disabled before enrollment");
 
+  const pendingPreOwner=mustStatus(await reqAs(reader,"/api/loans","POST",{book_id:2,duration_days:3}),201,"pending before owner activation").json.id;
   const personalEmail = "personal-owner@example.invalid";
   mustStatus(await reqAs(demoOwner,"/api/account/setup/request","POST",{email:personalEmail},localProxyHeaders),200,"request new personal Owner OTP through Vite forwarded headers");
   let otpMatch;
@@ -341,6 +342,9 @@ async function main(){
   const personal = cookie(mustStatus(await request("/api/auth/login",{method:"POST",body:{email:personalEmail,password:activationPayload.new_password}}),200,"personal Owner login"));
   assert.equal(mustStatus(await reqAs(personal,"/api/auth/me","GET"),200,"private Owner role").json.user.role,"owner");
   mustStatus(await reqAs(personal,"/api/owner/users","GET"),200,"new Owner can manage users");
+  const previousNotice=mustStatus(await reqAs(personal,"/api/notifications","GET"),200,"past pending request delivered").json.data.find(n=>n.loan_id===pendingPreOwner && n.kind==="staff-loan-request");
+  assert.ok(previousNotice,"Previously pending request must reach the new Owner");
+  report("Newly activated Owner receives outstanding pending requests");
   const ownerList = mustStatus(await reqAs(personal,"/api/owner/users","GET"),200,"both Owner accounts persist").json.data;
   assert.equal(ownerList.find(u=>u.email==="owner@example.com")?.role,"owner");
   assert.equal(ownerList.find(u=>u.email===personalEmail)?.role,"owner");
