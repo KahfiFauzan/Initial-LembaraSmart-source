@@ -76,3 +76,33 @@
 :root[data-theme="dark"] .circulation-table .loan-pill.approved{background:#1D506F;color:#D1EDFD}
 @media(max-width:1130px){.circulation-work-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.circulation-step:last-child{grid-column:1/-1}}
 @media(max-width:750px){.circulation-work-grid{grid-template-columns:1fr}.circulation-step:last-child{grid-column:auto}.circulation-workflow{grid-template-columns:1fr}.circulation-workflow span{border-right:0;border-bottom:1px solid var(--ls-border)}.circulation-workflow span:last-child{border:0}.circulation-label-shortcut{align-items:start;flex-direction:column}}
+
+/* Member QR ticket: visible directly in Pinjaman Saya, with a large pass dialog. */
+.circulation-member-qr{background:var(--ls-paper);border:1px solid var(--ls-border);padding:24px;margin:0 0 20px}
+.circulation-member-qr-head{border-bottom:1px solid var(--ls-border);padding-bottom:16px;margin-bottom:17px}
+.circulation-member-qr-head h3{font:400 29px/1.15 "Instrument Serif",Georgia,serif;color:var(--ls-navy);margin:9px 0}
+.circulation-member-qr-head p{font-size:12px;line-height:1.7;color:var(--ls-muted);margin:0}
+.circulation-member-qr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.circulation-member-qr-card{background:var(--ls-elevated);border:1px solid var(--ls-border);padding:15px;display:flex;gap:15px;align-items:center;min-width:0}
+.circulation-member-qr-art{background:#fff;border:1px solid #D8E3E8;padding:6px;flex:none;line-height:0;box-sizing:content-box}
+.circulation-member-qr-art svg{max-width:100%;height:auto}
+.circulation-member-qr-info{display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-width:0}
+.circulation-member-qr-info small{color:var(--ls-muted);font-size:10px}
+.circulation-member-qr-info strong{font-size:14px;line-height:1.4;color:var(--ls-navy);overflow-wrap:anywhere}
+.circulation-member-qr-info>span{font-size:12px;color:var(--ls-blue);font-weight:800;letter-spacing:.06em}
+.circulation-member-qr-info button{background:transparent;border:0;border-bottom:1px solid var(--ls-blue);padding:4px 0;color:var(--ls-blue);font-size:11px;font-weight:700;cursor:pointer}
+.circulation-member-qr-info button:hover{color:var(--ls-navy);border-color:var(--ls-navy)}
+/* Authenticated staff QR scanning: transaction lookup, not authorization. */
+.circulation-loan-scan{background:var(--ls-elevated);border:1px solid var(--ls-border);padding:14px;margin-bottom:18px}
+.circulation-loan-scan>strong{display:block;color:var(--ls-navy);font-size:13px}
+.circulation-loan-scan>p{font-size:11px;line-height:1.7;color:var(--ls-muted);margin:6px 0 12px}
+.circulation-loan-scan>label{margin:11px 0 6px}
+.circulation-loan-scan>.button{width:100%;margin:11px 0 0;font-size:11px}
+.circulation-scanned-loan{display:flex;flex-direction:column;gap:6px;padding:13px;background:var(--ls-paper);border:1px solid var(--ls-border);margin:12px 0 0}
+.circulation-scanned-loan small{font-size:10px;color:var(--ls-blue)}
+.circulation-scanned-loan strong{font-size:13px;color:var(--ls-navy);line-height:1.4}
+.circulation-scanned-loan span{font-size:11px;line-height:1.5;color:var(--ls-muted)}
+.circulation-scanned-loan .button{margin-top:9px;width:100%}
+.circulation-scanned-loan .circulation-scan-hint{font-size:11px;color:var(--ls-blue);font-weight:700}
+.circulation-member-qr-info button:focus-visible,.circulation-loan-scan button:focus-visible{outline:2px solid var(--ls-blue);outline-offset:3px}
+@media(max-width:590px){.circulation-member-qr{padding:15px}.circulation-member-qr-card{padding:12px;gap:12px}.circulation-member-qr-art svg{width:88px;height:88px}.circulation-member-qr-grid{grid-template-columns:minmax(0,1fr)}}
