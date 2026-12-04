@@ -1,4 +1,4 @@
-import { notificationsRoute, runDueReminders } from "./notifications";
+import { notificationsRoute, runDueReminders, backfillPendingStaffNotifications } from "./notifications";
 import { isDemoEmail, isDirectLocalRequest } from "./local-access";
 import { accountSetupRequired, accountSetupRoute } from "./account-setup";
 import { adminInvitationsRoute } from "./admin-invitations";
@@ -1320,6 +1320,10 @@ export default {
             "Akun tidak dapat diperbarui.",
             409
           );
+        }
+        if (nextRole === "admin") {
+          try { await backfillPendingStaffNotifications(env.DB,targetId); }
+          catch { console.error("Gagal menyiapkan notifikasi Admin yang baru dipromosikan."); }
         }
 
         return json({
