@@ -31,3 +31,20 @@ WHEN NEW.status='returned' AND OLD.status='active'
 BEGIN
  UPDATE books SET stock=stock+1,updated_at=CURRENT_TIMESTAMP WHERE id=NEW.book_id;
 END;
+
+-- Hard ceiling: even simultaneous API requests cannot exceed three open
+-- loans (pending and active combined) for the same member.
+CREATE TRIGGER IF NOT EXISTS trg_max_3_open_loans BEFORE INSERT ON loan_requests
+WHEN NEW.status IN ('pending','active')
+ AND (SELECT COUNT(*) FROM loan_requests
+      WHERE user_id=NEW.user_id AND status IN ('pending','active')) >= 3
+BEGIN
+ SELECT RAISE(ABORT,'maximum three open loans');
+END;
+CREATE TRIGGER IF NOT EXISTS trg_max_3_reopened_loans BEFORE UPDATE OF status ON loan_requests
+WHEN NEW.status IN ('pending','active') AND OLD.status NOT IN ('pending','active')
+ AND (SELECT COUNT(*) FROM loan_requests
+      WHERE user_id=NEW.user_id AND status IN ('pending','active')) >= 3
+BEGIN
+ SELECT RAISE(ABORT,'maximum three open loans');
+END;
