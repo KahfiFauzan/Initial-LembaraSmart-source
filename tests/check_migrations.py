@@ -136,3 +136,45 @@ try:
 except sqlite3.IntegrityError:
     pass
 print("OK: migration 0014 keeps demo owner, grants personal owner and protects both slots")
+
+# Migration 0015: fan out one pending loan to multiple verified staff members,
+# preserve old reader notifications and never leak a staff notice to a reader.
+DB.execute("INSERT INTO users(display_name,email,password_hash,password_salt,role,must_complete_setup) VALUES(?,?,?,?,?,0)",
+    ("Library Admin", "verified-admin@example.invalid", "hash", "salt", "admin"))
+admin_id = DB.execute("SELECT id FROM users WHERE email=?", ("verified-admin@example.invalid",)).fetchone()[0]
+DB.execute("INSERT INTO loan_requests(user_id,book_id,duration_days,requested_at) VALUES(?,?,?,?)",
+    (reader, 3, 3, now))
+pending_id = DB.execute("SELECT last_insert_rowid()").fetchone()[0]
+old_count = DB.execute("SELECT COUNT(*) FROM user_notifications").fetchone()[0]
+DB.executescript((MIGRATIONS / "0015_staff_loan_notifications.sql").read_text(encoding="utf-8"))
+assert DB.execute("SELECT COUNT(*) FROM user_notifications WHERE kind='loan-reminder'").fetchone()[0] == old_count
+notice_targets = DB.execute("SELECT user_id FROM user_notifications WHERE loan_id=? AND kind='staff-loan-request' ORDER BY user_id",
+    (pending_id,)).fetchall()
+assert notice_targets == [(admin_id,), (personal_id,)] or notice_targets == [(personal_id,), (admin_id,)]
+assert DB.execute("SELECT COUNT(*) FROM user_notifications WHERE user_id=? AND kind='staff-loan-request'",
+    (reader,)).fetchone()[0] == 0
+DB.execute("UPDATE user_notifications SET read_at=? WHERE user_id=? AND loan_id=? AND kind=?",
+    (now, personal_id, pending_id, "staff-loan-request"))
+assert DB.execute("SELECT read_at FROM user_notifications WHERE user_id=? AND loan_id=?",
+    (admin_id, pending_id)).fetchone()[0] is None
+print("OK: migration 0015, staff notification fan-out, pending backfill, per-recipient read isolation")
+
+# Migration 0016: content fields are additive; page counts must be supplied by staff.
+DB.executescript((MIGRATIONS / "0016_book_synopsis_pages.sql").read_text(encoding="utf-8"))
+assert DB.execute("SELECT synopsis FROM books WHERE title='Atomic Habits'").fetchone()[0] != ""
+assert DB.execute("SELECT page_count FROM books WHERE title='Sapiens'").fetchone()[0] is None
+DB.execute("UPDATE books SET page_count=?,synopsis=? WHERE id=?",
+    (321, "Original editorial overview", 1))
+assert DB.execute("SELECT page_count,synopsis FROM books WHERE id=1").fetchone() == (321, "Original editorial overview")
+for bad in (0, -1, 10001):
+    try:
+        DB.execute("UPDATE books SET page_count=? WHERE id=1", (bad,))
+        raise AssertionError("Page count outside 1..10000 must be rejected")
+    except sqlite3.IntegrityError:
+        pass
+try:
+    DB.execute("UPDATE books SET synopsis=? WHERE id=1", ("x" * 3001,))
+    raise AssertionError("Synopsis over 3000 characters must be rejected")
+except sqlite3.IntegrityError:
+    pass
+print("OK: migration 0016, book synopsis/page count and validation")
