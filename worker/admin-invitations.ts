@@ -1,3 +1,4 @@
+import { backfillPendingStaffNotifications } from "./notifications";
 /** Invitation-only admin promotion. All mutations are authenticated and same-origin. */
 type InviteEnv = Env & { RESEND_API_KEY?: string; MAIL_FROM?: string };
 type InviteUser = { id: number; email: string; role: "user" | "admin" | "owner" };
@@ -143,6 +144,8 @@ export async function adminInvitationsRoute(request: Request, envInput: Env, use
         .bind(user.id, now, invitation.id, tokenHash, user.id),
     ]);
     if (!results[0].meta.changes || !results[1].meta.changes) return fail("Undangan gagal diaktifkan. Silakan coba login kembali.", 409);
+    try { await backfillPendingStaffNotifications(env.DB,user.id); }
+    catch { console.error("Gagal menyiapkan notifikasi Admin baru."); }
     return res({ success: true, message: "Undangan diterima. Akun sekarang memiliki akses Admin." });
   }
   return null;
