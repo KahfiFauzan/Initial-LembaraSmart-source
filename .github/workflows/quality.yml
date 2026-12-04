@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write  # Temporary for audit branch lockfile regeneration
+  contents: read
 
 jobs:
   verify:
@@ -23,19 +23,6 @@ jobs:
         with:
           node-version: '24'
           cache: npm
-      - name: Regenerate lockfile for patched WebSocket override (audit branch only)
-        if: github.event_name == 'push' && github.ref == 'refs/heads/security/full-audit-2026-12-04'
-        run: npm install --package-lock-only --ignore-scripts --no-audit
-      - name: Commit WebSocket lockfile to audit branch only
-        if: github.event_name == 'push' && github.ref == 'refs/heads/security/full-audit-2026-12-04'
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if ! git diff --quiet -- package-lock.json; then
-            git add package-lock.json
-            git commit -m "chore(deps): lock patched ws 8.23.0"
-            git push origin "HEAD:${GITHUB_REF_NAME}"
-          fi
       - name: Install locked dependencies
         run: npm ci
       - name: Build (TypeScript + Vite)
