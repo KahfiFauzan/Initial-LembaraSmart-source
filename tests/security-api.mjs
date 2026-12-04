@@ -15,6 +15,7 @@ const secret = randomBytes(40).toString("hex");
 const pwd = "LocalTestPwd2026";
 const tempDir = mkdtempSync(join(tmpdir(), "lembarasmart-security-"));
 let server;
+let createdLocalSecret = false;
 let logs = "";
 let passed = 0;
 const cases = [];
@@ -84,13 +85,18 @@ const waitReady=async()=>{
 };
 async function main(){
   writeFileSync(".dev.vars","PASSWORD_RESET_SECRET="+secret+"\n",{mode:0o600,flag:"wx"});
+  createdLocalSecret = true;
   console.log("Security test target: " + host + " only; no public URLs.");
+  console.log("Applying isolated D1 migrations...");
   wrangler(["d1","migrations","apply","lembarasmart-db","--local"]);
+  console.log("Seeding test-only accounts...");
   seed();
-  server=spawn("npx",["--no-install","wrangler","dev","--local","--ip","127.0.0.1","--port","8787"],{stdio:["ignore","pipe","pipe"],env:{...process.env,WRANGLER_SEND_METRICS:"false"}});
+  console.log("Launching local Worker server...");
+  server=spawn("./node_modules/.bin/wrangler",["dev","--local","--ip","127.0.0.1","--port","8787"],{stdio:["ignore","pipe","pipe"],detached:true,env:{...process.env,WRANGLER_SEND_METRICS:"false"}});
   server.stdout.on("data",c=>{logs+=c.toString();logs=logs.slice(-16000);});
   server.stderr.on("data",c=>{logs+=c.toString();logs=logs.slice(-16000);});
   await waitReady();
+  console.log("Local Worker ready. Running HTTP probes...");
 
   let r=mustStatus(await request("/api/books"),200,"public catalog");
   assert.ok(Array.isArray(r.json?.data)&&r.json.data.length>=3);
@@ -191,7 +197,11 @@ async function main(){
 try {await main();}
 catch(err){console.error("\nSECURITY API TEST FAILED: " + (err?.stack || err));console.error("\nWorker logs (tail):\n" + logs.slice(-5000));process.exitCode=1;}
 finally {
- if(server){server.kill("SIGTERM");await new Promise(resolve=>{if(server.exitCode!==null)return resolve();server.once("exit",resolve);setTimeout(resolve,1500);});}
- rmSync(".dev.vars",{force:true});
+ if(server){
+  try {if(server.pid && process.platform!=="win32")process.kill(-server.pid,"SIGTERM");else server.kill("SIGTERM");} catch {}
+  server.stdout?.destroy();server.stderr?.destroy();
+  await new Promise(resolve=>{if(server.exitCode!==null)return resolve();server.once("exit",resolve);setTimeout(resolve,1200);});
+ }
+ if(createdLocalSecret)rmSync(".dev.vars",{force:true});
  rmSync(tempDir,{recursive:true,force:true});
 }
