@@ -20,7 +20,8 @@ export default function CirculationPage({user,books,refresh}:Props){
  const [copies,setCopies]=useState<Copy[]>([]);
  const [bookId,setBookId]=useState<string>("");
  const [loanId,setLoanId]=useState<string>("");
- const [code,setCode]=useState("");
+ const [checkoutCode,setCheckoutCode]=useState("");
+ const [returnCode,setReturnCode]=useState("");
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState("");
  const [message,setMessage]=useState("");
@@ -43,13 +44,14 @@ export default function CirculationPage({user,books,refresh}:Props){
     <section className="circulation-box"><h3>01 / Serahkan buku</h3><p>Pilih pengajuan lalu scan label QR pada buku fisik yang akan diserahkan.</p>
      <label htmlFor="loan-select">Pengajuan menunggu</label>
      <select id="loan-select" value={loanId} onChange={e=>setLoanId(e.target.value)}><option value="">Pilih pengajuan...</option>{pending.map(l=><option key={l.id} value={l.id}>#{l.id} — {l.borrower} — {l.title}</option>)}</select>
-     <label htmlFor="copy-scan">Kode eksemplar hasil scan</label><input id="copy-scan" placeholder="LSB-000001-0001" value={code} onChange={e=>setCode(e.target.value.toUpperCase())}/>
-     <QrCamera onScan={setCode}/>
-     <button className="button button-primary" disabled={busy||!loanId||!code} type="button" onClick={()=>void action(`/api/loans/${loanId}/checkout`,{copy_code:code})}>Konfirmasi penyerahan</button>
+     <label htmlFor="copy-scan">Kode eksemplar hasil scan</label><input id="copy-scan" placeholder="LSB-000001-0001" value={checkoutCode} onChange={e=>setCheckoutCode(e.target.value.toUpperCase())}/>
+     <QrCamera onScan={setCheckoutCode}/>
+     <button className="button button-primary" disabled={busy||!loanId||!checkoutCode} type="button" onClick={()=>void action(`/api/loans/${loanId}/checkout`,{copy_code:checkoutCode})}>Konfirmasi penyerahan</button>
     </section>
     <section className="circulation-box"><h3>02 / Terima pengembalian</h3><p>Scan label buku yang dikembalikan. Buku akan otomatis kembali tersedia.</p>
-     <label htmlFor="return-scan">Kode eksemplar</label><input id="return-scan" placeholder="LSB-000001-0001" value={code} onChange={e=>setCode(e.target.value.toUpperCase())}/>
-     <button className="button button-primary" disabled={busy||!code} type="button" onClick={()=>void action("/api/loans/return",{copy_code:code})}>Konfirmasi pengembalian</button>
+     <label htmlFor="return-scan">Kode eksemplar</label><input id="return-scan" placeholder="LSB-000001-0001" value={returnCode} onChange={e=>setReturnCode(e.target.value.toUpperCase())}/>
+     <QrCamera onScan={setReturnCode}/>
+     <button className="button button-primary" disabled={busy||!returnCode} type="button" onClick={()=>void action("/api/loans/return",{copy_code:returnCode})}>Konfirmasi pengembalian</button>
      <small>Jika melewati tenggat, denda simulasi dicatat pada transaksi. Tidak ada pembayaran otomatis.</small>
     </section>
    </div>
