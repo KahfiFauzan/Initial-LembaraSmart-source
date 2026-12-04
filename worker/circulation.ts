@@ -73,7 +73,13 @@ export async function circulationRoute(req:Request,env:Env,user:Member,url:URL):
      await notifyActiveStaff(db,loanId,book.title,user,duration);
    }catch { console.error("Gagal mencari petugas untuk notifikasi pengajuan."); }
    return success({message:"Pengajuan tercatat. Tunggu persetujuan dan pemindaian QR oleh petugas.",id:loanId},201);
-  }catch(error){if(error instanceof Error&&/UNIQUE|constraint/i.test(error.message))return fail("Kamu sudah mengajukan atau meminjam judul buku ini.",409);throw error;}
+  }catch(error){
+    if(error instanceof Error&&/maximum three open loans/i.test(error.message))
+      return fail("Batas 3 buku tercapai. Pengajuan yang menunggu ACC dan buku sedang dipinjam sama-sama dihitung.",409);
+    if(error instanceof Error&&/UNIQUE|constraint/i.test(error.message))
+      return fail("Kamu sudah mengajukan atau meminjam judul buku ini.",409);
+    throw error;
+  }
  }
  // First step: explicit staff approval. This does not change physical stock;
  // the actual book copy and due date are set only during QR checkout.
