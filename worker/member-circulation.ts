@@ -33,11 +33,13 @@ export async function memberCirculationRoute(
     if (!member) return err("Kartu anggota tidak ditemukan.", 404);
     const loans = await db.prepare(
       "SELECT l.id,l.book_id,l.user_id,l.copy_id,l.status,l.duration_days,l.requested_at," +
-      "l.approved_at,l.issued_at,l.due_at,l.fine_idr,b.title,b.author,b.isbn,c.copy_code," +
-      "i.id AS loss_id,i.status AS loss_status FROM loan_requests l " +
+      "l.approved_at,l.issued_at,l.due_at,l.fine_idr,b.title,b.author,b.isbn,"+
+      "b.replacement_price_idr,c.copy_code," +
+      "i.id AS loss_id,i.status AS loss_status,d.status AS damage_status FROM loan_requests l " +
       "JOIN books b ON b.id=l.book_id " +
       "LEFT JOIN book_copies c ON c.id=l.copy_id " +
       "LEFT JOIN book_loss_cases i ON i.loan_id=l.id " +
+      "LEFT JOIN book_damage_cases d ON d.loan_id=l.id " +
       "WHERE l.user_id=? AND l.status IN ('pending','active') " +
       "ORDER BY l.requested_at DESC LIMIT 100"
     ).bind(memberId).all();
