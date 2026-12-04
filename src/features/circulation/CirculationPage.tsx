@@ -9,12 +9,12 @@ import "./CirculationPage.css";
 
 type Loan={id:number;book_id:number;user_id:number;status:string;duration_days:number;title:string;author:string;borrower:string;borrower_email:string;copy_code:string|null;requested_at:number;issued_at:number|null;due_at:number|null;returned_at:number|null;fine_idr:number};
 type Copy={id:number;book_id:number;copy_code:string;copy_number:number;retired_at:number|null;borrowed:number};
-type Props={user:User;books:Book[];refresh:()=>Promise<void>};
+type Props={user:User;books:Book[];focusLoanId?:number|null;refresh:()=>Promise<void>};
 const rupiah=(n:number)=>new Intl.NumberFormat("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0}).format(n);
 const date=(ms:number|null)=>ms?new Intl.DateTimeFormat("id-ID",{dateStyle:"medium",timeStyle:"short"}).format(ms):"—";
 const statusText:Record<string,string>={pending:"Menunggu petugas",active:"Sedang dipinjam",returned:"Sudah dikembalikan",cancelled:"Dibatalkan",rejected:"Ditolak"};
 
-export default function CirculationPage({user,books,refresh}:Props){
+export default function CirculationPage({user,books,focusLoanId,refresh}:Props){
  const staff=isStaff(user.role);
  const [loans,setLoans]=useState<Loan[]>([]);
  const [copies,setCopies]=useState<Copy[]>([]);
@@ -27,6 +27,16 @@ export default function CirculationPage({user,books,refresh}:Props){
  const [message,setMessage]=useState("");
  const load=useCallback(async()=>{const r=await api<Loan[]>(staff?"/api/loans?scope=all":"/api/loans");setLoans(r.data||[]);},[staff]);
  useEffect(()=>{void load().catch(e=>setError(e instanceof Error?e.message:"Gagal memuat peminjaman."));},[load]);
+ useEffect(()=>{
+  if(staff && focusLoanId) setLoanId(String(focusLoanId));
+ },[staff,focusLoanId]);
+ useEffect(()=>{
+  if(!focusLoanId || !loans.some(loan=>loan.id===focusLoanId))return;
+  const id=window.requestAnimationFrame(()=>{
+    document.getElementById("ls-loan-"+focusLoanId)?.scrollIntoView({behavior:"smooth",block:"center"});
+  });
+  return ()=>window.cancelAnimationFrame(id);
+ },[focusLoanId,loans]);
  const reload=async()=>{await load();await refresh();};
  async function action(url:string,body:object={}){
   setBusy(true);setError("");setMessage("");
@@ -62,7 +72,7 @@ export default function CirculationPage({user,books,refresh}:Props){
    </div>
   </>}
   <div className="circulation-box"><h3>{staff?"Semua pengajuan & transaksi":"Riwayat dan status peminjaman"}</h3>
-   {loans.length===0?<p>Belum ada pengajuan buku.</p>:<div className="circulation-table-wrap"><table className="circulation-table"><thead><tr><th>Pinjaman</th>{staff&&<th>Anggota</th>}<th>Status</th><th>Tanggal</th><th>QR / Denda</th><th>Aksi</th></tr></thead><tbody>{loans.map(l=><tr key={l.id}><td><strong>{l.title}</strong><small>#{l.id} · {l.duration_days} hari</small></td>{staff&&<td>{l.borrower}</td>}<td><span className={`loan-pill ${l.status}`}>{statusText[l.status]||l.status}</span></td><td><small>Diajukan: {date(l.requested_at)}</small><small>Jatuh tempo: {date(l.due_at)}</small></td><td><small>{l.copy_code||"Belum dipilih"}</small>{l.fine_idr>0&&<small>Denda: {rupiah(l.fine_idr)}</small>}</td><td>{l.status==="pending"&&(!staff||l.user_id===user.id)&&<button className="action-link" disabled={busy} onClick={()=>void action(`/api/loans/${l.id}/cancel`)}>Batalkan</button>}{staff&&l.status==="pending"&&<button className="action-link" disabled={busy} onClick={()=>void action(`/api/loans/${l.id}/reject`)}>Tolak</button>}</td></tr>)}</tbody></table></div>}
+   {loans.length===0?<p>Belum ada pengajuan buku.</p>:<div className="circulation-table-wrap"><table className="circulation-table"><thead><tr><th>Pinjaman</th>{staff&&<th>Anggota</th>}<th>Status</th><th>Tanggal</th><th>QR / Denda</th><th>Aksi</th></tr></thead><tbody>{loans.map(l=><tr key={l.id} id={`ls-loan-${l.id}`} className={focusLoanId===l.id?"circulation-target":undefined}><td><strong>{l.title}</strong><small>#{l.id} · {l.duration_days} hari</small></td>{staff&&<td>{l.borrower}</td>}<td><span className={`loan-pill ${l.status}`}>{statusText[l.status]||l.status}</span></td><td><small>Diajukan: {date(l.requested_at)}</small><small>Jatuh tempo: {date(l.due_at)}</small></td><td><small>{l.copy_code||"Belum dipilih"}</small>{l.fine_idr>0&&<small>Denda: {rupiah(l.fine_idr)}</small>}</td><td>{l.status==="pending"&&(!staff||l.user_id===user.id)&&<button className="action-link" disabled={busy} onClick={()=>void action(`/api/loans/${l.id}/cancel`)}>Batalkan</button>}{staff&&l.status==="pending"&&<button className="action-link" disabled={busy} onClick={()=>void action(`/api/loans/${l.id}/reject`)}>Tolak</button>}</td></tr>)}</tbody></table></div>}
   </div>
  </section>;
 }
