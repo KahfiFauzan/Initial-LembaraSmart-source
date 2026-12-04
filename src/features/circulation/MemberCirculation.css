@@ -117,3 +117,12 @@
 .ls-fines-legal{color:var(--ls-muted);font-size:11px;line-height:1.7;margin-top:20px}
 @media(max-width:800px){.ls-mc-card,.ls-flow-scan{grid-template-columns:1fr}.ls-flow-camera{border-left:0;border-top:1px solid var(--ls-border);padding:18px 0 0}}
 @media(max-width:560px){.ls-mc-card,.ls-flow-scan,.ls-flow-current,.ls-flow-recent,.ls-cv-history,.ls-fines{padding:16px}.ls-cv-history-facts,.ls-flow-code-pair{grid-template-columns:1fr}.ls-cv-history-top{flex-direction:column;gap:7px}.ls-flow-memberline{flex-direction:column}.ls-flow-recent-list article{flex-direction:column;align-items:start}.ls-cv-tabs button{padding:11px 8px}}
+
+/* Experimental QRIS amount preview: isolated and always identified as test-only. */
+.ls-qris-file-reader{position:absolute!important;left:-10000px!important;top:0!important;width:420px!important;height:420px!important;overflow:hidden!important;pointer-events:none!important}
+.ls-qris-test-preview{margin-top:15px;border:1px solid var(--ls-border);background:var(--ls-paper);padding:20px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+.ls-qris-test-preview>strong{font-size:15px;color:var(--ls-navy)}
+.ls-qris-test-preview>svg{background:#fff;padding:10px;max-width:100%;height:auto;flex-shrink:0;border-radius:4px}
+.ls-qris-test-preview>p{max-width:420px;font-size:11px;line-height:1.8;color:var(--ls-muted);margin:0}
+.ls-qris-test-preview>small{font-size:11px;color:var(--ls-muted);line-height:1.6}
+.ls-qris-test-preview p>strong{color:var(--ls-danger)}

@@ -1,3 +1,4 @@
+import {parseMerchantStaticQris,previewQrisWithAmount,QrisPayloadError} from "./qris-amount-preview";
 /** Late fines are examples of library policy, not automatic merchant charges. */
 const DAY = 86_400_000;
 export const LATE_FINE_PER_2_DAYS = 50_000;
@@ -54,17 +55,43 @@ async function sums(db:D1Database, loanId:number){
 }
 export async function libraryPaymentsRoute(request:Request,env:Env,user:User,url:URL):Promise<Response|null>{
   const db=env.DB,path=url.pathname,method=request.method;
+  // Owner-only preview for checking a sample Rp150.000 charge.
+  // The result is not an issuer-approved dynamic QRIS and is NOT a receipt.
+  if(method==="GET"&&path==="/api/library-qris/experimental-preview"){
+    if(user.role!=="owner")return fail("Hanya Owner dapat menguji QRIS merchant.",403);
+    const entry=await db.prepare("SELECT static_qris_payload FROM library_payment_settings WHERE slot=1")
+      .first<{static_qris_payload:string|null}>();
+    if(!entry?.static_qris_payload)return fail("Unggah ulang gambar QRIS statis asli untuk membaca kode merchant terlebih dahulu.",409);
+    try{
+      const sample=previewQrisWithAmount(entry.static_qris_payload,150000);
+      return ok({data:{qris_payload:sample.payload,amount_idr:sample.amountIdr,
+        merchant_name:sample.merchantName,experimental:true,auto_settled:false}});
+    }catch(cause){if(cause instanceof QrisPayloadError)return fail(cause.message,409);throw cause;}
+  }
   if(path==="/api/library-qris"){
     if(method==="GET"){
-      const image=await db.prepare("SELECT qris_image_data_url,updated_at FROM library_payment_settings WHERE slot=1")
-        .first<{qris_image_data_url:string|null;updated_at:number|null}>();
+      const image=await db.prepare("SELECT qris_image_data_url,static_qris_payload,updated_at FROM library_payment_settings WHERE slot=1")
+        .first<{qris_image_data_url:string|null;static_qris_payload:string|null;updated_at:number|null}>();
+      let merchantName:string|null=null;
+      if(image?.static_qris_payload){
+        try{merchantName=parseMerchantStaticQris(image.static_qris_payload).merchantName;}catch{ /* legacy uploads may be incompatible */ }
+      }
       return ok({configured:Boolean(image?.qris_image_data_url),
+        experimental_amount_ready:Boolean(merchantName),merchant_name:merchantName,
         image_data_url:image?.qris_image_data_url??null,updated_at:image?.updated_at??null});
     }
     if(method==="PUT"){
       if(user.role!=="owner")return fail("Hanya Owner dapat mengatur QRIS perpustakaan.",403);
-      const body=await request.json().catch(()=>null) as {image_data_url?:unknown}|null;
+      const body=await request.json().catch(()=>null) as {
+        image_data_url?:unknown;static_qris_payload?:unknown
+      }|null;
       const raw=typeof body?.image_data_url==="string"?body.image_data_url:"";
+      const text=typeof body?.static_qris_payload==="string"?body.static_qris_payload.trim():"";
+      let merchantName:string|null=null;
+      if(text){
+        try{merchantName=parseMerchantStaticQris(text).merchantName;}
+        catch(cause){if(cause instanceof QrisPayloadError)return fail(cause.message);throw cause;}
+      }
       const found=/^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/]+={0,2})$/.exec(raw);
       if(!found||raw.length>490_000||found[2].length%4!==0)
         return fail("Upload QRIS harus gambar PNG/JPG/WebP berukuran maksimal sekitar 350 KB.");
@@ -74,9 +101,12 @@ export async function libraryPaymentsRoute(request:Request,env:Env,user:User,url
         found[1]==="webp"&&prefix.startsWith("UklGR")))
         return fail("Isi gambar QRIS tidak cocok dengan format file.",400);
       await db.prepare(
-        "UPDATE library_payment_settings SET qris_image_data_url=?,uploaded_by=?,updated_at=? WHERE slot=1"
-      ).bind(raw,user.id,Date.now()).run();
-      return ok({message:"Gambar QRIS statis disimpan. Penerimaan pembayaran tetap harus diverifikasi manual."});
+        "UPDATE library_payment_settings SET qris_image_data_url=?,static_qris_payload=?,uploaded_by=?,updated_at=? WHERE slot=1"
+      ).bind(raw,text||null,user.id,Date.now()).run();
+      return ok({message:merchantName
+        ? "QRIS statis "+merchantName+" tersimpan. Pratinjau nominal otomatis tersedia dalam mode uji, belum terverifikasi oleh GoPay."
+        : "Gambar QRIS statis tersimpan, tetapi belum ada payload yang dibaca. Unggah ulang untuk mengaktifkan uji nominal otomatis.",
+        experimental_amount_ready:Boolean(merchantName)});
     }
     return fail("Metode QRIS tidak didukung.",405);
   }
@@ -100,6 +130,30 @@ export async function libraryPaymentsRoute(request:Request,env:Env,user:User,url
       late_idr:bill.late,damage_idr:bill.damage,verified_idr:totals.verified,
       pending_idr:totals.pending,balance_idr:Math.max(0,amount-totals.verified),
       every_two_days_idr:LATE_FINE_PER_2_DAYS,max_idr:LATE_FINE_CAP,claims:claims.results}});
+  }
+
+  // Amount is ALWAYS derived from server-side D1, not from client parameters.
+  const qrisPreview=path.match(/^\/api\/loans\/(\d+)\/qris-preview$/);
+  if(method==="GET"&&qrisPreview){
+    const id=safeId(qrisPreview[1]);
+    if(!id)return fail("Nomor pinjaman tidak valid.");
+    const loan=await getLoan(db,id);
+    if(!loan)return fail("Pinjaman tidak ditemukan.",404);
+    if(!staff(user)&&loan.user_id!==user.id)return fail("Bukan tagihan milik akun ini.",403);
+    const totals=await sums(db,id);
+    const amount=fineBillForLoan(loan).total-totals.verified-totals.pending;
+    if(totals.pending>0)return fail("Masih ada pembayaran menunggu verifikasi. Periksa dahulu agar tidak dibayar dua kali.",409);
+    if(amount<=0)return fail("Tidak ada tagihan yang perlu dibayar.",409);
+    const settings=await db.prepare("SELECT static_qris_payload FROM library_payment_settings WHERE slot=1")
+      .first<{static_qris_payload:string|null}>();
+    if(!settings?.static_qris_payload)
+      return fail("Owner belum mengaktifkan pratinjau QRIS bernominal. Gunakan QRIS statis atau hubungi petugas.",409);
+    try{
+      const preview=previewQrisWithAmount(settings.static_qris_payload,amount);
+      return ok({data:{qris_payload:preview.payload,amount_idr:preview.amountIdr,
+        merchant_name:preview.merchantName,loan_id:id,
+        experimental:true,auto_settled:false}});
+    }catch(cause){if(cause instanceof QrisPayloadError)return fail(cause.message,409);throw cause;}
   }
 
   const payClaim=path.match(/^\/api\/loans\/(\d+)\/fine-claim$/);

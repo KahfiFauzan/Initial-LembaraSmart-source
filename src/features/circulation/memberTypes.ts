@@ -29,7 +29,12 @@ export type FineSummary = {
  every_two_days_idr:number;late_idr:number;damage_idr:number;max_idr:number;
  claims:{id:number;claimed_idr:number;reference:string;status:string;submitted_at:number;reviewed_at:number|null;review_note:string}[];
 };
-export type QrisSettings = {configured:boolean;image_data_url:string|null;updated_at:number|null};
+export type QrisSettings = {configured:boolean;experimental_amount_ready:boolean;
+  merchant_name:string|null;image_data_url:string|null;updated_at:number|null};
+export type QrisAmountPreview = {
+  qris_payload:string;amount_idr:number;merchant_name:string;loan_id?:number;
+  experimental:true;auto_settled:false;
+};
 export type PaymentClaim = {
  id:number;loan_id:number;user_id:number;claimed_idr:number;reference:string;status:string;
  submitted_at:number;reviewed_at:number|null;review_note:string;borrower:string;title:string;copy_code:string|null;
