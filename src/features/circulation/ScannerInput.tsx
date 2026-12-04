@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { validScanCode } from "./QrCamera";
 
-type ScanKind = "loan" | "copy";
+type ScanKind = "loan" | "copy" | "member";
 type Props = {
   id: string;
   label: string;
@@ -43,7 +43,7 @@ export default function ScannerInput({
     </button>
     <small className="circulation-scanner-tip">
       Hubungkan scanner seperti keyboard, fokuskan kolom, lalu scan.
-      {kind === "loan" ? " Kode pengajuan LSL-." : " Kode buku LSB-."}
+      {kind === "member" ? " Kode kartu anggota LSU-." : kind === "loan" ? " Kode pengajuan LSL-." : " Kode buku LSB-."}
       {" "}Atur scanner agar mengirim Enter setelah kode; bisa juga diketik manual.
     </small>
   </div>;
