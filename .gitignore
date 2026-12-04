@@ -8,7 +8,9 @@ build/
 coverage/
 *.tsbuildinfo
 
-# Environment & secrets
+# Private configuration: NEVER push real .env/.dev.vars.
+# Git ignores these files even when you run "git add .".
+# Publish only the dummy template files *.example.
 .env
 .env.*
 !.env.example
@@ -16,9 +18,13 @@ coverage/
 .dev.vars
 .dev.vars.*
 !.dev.vars.example
+.envrc
 *.pem
 *.key
 *.p12
+*firebase-adminsdk*.json
+*service-account*.json
+serviceAccountKey.json
 
 # Cloudflare / Wrangler
 .wrangler/
