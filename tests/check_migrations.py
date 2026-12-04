@@ -203,3 +203,17 @@ DB.execute("UPDATE loan_requests SET status='returned',returned_at=? WHERE id=?"
 assert DB.execute("SELECT stock FROM books WHERE id=1").fetchone()[0] == stock_before
 assert DB.execute("SELECT approved_by FROM loan_requests WHERE id=?", (approval_id,)).fetchone()[0] == personal_id
 print("OK: migration 0017, no history rebuild, ACC required by trigger and stock safe")
+
+# QRIS original payload storage is an additive migration. No secrets, book,
+# owner, member, inventory-code or historic loans are removed.
+for migration in ("0018_member_checkout_loss_qris.sql","0019_max_three_open_loans.sql",
+                  "0020_damage_price_and_stock_guards.sql","0021_qris_static_payload_preview.sql"):
+    DB.executescript((MIGRATIONS / migration).read_text(encoding="utf-8"))
+assert DB.execute("SELECT COUNT(*) FROM users WHERE id=?", (personal_id,)).fetchone()[0] == 1
+assert DB.execute("SELECT copy_code FROM book_copies WHERE id=?", (copy_one,)).fetchone()[0].startswith("LSB-")
+assert DB.execute("SELECT status FROM loan_requests WHERE id=?", (original_id,)).fetchone()[0] == "returned"
+assert DB.execute("SELECT static_qris_payload FROM library_payment_settings WHERE slot=1").fetchone() == (None,)
+sample_qris="000201010211" * 4
+DB.execute("UPDATE library_payment_settings SET static_qris_payload=? WHERE slot=1",(sample_qris,))
+assert DB.execute("SELECT static_qris_payload FROM library_payment_settings WHERE slot=1").fetchone()[0] == sample_qris
+print("OK: migration 0021 preserves accounts, book copy codes, loans and adds static merchant QR storage")
