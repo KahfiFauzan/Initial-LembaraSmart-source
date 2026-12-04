@@ -35,6 +35,26 @@ CREATE INDEX idx_incident_status ON copy_incidents(status,reported_at DESC);
 CREATE UNIQUE INDEX idx_one_open_incident_per_copy ON copy_incidents(copy_id)
   WHERE status IN ('pending','confirmed');
 
+-- The application checks ownership, but SQL also rejects stale or impossible
+-- incident records if the copy was retired or the loan changed concurrently.
+CREATE TRIGGER trg_copy_incident_report_validate
+BEFORE INSERT ON copy_incidents
+BEGIN
+ SELECT RAISE(ABORT,'copy already retired')
+ WHERE NOT EXISTS(SELECT 1 FROM book_copies c
+   WHERE c.id=NEW.copy_id AND c.retired_at IS NULL AND c.condition_state='good');
+ SELECT RAISE(ABORT,'loan mismatch')
+ WHERE NEW.loan_id IS NOT NULL AND NOT EXISTS(
+   SELECT 1 FROM loan_requests l
+   WHERE l.id=NEW.loan_id AND l.copy_id=NEW.copy_id AND l.status='active'
+ );
+ SELECT RAISE(ABORT,'copy currently loaned')
+ WHERE NEW.loan_id IS NULL AND EXISTS(
+   SELECT 1 FROM loan_requests l
+   WHERE l.copy_id=NEW.copy_id AND l.status='active'
+ );
+END;
+
 -- Validate actual physical inventory before approving an incident.
 CREATE TRIGGER trg_copy_incident_confirm_validate
 BEFORE UPDATE OF status ON copy_incidents
