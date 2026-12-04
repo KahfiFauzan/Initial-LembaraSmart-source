@@ -192,6 +192,17 @@ async function main(){
   r=mustStatus(await reqAs(reader,"/api/loans","POST",{book_id:1,duration_days:7}),201,"request seven-day loan");
   const loanId=r.json.id;
   assert.ok(Number.isInteger(loanId));
+  mustStatus(await request("/api/loans/"+loanId),401,"anonymous cannot lookup member QR");
+  mustStatus(await reqAs(reader,"/api/loans/"+loanId,"GET"),403,"member QR does not grant staff lookup");
+  mustStatus(await reqAs(other,"/api/loans/"+loanId,"GET"),403,"other account QR cannot lookup loan");
+  const foundQrLoan=mustStatus(await reqAs(owner,"/api/loans/"+loanId,"GET"),200,"staff look up scanned loan QR").json.data;
+  assert.equal(foundQrLoan.id,loanId);
+  assert.equal(foundQrLoan.book_id,1);
+  assert.equal(foundQrLoan.status,"pending");
+  assert.equal(foundQrLoan.borrower,"Audit user");
+  mustStatus(await reqAs(admin,"/api/loans/999999","GET"),404,"invalid unknown loan QR");
+  mustStatus(await reqAs(owner,"/api/loans/1%20OR%201%3D1","GET"),404,"loan QR SQLi-shape cannot query raw SQL");
+  report("Member QR lookup requires staff authentication; verified loan details and ID safety");
   const ownerNotices=mustStatus(await reqAs(owner,"/api/notifications","GET"),200,"owner loan alerts").json.data;
   const adminNotices=mustStatus(await reqAs(admin,"/api/notifications","GET"),200,"admin loan alerts").json.data;
   const ownerAlert=ownerNotices.find(n=>n.kind==="staff-loan-request"&&n.loan_id===loanId);

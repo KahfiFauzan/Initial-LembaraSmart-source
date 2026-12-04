@@ -2,6 +2,9 @@ import { useCallback, useEffect, useState } from "react";
 import type { Book, User } from "../../shared/types";
 import { isStaff } from "../../shared/types";
 import { api, jsonRequest } from "../../shared/api";
+import { QRCodeSVG } from "qrcode.react";
+import LoanPass from "./LoanPass";
+import { loanQrValue, parseLoanQr } from "./loanQr";
 import QrCamera from "./QrCamera";
 import "./CirculationPage.css";
 
@@ -64,6 +67,9 @@ export default function CirculationPage({ user, books, focusLoanId, refresh, onO
   const staff = isStaff(user.role);
   const [loans, setLoans] = useState<Loan[]>([]);
   const [loanId, setLoanId] = useState("");
+  const [loanQrCode, setLoanQrCode] = useState("");
+  const [scannedLoan, setScannedLoan] = useState<Loan | null>(null);
+  const [passLoan, setPassLoan] = useState<Loan | null>(null);
   const [checkoutCode, setCheckoutCode] = useState("");
   const [returnCode, setReturnCode] = useState("");
   const [returnPreview, setReturnPreview] = useState<ReturnPreview | null>(null);
@@ -104,6 +110,11 @@ export default function CirculationPage({ user, books, focusLoanId, refresh, onO
     try {
       const result = await api(url, jsonRequest("POST", payload));
       setMessage(result.message || "Berhasil diproses.");
+      if (url.endsWith("/approve") && scannedLoan) {
+        setScannedLoan(null);
+        setLoanQrCode("");
+        setLoanId(String(scannedLoan.id));
+      }
       if (url.endsWith("/checkout")) { setLoanId(""); setCheckoutCode(""); }
       if (url.endsWith("/return")) { setReturnCode(""); setReturnPreview(null); }
       await reload();
@@ -125,6 +136,33 @@ export default function CirculationPage({ user, books, focusLoanId, refresh, onO
       setReturnPreview(result.data || null);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Kode tidak ditemukan.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function findLoanByQr(code: string) {
+    const id = parseLoanQr(code);
+    setScannedLoan(null);
+    setLoanId("");
+    if (id === null) {
+      setError("Kode QR pengajuan tidak valid. Contoh: LSL-00000001.");
+      return;
+    }
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      // Fetch the specific loan using the authenticated staff session.
+      // The QR is just a lookup reference; it does NOT authorize approval.
+      const result = await api<Loan>("/api/loans/" + id);
+      if (!result.data) throw new Error("Pengajuan tidak ditemukan.");
+      setScannedLoan(result.data);
+      if (result.data.status === "pending" && result.data.approved_at) {
+        setLoanId(String(result.data.id));
+      }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Gagal memeriksa QR pengajuan.");
     } finally {
       setBusy(false);
     }
@@ -160,6 +198,30 @@ export default function CirculationPage({ user, books, focusLoanId, refresh, onO
               <span className="circulation-step-number">01</span>
               <div><h3>Persetujuan pengajuan</h3><p>Periksa peminjam dan buku, lalu pilih ACC atau Tolak. Belum perlu scan QR.</p></div>
             </header>
+            <div className="circulation-loan-scan">
+              <strong>Scan QR pengajuan dari anggota</strong>
+              <p>Anggota memperlihatkan QR di menu Pinjaman Saya. Scan untuk mencari transaksi, bukan untuk otomatis menyetujuinya.</p>
+              <label htmlFor="ls-member-loan-code">Nomor QR pengajuan</label>
+              <input id="ls-member-loan-code" placeholder="LSL-00000001"
+                value={loanQrCode} onChange={event => setLoanQrCode(event.target.value.trim().toUpperCase())} />
+              <button className="button button-ghost" type="button" disabled={busy || parseLoanQr(loanQrCode) === null}
+                onClick={() => void findLoanByQr(loanQrCode)}>
+                Cari pengajuan
+              </button>
+              <QrCamera kind="loan" onScan={code => { setLoanQrCode(code); void findLoanByQr(code); }} />
+              {scannedLoan && <div className="circulation-scanned-loan" role="region" aria-label="Hasil scan QR pengajuan">
+                <small>HASIL SCAN · #{scannedLoan.id}</small>
+                <strong>{scannedLoan.title}</strong>
+                <span>Anggota: {scannedLoan.borrower}</span>
+                <span>Durasi: {scannedLoan.duration_days} hari</span>
+                <span>Status: {loanStatus(scannedLoan)}</span>
+                {scannedLoan.status === "pending" && !scannedLoan.approved_at &&
+                  <button type="button" className="button button-primary" disabled={busy}
+                    onClick={() => void action("/api/loans/" + scannedLoan.id + "/approve")}>ACC pengajuan ini</button>}
+                {scannedLoan.status === "pending" && scannedLoan.approved_at &&
+                  <span className="circulation-scan-hint">Pengajuan sudah ACC. Lanjut ke bagian Serahkan Buku dan scan QR fisiknya.</span>}
+              </div>}
+            </div>
             {awaitingApproval.length === 0
               ? <p className="circulation-empty">Tidak ada pengajuan yang menunggu ACC.</p>
               : <div className="circulation-approval-list">
@@ -237,6 +299,37 @@ export default function CirculationPage({ user, books, focusLoanId, refresh, onO
         </div>
       </>}
 
+      {!staff && loans.some(loan => loan.status === "pending" || loan.status === "active") && (
+        <section className="circulation-member-qr" aria-labelledby="ls-member-qr-title">
+          <div className="circulation-member-qr-head">
+            <div>
+              <span className="eyebrow light">KARTU PENGAJUAN</span>
+              <h3 id="ls-member-qr-title">QR Peminjaman Saya</h3>
+              <p>Perlihatkan QR ini kepada petugas agar pengajuanmu mudah ditemukan. QR bukan bukti bahwa buku sudah diserahkan.</p>
+            </div>
+          </div>
+          <div className="circulation-member-qr-grid">
+            {loans.filter(loan => loan.status === "pending" || loan.status === "active").map(loan => (
+              <article className="circulation-member-qr-card" key={loan.id}>
+                <div className="circulation-member-qr-art" role="img"
+                  aria-label={"Kode QR pengajuan " + loanQrValue(loan.id)}>
+                  <QRCodeSVG value={loanQrValue(loan.id)} size={108} level="Q"
+                    marginSize={2} fgColor="#112D46" bgColor="#FFFFFF" />
+                </div>
+                <div className="circulation-member-qr-info">
+                  <small>#{loan.id} · {loanStatus(loan)}</small>
+                  <strong>{loan.title}</strong>
+                  <span>{loanQrValue(loan.id)}</span>
+                  <button type="button" onClick={() => setPassLoan(loan)}>Perbesar & tampilkan QR</button>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {passLoan && <LoanPass loan={passLoan} onClose={() => setPassLoan(null)} />}
+
       <section className="circulation-box circulation-transactions">
         <div className="circulation-table-heading">
           <h3>{staff ? "Daftar pengajuan & riwayat" : "Riwayat peminjaman"}</h3>
@@ -257,6 +350,7 @@ export default function CirculationPage({ user, books, focusLoanId, refresh, onO
                   <td>
                     {loan.status === "pending" && (!staff || loan.user_id === user.id) &&
                       <button type="button" className="action-link" disabled={busy} onClick={() => void action("/api/loans/" + loan.id + "/cancel")}>Batalkan</button>}
+                    {!staff && <button type="button" className="action-link" onClick={() => setPassLoan(loan)}>Lihat QR</button>}
                     {staff && loan.status === "pending" && loan.approved_at === null &&
                       <button type="button" className="action-link" disabled={busy} onClick={() => void action("/api/loans/" + loan.id + "/approve")}>ACC</button>}
                     {staff && loan.status === "pending" &&

@@ -39,6 +39,17 @@ export async function circulationRoute(req:Request,env:Env,user:Member,url:URL):
   const result=await (where?prepared.bind(user.id):prepared).all();
   return success({data:result.results});
  }
+ // A loan QR holds only an identifier, never a login token. Always require
+ // authenticated staff access and verify borrower/title before taking action.
+ const lookup=path.match(/^\/api\/loans\/(\d+)$/);
+ if(method==="GET"&&lookup){
+  if(!isStaff)return fail("Hanya Owner atau Admin dapat memindai QR pengajuan.",403);
+  const id=number(lookup[1]);
+  if(!Number.isSafeInteger(id)||id<1)return fail("ID pengajuan tidak valid.");
+  const row=await db.prepare(`${sqlList} WHERE l.id=?`).bind(id).first();
+  if(!row)return fail("Pengajuan tidak ditemukan.",404);
+  return success({data:row});
+ }
  if(method==="POST" && path==="/api/loans"){
   const data=await req.json().catch(()=>null) as {book_id?:unknown;duration_days?:unknown}|null;
   const bookId=Number(data?.book_id),duration=Number(data?.duration_days??2);

@@ -11,6 +11,18 @@
 
 ACC bukan reservasi buku yang sudah diserahkan. Backend membatasi jumlah ACC pending terhadap stok tersedia dan melakukan validasi ulang stok/identitas copy saat checkout.
 
+## QR pengajuan untuk anggota (baru)
+
+- **Anggota** membuka menu **Pinjaman Saya**. Pada pengajuan yang masih menunggu ACC, sudah disetujui, atau sedang dipinjam, muncul **QR Peminjaman Saya** ukuran kecil yang langsung dapat dipindai.
+- Tombol **Perbesar & tampilkan QR** membuka QR besar di layar HP, berikut nama, judul buku, durasi dan status. Di riwayat juga ada tombol **Lihat QR**.
+- QR pengajuan berisi **referensi transaksi saja** dengan format `LSL-00000001` (contoh untuk ID pengajuan 1). Tidak berisi email, sandi, token atau link login.
+- **Owner/Admin** membuka Sirkulasi -> **01 Persetujuan pengajuan** -> **Scan QR pengajuan dari anggota**. Petugas dapat memindai kamera atau memasukkan kode `LSL-...` untuk mencari transaksi, melihat nama peminjam/judul/status, lalu klik **ACC pengajuan ini** bila layak.
+- **Scan QR pengajuan tidak otomatis melakukan ACC**, dan tidak bisa dipakai oleh user biasa untuk melihat transaksi orang lain.
+- Sesudah ACC, tahap penyerahan tetap harus **scan QR buku fisik** (`LSB-000001-0001` misalnya), bukan QR pengajuan.
+- Untuk kembali, gunakan **QR buku fisik** dan lakukan preview transaksi sebelum menyelesaikan pengembalian.
+
+**Tips tes dua perangkat:** untuk pengujian lokal, login Rexxaz pada incognito `localhost`, tampilkan QR pengajuan. Login Owner pribadi pada browser/sesi lain untuk scan QR tersebut. Jika memakai dua HP dan ngrok, gunakan akun non-dummy; akun dummy sengaja ditolak lewat tunnel. Webcam pada satu PC tidak dapat memindai QR yang tampil di layar yang sama tanpa kamera/perangkat kedua, jadi gunakan kode `LSL-...` secara manual sebagai alternatif.
+
 ## Halaman QR & Label Buku
 
 Menu **QR & Label** hanya terlihat oleh Owner/Admin aktif.

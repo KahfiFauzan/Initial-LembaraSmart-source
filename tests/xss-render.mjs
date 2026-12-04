@@ -10,6 +10,7 @@ import {rmSync, readFileSync} from "node:fs";
 const outfile=join(process.cwd(),".security-bookcard-ssr.mjs");
 const detailOutfile=join(process.cwd(),".security-bookdetail-ssr.mjs");
 const labelOutfile=join(process.cwd(),".security-qrlabel-ssr.mjs");
+const passOutfile=join(process.cwd(),".security-loan-pass-ssr.mjs");
 try {
   await build({
     entryPoints:["src/components/books/BookCard.tsx"],
@@ -76,10 +77,34 @@ try {
   assert.match(printCss, /#ls-qr-print-root/);
   assert.match(printCss, /@media print/);
   console.log("PASS: Print-only label renders scannable QR SVG, copy code, encoded book metadata, and isolated print CSS.");
+  await build({
+    entryPoints:["src/features/circulation/LoanPass.tsx"],
+    bundle:true,platform:"node",format:"esm",jsx:"automatic",outfile:passOutfile,
+    external:["react","react/*","react-dom","react-dom/*","qrcode.react"],
+    loader:{".css":"empty"},logLevel:"silent"
+  });
+  const {default:LoanPass}=await import(pathToFileURL(passOutfile).href);
+  const loanPassHtml=renderToStaticMarkup(createElement(LoanPass,{
+    loan:{
+      id:6,title:'<script>alert("oops")</script>',author:"Audit",
+      borrower:'<img src=x onerror=alert(1)>',status:"pending",
+      duration_days:4,approved_at:null
+    },
+    onClose:()=>{}
+  }));
+  assert.ok(loanPassHtml.includes("LSL-00000006"),"member loan QR ID must appear in the pass");
+  assert.match(loanPassHtml,/aria-label="QR pengajuan LSL-00000006"/);
+  assert.ok(loanPassHtml.includes("<svg"),"LoanPass must actually render a QR SVG");
+  assert.ok(loanPassHtml.includes("&lt;script"),"malicious title escaped");
+  assert.ok(loanPassHtml.includes("&lt;img"),"malicious borrower escaped");
+  assert.ok(!loanPassHtml.includes("<script>"),"no hostile raw script in loan pass");
+  console.log("PASS: Member loan pass has scannable QR SVG and escapes user/book metadata.");
+
   console.log("NOTE: A real browser print dialog remains a manual E2E check.");
   console.log("NOTE: Browser DOM execution and CSP remain separate tests.");
 } finally {
   rmSync(outfile,{force:true});
   rmSync(detailOutfile,{force:true});
   rmSync(labelOutfile,{force:true});
+  rmSync(passOutfile,{force:true});
 }

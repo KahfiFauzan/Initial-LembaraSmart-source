@@ -1,0 +1,19 @@
+.ls-pass-overlay{position:fixed;inset:0;z-index:1200;display:flex;align-items:center;justify-content:center;overflow:auto;background:rgba(8,27,42,.78);padding:20px;backdrop-filter:blur(4px)}
+.ls-pass-card{width:min(100%,440px);max-height:95vh;overflow:auto;position:relative;padding:26px 28px 24px;background:#FFFFFF;color:#112D46;border:1px solid #D9E3E9;box-shadow:0 24px 80px rgba(5,22,37,.32);border-radius:8px}
+.ls-pass-heading{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;padding-bottom:17px;border-bottom:1px solid #E2E9EE}
+.ls-pass-kicker{font-size:10px;font-weight:700;letter-spacing:.13em;color:#46758E}
+.ls-pass-heading h2{font:400 34px/1.06 "Instrument Serif",Georgia,serif;margin:7px 0 0;color:#112D46}
+.ls-pass-close{border:1px solid #DFE7EC;background:#F6F9FA;color:#21475C;width:35px;height:35px;border-radius:50%;font-size:25px;line-height:1;cursor:pointer}
+.ls-pass-qr{margin:24px auto 10px;display:grid;place-items:center;background:#fff}
+.ls-pass-qr svg{max-width:100%;height:auto}
+.ls-pass-code{text-align:center;font-size:17px;letter-spacing:.1em;font-weight:800;color:#112D46;margin:6px 0 15px}
+.ls-pass-status{border:1px solid #D2E2E8;background:#EDF5F7;color:#225F76;padding:9px 13px;text-align:center;font-size:12px;font-weight:700}
+.ls-pass-details{display:grid;gap:13px;margin:20px 0;padding-bottom:19px;border-bottom:1px solid #E2E9EE}
+.ls-pass-details div{display:grid;grid-template-columns:105px minmax(0,1fr);gap:10px;line-height:1.5}
+.ls-pass-details dt{color:#698293;font-size:11px}
+.ls-pass-details dd{font-size:12px;font-weight:700;margin:0;overflow-wrap:anywhere}
+.ls-pass-help{color:#5E7889;font-size:11px;line-height:1.8;margin:0 0 19px}
+.ls-pass-done{display:block;width:100%;border:1px solid #174A67;background:#174A67;color:white;padding:12px 18px;font-size:13px;font-weight:700;cursor:pointer;border-radius:3px}
+.ls-pass-done:hover{background:#112D46}
+.ls-pass-close:focus-visible,.ls-pass-done:focus-visible{outline:2px solid #3B83B0;outline-offset:3px}
+@media(max-width:500px){.ls-pass-card{padding:19px}.ls-pass-overlay{padding:12px}.ls-pass-heading h2{font-size:29px}.ls-pass-details div{grid-template-columns:90px minmax(0,1fr)}}
