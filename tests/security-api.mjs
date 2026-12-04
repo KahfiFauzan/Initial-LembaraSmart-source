@@ -238,6 +238,60 @@ async function main(){
   mustStatus(await reqAs(admin,"/api/owner/users","GET"),403,"owner table retained and admin restricted");
   report("Book create + public catalog preserve attacker-like input as data");
 
+  // Seed local demo accounts only after earlier API tests: keep the existing test
+  // fixtures untouched until all regular RBAC/security assertions have passed.
+  const demoRows = [
+    ["owner@example.com","user",1],
+    ["admin@example.com","admin",1],
+    ["rexxazstore@example.com","user",0],
+  ];
+  const demoValues = demoRows.map(([email,role,setup]) => {
+    const salt = randomBytes(16).toString("hex");
+    const hash = pbkdf2Sync(pwd,salt,210000,32,"sha256").toString("hex");
+    return "(" + [sqlQuote(email.split("@")[0]),sqlQuote(email),sqlQuote(hash),sqlQuote(salt),sqlQuote(role),setup].join(",") + ")";
+  }).join(",\n");
+  const demoSql = "INSERT INTO users(display_name,email,password_hash,password_salt,role,must_complete_setup) VALUES\n"
+    + demoValues + ";\n"
+    + "UPDATE owner_accounts SET user_id=(SELECT id FROM users WHERE email='owner@example.com') WHERE slot=1;\n";
+  const demoFile = join(tempDir,"demo-owners.sql");
+  writeFileSync(demoFile,demoSql,{mode:0o600});
+  wrangler(["d1","execute","lembarasmart-db","--local","--file",demoFile]);
+  const demoOwner = cookie(mustStatus(await request("/api/auth/login",{method:"POST",body:{email:"owner@example.com",password:pwd}}),200,"local seeded Owner login"));
+  assert.equal(mustStatus(await reqAs(demoOwner,"/api/auth/me","GET"),200,"demo Owner me").json.setup_required,true);
+  mustStatus(await reqAs(demoOwner,"/api/owner/users","GET"),403,"demo Owner blocked before private account creation");
+  mustStatus(await request("/api/auth/login",{method:"POST",body:{email:"owner@example.com",password:pwd},headers:{"X-Forwarded-For":"203.0.113.1"}}),403,"deny demo login through forwarded tunnel");
+  mustStatus(await reqAs(demoOwner,"/api/auth/me","GET",undefined,{"X-Forwarded-For":"203.0.113.1"}),200,"forwarded cookie masked").json.user === null || assert.fail("Forwarded demo session must be hidden");
+  mustStatus(await reqAs(reader,"/api/account/setup/request","POST",{email:"personal-owner@example.invalid"}),409,"member cannot register Owner");
+  const demoAdmin = cookie(mustStatus(await request("/api/auth/login",{method:"POST",body:{email:"admin@example.com",password:pwd}}),200,"local demo Admin login"));
+  assert.equal(mustStatus(await reqAs(demoAdmin,"/api/auth/me","GET"),200,"demo Admin must activate").json.setup_required,true);
+  mustStatus(await request("/api/auth/login",{method:"POST",body:{email:"rexxazstore@example.com",password:pwd},headers:{"X-Forwarded-For":"203.0.113.1"}}),403,"public tunnel cannot access demo User");
+  report("Demo Owner/Admin/User local-only, Owner privileged actions disabled before enrollment");
+
+  const personalEmail = "personal-owner@example.invalid";
+  mustStatus(await reqAs(demoOwner,"/api/account/setup/request","POST",{email:personalEmail}),200,"request new personal Owner OTP");
+  let otpMatch;
+  for(let n=0;n<30;n++){
+    otpMatch=logs.match(/\[LEMBARASMART LOCAL\] OTP verifikasi email baru personal-owner@example\.invalid: ([0-9]{6})/);
+    if(otpMatch)break;
+    await new Promise(resolve=>setTimeout(resolve,100));
+  }
+  assert.ok(otpMatch,"Expected development-only OTP in local Worker logs");
+  const activationPayload = {email:personalEmail,display_name:"My Private Owner",code:otpMatch[1],new_password:"MyPrivateOwner12345"};
+  mustStatus(await reqAs(demoOwner,"/api/account/setup/confirm","POST",{...activationPayload,code:"999999"===otpMatch[1]?"000000":"999999"}),400,"invalid Owner OTP");
+  mustStatus(await reqAs(demoOwner,"/api/account/setup/confirm","POST",activationPayload),200,"create separate private Owner");
+  const personal = cookie(mustStatus(await request("/api/auth/login",{method:"POST",body:{email:personalEmail,password:activationPayload.new_password}}),200,"personal Owner login"));
+  assert.equal(mustStatus(await reqAs(personal,"/api/auth/me","GET"),200,"private Owner role").json.user.role,"owner");
+  mustStatus(await reqAs(personal,"/api/owner/users","GET"),200,"new Owner can manage users");
+  const ownerList = mustStatus(await reqAs(personal,"/api/owner/users","GET"),200,"both Owner accounts persist").json.data;
+  assert.equal(ownerList.find(u=>u.email==="owner@example.com")?.role,"owner");
+  assert.equal(ownerList.find(u=>u.email===personalEmail)?.role,"owner");
+  assert.equal(ownerList.find(u=>u.email==="admin@example.com")?.role,"admin");
+  assert.equal(ownerList.find(u=>u.email==="rexxazstore@example.com")?.role,"user");
+  assert.equal(mustStatus(await reqAs(demoOwner,"/api/auth/me","GET"),200,"old demo session invalidated").json.user,null);
+  const localDemoAgain = cookie(mustStatus(await request("/api/auth/login",{method:"POST",body:{email:"owner@example.com",password:pwd}}),200,"demo login still available locally"));
+  mustStatus(await reqAs(localDemoAgain,"/api/account/setup/request","POST",{email:"another-owner@example.invalid"}),409,"prevent second private Owner");
+  report("Logged-in local demo Owner creates a distinct Owner via OTP; demo accounts persist and second Owner is rejected");
+
   console.log("\nSUCCESS: " + passed + " security/API test groups passed.");
 }
 try {await main();}

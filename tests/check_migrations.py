@@ -115,3 +115,24 @@ DB.execute("UPDATE library_racks SET notes=? WHERE id=?", (payload, rack_id))
 assert DB.execute("SELECT notes FROM library_racks WHERE id=?", (rack_id,)).fetchone()[0] == payload
 assert DB.execute("SELECT COUNT(*) FROM library_racks").fetchone()[0] == 1
 print("OK: migration 0013, physical rack placement, constraints, bound SQL values")
+
+# Migration 0014 retains bootstrap Owner and allows one distinct personal Owner.
+DB.execute("INSERT INTO owner_accounts(slot,user_id) VALUES(1,?)", (reader,))
+DB.executescript((MIGRATIONS / "0014_personal_owner_slot.sql").read_text(encoding="utf-8"))
+assert DB.execute("SELECT user_id FROM owner_accounts WHERE slot=1").fetchone()[0] == reader
+DB.execute("INSERT INTO users(display_name,email,password_hash,password_salt,role,must_complete_setup) VALUES(?,?,?,?,?,0)",
+    ("Verified Private Owner", "private-owner@example.invalid", "hash", "salt", "user"))
+personal_id = DB.execute("SELECT id FROM users WHERE email=?", ("private-owner@example.invalid",)).fetchone()[0]
+DB.execute("INSERT INTO owner_accounts(slot,user_id) VALUES(2,?)", (personal_id,))
+assert DB.execute("SELECT COUNT(*) FROM owner_accounts").fetchone()[0] == 2
+try:
+    DB.execute("INSERT INTO owner_accounts(slot,user_id) VALUES(3,?)", (personal_id,))
+    raise AssertionError("Owner slot beyond 2 should be rejected")
+except sqlite3.IntegrityError:
+    pass
+try:
+    DB.execute("DELETE FROM users WHERE id=?", (personal_id,))
+    raise AssertionError("Owner account must be protected by FK")
+except sqlite3.IntegrityError:
+    pass
+print("OK: migration 0014 keeps demo owner, grants personal owner and protects both slots")

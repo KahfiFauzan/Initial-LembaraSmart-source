@@ -419,10 +419,17 @@ function resetEmail(value: unknown): string {
 }
 
 function isLocalRequest(url: URL): boolean {
-  return (
-    url.hostname === "localhost" ||
-    url.hostname === "127.0.0.1"
-  );
+  return url.hostname === "localhost" || url.hostname === "127.0.0.1";
+}
+// Demo credentials are for local development only; never accept them via a tunnel.
+function isDemoEmail(email: string): boolean {
+  return ["owner@example.com", "admin@example.com", "rexxazstore@example.com"]
+    .includes(email.toLowerCase());
+}
+function isDirectLocalRequest(request: Request, url: URL): boolean {
+  return isLocalRequest(url) &&
+    !["x-forwarded-for", "x-forwarded-host", "forwarded", "x-original-host"]
+      .some(header => request.headers.has(header));
 }
 
 function resetEnv(env: Env): PasswordResetEnv {
@@ -663,6 +670,10 @@ export default {
           return fail(
             "Isi email dan kata sandi."
           );
+        }
+
+        if (isDemoEmail(email) && !isDirectLocalRequest(request, url)) {
+          return fail("Akun dummy hanya dapat digunakan melalui localhost.", 403);
         }
 
         // Apply limits before costly PBKDF2 comparison.
@@ -1082,7 +1093,9 @@ export default {
         method === "GET" &&
         path === "/api/auth/me"
       ) {
-        const currentUser = await getUser(request, env);
+        const sessionUser = await getUser(request, env);
+        const currentUser = sessionUser && isDemoEmail(sessionUser.email) &&
+          !isDirectLocalRequest(request, url) ? null : sessionUser;
 
         return json({
           success: true,
@@ -1183,6 +1196,9 @@ export default {
           "Silakan login terlebih dahulu.",
           401
         );
+      }
+      if (isDemoEmail(user.email) && !isDirectLocalRequest(request, url)) {
+        return fail("Akun dummy hanya dapat digunakan melalui localhost.", 403);
       }
 
       const setup = await accountSetupRoute(request, env, url, user);
