@@ -66,55 +66,10 @@ backups/
 test-results/
 playwright-report/
 
-# Local database files
-*.sqlite
-*.sqlite3
-*.db
-*.db-shm
-*.db-wal
-
-# Local configuration
-.env
-.env.*
-!.env.example
-.dev.vars
-.dev.vars.*
-!.dev.vars.example
-
 # Dependencies and cache
 node_modules/
 .wrangler/
 dist/
 
-@'
-
-# Backup files
+# Developer-generated backups
 *.backup-*
-backup-*/
-*.bak
-
-# Dependencies and build
-node_modules/
-dist/
-.wrangler/
-
-# Environment secrets
-.env
-.env.*
-!.env.example
-.dev.vars
-.dev.vars.*
-!.dev.vars.example
-
-# Local databases
-*.db
-*.sqlite
-*.sqlite3
-
-# Test artifacts
-test-results/
-playwright-report/
-
-'@ | Add-Content -Path .gitignore
-*.backup-*
-backup-*/
