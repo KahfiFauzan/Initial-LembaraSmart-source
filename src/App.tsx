@@ -30,6 +30,7 @@ import ForgotPassword from "./features/auth/ForgotPassword";
 import OwnerUsers from "./features/owner/OwnerUsers";
 import VerifyRegistration from "./features/auth/VerifyRegistration";
 import CirculationPage from "./features/circulation/CirculationPage";
+import QrLabelsPage from "./features/circulation/QrLabelsPage";
 import BorrowDialog from "./features/circulation/BorrowDialog";
 import RackPage from "./features/racks/RackPage";
 import AccountSetup from "./features/auth/AccountSetup";
@@ -886,7 +887,7 @@ export default function App() {
         )}
 
         {view === "loans" && user && (
-          <CirculationPage user={user} books={catalog} focusLoanId={selectedLoanId} refresh={async () => {
+          <CirculationPage user={user} books={catalog} focusLoanId={selectedLoanId} onOpenLabels={() => setView("labels")} refresh={async () => {
             await loadCatalog();
             if (isStaff(user.role)) await loadAdmin();
           }} />
@@ -894,6 +895,9 @@ export default function App() {
 
         {view === "racks" && isStaff(user?.role) && (
           <RackPage books={catalog} />
+        )}
+        {view === "labels" && isStaff(user?.role) && (
+          <QrLabelsPage />
         )}
 
         {/* HALAMAN KHUSUS ADMIN */}
