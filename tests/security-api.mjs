@@ -259,6 +259,98 @@ async function main(){
   assert.equal(mustStatus(await reqAs(other,"/api/loans?scope=all","GET"),200,"member loan isolation").json.data.length,0);
   report("Seven-day loan / ACC / QR checkout / return; stock atomicity; member isolation");
 
+  // Full inventory incident lifecycle: a physical LSB is never recycled.
+  const b2=mustStatus(await request("/api/books"),200,"catalog before inventory report")
+    .json.data.find(b=>b.id===2);
+  const c2=mustStatus(await reqAs(owner,"/api/book-copies?book_id=2","GET"),200,
+    "select incident test copy").json.data.find(c=>!c.retired_at&&!c.borrowed);
+  assert.ok(c2?.copy_code,"Expected free book2 copy");
+  const b2Stock=b2.stock;
+  mustStatus(await reqAs(reader,"/api/inventory/incidents","POST",{
+    copy_code:c2.copy_code,kind:"lost",note:"User tries reporting another physical copy"
+  }),403,"reader cannot report a different member's copy");
+  r=mustStatus(await reqAs(owner,"/api/inventory/incidents","POST",{
+    copy_code:c2.copy_code,kind:"lost",note:"Copy missing from shelf during end-of-day inventory count"
+  }),201,"staff report lost physical copy");
+  const incidentId=r.json.id;
+  assert.ok(Number.isInteger(incidentId));
+  mustStatus(await reqAs(admin,"/api/inventory/incidents","POST",{
+    copy_code:c2.copy_code,kind:"damaged",note:"Attempting duplicate open incident"
+  }),409,"one open incident per physical copy");
+  mustStatus(await reqAs(reader,"/api/inventory/incidents","GET"),200,
+    "member can inspect own incident history").json.data.every(i=>i.id!==incidentId)
+    || assert.fail("Other inventory reports must not leak to members");
+  mustStatus(await reqAs(reader,"/api/inventory/incidents/"+incidentId+"/confirm","POST",{note:"bad"}),403,
+    "member cannot approve inventory loss");
+  mustStatus(await reqAs(admin,"/api/inventory/incidents/"+incidentId+"/confirm","POST",{
+    note:"Inventory count confirmed loss; old copy label revoked"
+  }),200,"admin verifies lost book");
+  assert.equal(mustStatus(await request("/api/books"),200,"stock after lost book")
+    .json.data.find(b=>b.id===2).stock,b2Stock-1);
+  const oldAfterLoss=mustStatus(await reqAs(owner,"/api/book-copies?book_id=2","GET"),200,
+    "retired original code persists").json.data.find(c=>c.id===c2.id);
+  assert.equal(oldAfterLoss.condition_state,"lost");
+  assert.ok(oldAfterLoss.retired_at>0);
+  mustStatus(await reqAs(admin,"/api/inventory/incidents/"+incidentId+"/replace","POST",{
+    isbn:"9780000000001",note:"Try to replace using the wrong ISBN"
+  }),403,"Admin cannot override ISBN edition");
+  mustStatus(await reqAs(owner,"/api/inventory/incidents/"+incidentId+"/replace","POST",{
+    isbn:"9780000000001",override_reason:"short"
+  }),400,"Owner needs documented alternative edition justification");
+  r=mustStatus(await reqAs(owner,"/api/inventory/incidents/"+incidentId+"/replace","POST",{
+    isbn:b2.isbn,note:"Brand-new matching edition was physically received"
+  }),200,"staff records new physical copy with correct ISBN");
+  const newLsb=r.json.copy_code;
+  assert.match(newLsb,/^LSB-\d{6}-\d{4,5}$/);
+  assert.notEqual(newLsb,c2.copy_code,"Replacement must have NEW LSB");
+  const allBook2=mustStatus(await reqAs(admin,"/api/book-copies?book_id=2","GET"),200,
+    "verify old/new labels").json.data;
+  assert.ok(allBook2.find(c=>c.copy_code===newLsb&&!c.retired_at),"new active code");
+  assert.ok(allBook2.find(c=>c.copy_code===c2.copy_code&&c.retired_at),"old code retained but revoked");
+  assert.equal(mustStatus(await request("/api/books"),200,"stock restored on replacement")
+    .json.data.find(b=>b.id===2).stock,b2Stock);
+  const audit=mustStatus(await reqAs(owner,"/api/inventory/incidents","GET"),200,
+    "incident audit history").json.data.find(i=>i.id===incidentId);
+  assert.equal(audit.status,"replaced");
+  assert.equal(audit.replacement_copy_code,newLsb);
+  report("Staff loss reports, limited visibility, ISBN checks, new LSB, history & restored stock");
+
+  // Borrower-owned lost/damaged reporting must close a real active loan while
+  // retaining its history, never crediting back an absent physical book.
+  const c3=mustStatus(await reqAs(owner,"/api/book-copies?book_id=3","GET"),200,
+    "book copy for borrower incident").json.data.find(c=>!c.retired_at&&!c.borrowed);
+  assert.ok(c3?.copy_code,"Expected book3 active label");
+  const b3Stock=mustStatus(await request("/api/books"),200,"stock before damaged loan")
+    .json.data.find(b=>b.id===3).stock;
+  const otherLoan=mustStatus(await reqAs(other,"/api/loans","POST",{
+    book_id:3,duration_days:4
+  }),201,"other borrower requests sample book").json.id;
+  mustStatus(await reqAs(owner,"/api/loans/"+otherLoan+"/approve","POST",{}),200,"staff ACC test loan");
+  mustStatus(await reqAs(owner,"/api/loans/"+otherLoan+"/checkout","POST",{
+    copy_code:c3.copy_code
+  }),200,"hand out physical sample copy");
+  assert.equal(mustStatus(await request("/api/books"),200,"stock after handoff")
+    .json.data.find(b=>b.id===3).stock,b3Stock-1);
+  mustStatus(await reqAs(reader,"/api/inventory/incidents","POST",{
+    copy_code:c3.copy_code,kind:"damaged",note:"Different borrower attempts report"
+  }),403,"other member cannot report damaged active loan");
+  const otherIncident=mustStatus(await reqAs(other,"/api/inventory/incidents","POST",{
+    copy_code:c3.copy_code,kind:"damaged",note:"Book was damaged when dropped into water"
+  }),201,"borrower reports own damaged book").json.id;
+  const visible=mustStatus(await reqAs(other,"/api/inventory/incidents","GET"),200,
+    "member can see own damage report").json.data.find(i=>i.id===otherIncident);
+  assert.equal(visible.status,"pending");
+  mustStatus(await reqAs(owner,"/api/inventory/incidents/"+otherIncident+"/confirm","POST",{
+    note:"Checked book; binding and pages cannot be repaired"
+  }),200,"staff closes actively loaned damaged copy");
+  const closed=mustStatus(await reqAs(other,"/api/loans","GET"),200,
+    "borrower sees incident closure").json.data.find(l=>l.id===otherLoan);
+  assert.equal(closed.status,"returned");
+  assert.equal(closed.incident_closed_kind,"damaged");
+  assert.equal(mustStatus(await request("/api/books"),200,"stock not inflated by lost/damaged loan")
+    .json.data.find(b=>b.id===3).stock,b3Stock-1);
+  report("Borrower own damage report, staff confirmation, historical loan closure without phantom stock");
+
   r=mustStatus(await reqAs(owner,"/api/auth/logout","POST",{}),200,"owner logout");
   r=mustStatus(await reqAs(owner,"/api/auth/me","GET"),200,"session after logout");
   assert.equal(r.json?.user,null);
