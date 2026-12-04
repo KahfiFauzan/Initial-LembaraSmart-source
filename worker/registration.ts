@@ -46,9 +46,9 @@ function brandedEmail(name:string,code:string,logoUrl:string):string{
  <tr><td style="padding:18px 30px;background:#112D46;color:#E3EFF5;font-size:12px;text-align:center">LembaraSmart · Perpustakaan, lebih mudah dijangkau</td></tr>
  </table></body></html>`;
 }
-async function sendEmail(env:RegistrationEnv,url:URL,email:string,name:string,code:string):Promise<boolean>{
+async function sendEmail(env:RegistrationEnv,url:URL,email:string,name:string,code:string):Promise<"local"|"email"|false>{
  if ((url.hostname==="localhost" || url.hostname==="127.0.0.1") && (!env.RESEND_API_KEY || !env.MAIL_FROM)) {
-  console.log(`[LEMBARASMART LOCAL] OTP pendaftaran ${email}: ${code}`);return true;
+  console.log(`[LEMBARASMART LOCAL] OTP pendaftaran ${email}: ${code}`);return "local";
  }
  if(!env.RESEND_API_KEY || !env.MAIL_FROM)return false;
  try{
@@ -56,7 +56,7 @@ async function sendEmail(env:RegistrationEnv,url:URL,email:string,name:string,co
   const result=await fetch("https://api.resend.com/emails",{
     method:"POST",headers:{Authorization:`Bearer ${env.RESEND_API_KEY}`,"Content-Type":"application/json"},
     body:JSON.stringify({from:env.MAIL_FROM,to:[email],subject:"Verifikasi akun LembaraSmart — kode 6 digit",html:brandedEmail(name,code,logo),text:`Halo ${name}, kode verifikasi LembaraSmart kamu: ${code}. Berlaku 5 menit. Jangan bagikan kepada siapa pun.`})
-  });if(!result.ok)console.error("Resend registration",result.status);return result.ok;
+  });if(!result.ok)console.error("Resend registration",result.status);return result.ok ? "email" : false;
  }catch(err){console.error("Registration email failed",err);return false;}
 }
 async function limited(env:RegistrationEnv,request:Request,email:string):Promise<boolean>{
@@ -128,6 +128,12 @@ export async function registrationRoute(request:Request,envInput:Env,url:URL,cre
  VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(email) DO UPDATE SET display_name=excluded.display_name,password_hash=excluded.password_hash,
  password_salt=excluded.password_salt,code_hash=excluded.code_hash,expires_at=excluded.expires_at,last_sent_at=excluded.last_sent_at,attempts=0`)
   .bind(email,name,hash,hashedSalt,codeHash,now+TTL,now,0,now).run();
- if(!await sendEmail(env,url,email,name,code))return fail("Email OTP belum dapat dikirim. Periksa konfigurasi layanan email.",502);
- return json({success:true,pending:true,email,message:"Kode OTP 6 digit sudah diminta. Periksa email atau terminal lokal."});
+ const delivery = await sendEmail(env,url,email,name,code);
+ if (!delivery) return fail("Email OTP gagal dikirim. Konfigurasi Resend belum tersedia atau pengiriman ditolak. Hubungi pengelola.",502);
+ return json({
+  success:true,pending:true,email,delivery,
+  message:delivery==="local"
+    ? "Mode pengembangan lokal: OTP hanya muncul di terminal Worker, bukan di Gmail."
+    : "Kode OTP 6 digit telah dikirim ke email. Periksa Inbox atau Spam."
+ });
 }
