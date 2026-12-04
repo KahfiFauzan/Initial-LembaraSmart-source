@@ -4,6 +4,8 @@ import { accountSetupRequired, accountSetupRoute } from "./account-setup";
 import { adminInvitationsRoute } from "./admin-invitations";
 import { registrationRoute } from "./registration";
 import { circulationRoute } from "./circulation";
+import { memberCirculationRoute } from "./member-circulation";
+import { libraryPaymentsRoute } from "./library-payments";
 import { rackRoute } from "./racks";
 import { firebaseGoogleRoute } from "./firebase-auth";
 
@@ -1224,6 +1226,12 @@ export default {
 
       const rackResponse = await rackRoute(request, env, user, url);
       if (rackResponse) return rackResponse;
+
+      const payments = await libraryPaymentsRoute(request, env, user, url);
+      if (payments) return payments;
+
+      const membership = await memberCirculationRoute(request, env, user, url);
+      if (membership) return membership;
 
       const circulation = await circulationRoute(request, env, user, url);
       if (circulation) return circulation;
