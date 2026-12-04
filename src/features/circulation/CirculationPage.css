@@ -2,11 +2,11 @@
 .circulation-heading h2{font:400 clamp(29px,3.5vw,44px) "Instrument Serif",Georgia,serif;margin:9px 0;color:var(--ls-navy)}
 .circulation-heading p{color:var(--ls-muted);font-size:13px;margin:0 0 28px}
 .circulation-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
-.circulation-box{background:#fff;border:1px solid var(--ls-border);border-radius:8px;padding:25px;margin-bottom:16px;min-width:0}
+.circulation-box{background:var(--ls-paper);border:1px solid var(--ls-border);border-radius:8px;padding:25px;margin-bottom:16px;min-width:0}
 .circulation-box h3{margin:0;font-size:19px;color:var(--ls-navy)}
-.circulation-box p,.circulation-box small{color:#738899;line-height:1.6;font-size:12px}
+.circulation-box p,.circulation-box small{color:var(--ls-muted);line-height:1.6;font-size:12px}
 .circulation-box label{display:block;font-size:12px;margin:17px 0 8px;font-weight:700}
-.circulation-box select,.circulation-box input{display:block;width:100%;min-width:0;padding:12px 13px;border:1px solid #D9E2E6;border-radius:5px;background:#F9FBFB;color:var(--ls-navy)}
+.circulation-box select,.circulation-box input{display:block;width:100%;min-width:0;padding:12px 13px;border:1px solid #D9E2E6;border-radius:5px;background:var(--ls-input);color:var(--ls-navy)}
 .circulation-box .button{margin-top:14px}
 .circulation-notice{padding:13px;background:#E9F4EE;border:1px solid #C9E4D2;color:#316B4C;border-radius:6px}
 .circulation-error{padding:13px;background:#FFF1EF;border:1px solid #F0D0CD;color:#A14034;border-radius:6px}
@@ -26,3 +26,11 @@
 @media print{body *{visibility:hidden !important}.circulation-labels .copy-label-grid,.circulation-labels .copy-label-grid *{visibility:visible !important}.circulation-labels .copy-label-grid{position:absolute;left:15px;top:15px;display:grid;grid-template-columns:repeat(4,1fr);width:95%}.copy-label{break-inside:avoid}}
 
 .copy-barcode{max-width:185px;max-height:45px;width:100%}
+
+/* Theme-aware circulation colors */
+.circulation-table th{color:var(--ls-muted)}
+.circulation-table td{border-color:var(--ls-border)}
+.circulation-table th{border-color:var(--ls-border)}
+.circulation-section .loan-pill{border:1px solid var(--ls-border)}
+:root[data-theme="dark"] .circulation-notice{background:#234735;border-color:#39775B;color:#AEECC8}
+:root[data-theme="dark"] .circulation-error{background:#533335;border-color:#9C5756;color:#FBC7C7}
