@@ -100,7 +100,10 @@ async function main(){
 
   let r=mustStatus(await request("/api/books"),200,"public catalog");
   assert.ok(Array.isArray(r.json?.data)&&r.json.data.length>=3);
-  report("Public book catalog; valid JSON");
+  const originalBook = r.json.data.find(book=>book.id===1);
+  assert.ok(originalBook && typeof originalBook.synopsis==="string");
+  assert.equal(originalBook.page_count,null,"Never invent an edition's pages");
+  report("Public book catalog; valid JSON, synopsis and optional page count");
 
   r=mustStatus(await request("/api/auth/me"),200,"anonymous me");
   assert.equal(r.json?.user,null);
@@ -140,6 +143,16 @@ async function main(){
   mustStatus(await reqAs(admin,"/api/racks","GET"),200,"staff racks");
   report("Role-based access controls: ordinary user, admin, owner");
 
+  const editedSummary="An original <script>alert(1)</script> synopsis, treated as text";
+  const metadata={...originalBook,synopsis:editedSummary,page_count:321};
+  mustStatus(await reqAs(admin,"/api/books/1","PATCH",metadata),200,"admin updates book detail metadata");
+  const details=mustStatus(await request("/api/books"),200,"catalog book details").json.data.find(b=>b.id===1);
+  assert.equal(details.synopsis,editedSummary);
+  assert.equal(details.page_count,321);
+  mustStatus(await reqAs(admin,"/api/books/1","PATCH",{...metadata,page_count:0}),400,"invalid zero page count");
+  mustStatus(await reqAs(admin,"/api/books/1","PATCH",{...metadata,synopsis:"x".repeat(3001)}),400,"overlong synopsis");
+  report("Book details metadata: admin PATCH, catalog GET, and validation");
+
   mustStatus(await reqAs(owner,"/api/racks","POST",{code:"E-01",name:"Valid rack"},{Origin:"https://attacker.invalid"}),403,"CSRF wrong Origin");
   mustStatus(await reqAs(owner,"/api/racks","POST",{code:"E-01",name:"Valid rack"},{"Sec-Fetch-Site":"cross-site"}),403,"CSRF fetch metadata");
   report("CSRF cross-origin and cross-site mutation rejection");
@@ -173,6 +186,23 @@ async function main(){
   r=mustStatus(await reqAs(reader,"/api/loans","POST",{book_id:1,duration_days:7}),201,"request seven-day loan");
   const loanId=r.json.id;
   assert.ok(Number.isInteger(loanId));
+  const ownerNotices=mustStatus(await reqAs(owner,"/api/notifications","GET"),200,"owner loan alerts").json.data;
+  const adminNotices=mustStatus(await reqAs(admin,"/api/notifications","GET"),200,"admin loan alerts").json.data;
+  const ownerAlert=ownerNotices.find(n=>n.kind==="staff-loan-request"&&n.loan_id===loanId);
+  const adminAlert=adminNotices.find(n=>n.kind==="staff-loan-request"&&n.loan_id===loanId);
+  assert.ok(ownerAlert,"Owner must get a loan request notification");
+  assert.ok(adminAlert,"Admin must get a separate loan request notification");
+  assert.equal(ownerAlert.read_at,null);
+  assert.equal(adminAlert.read_at,null);
+  assert.match(ownerAlert.body,/test-reader|Audit user/);
+  mustStatus(await reqAs(owner,"/api/notifications/"+ownerAlert.id+"/read","PATCH",{}),200,"Owner reads own loan alert");
+  const stillUnread=mustStatus(await reqAs(admin,"/api/notifications","GET"),200,"Admin alert remains unread").json.data
+    .find(n=>n.id===adminAlert.id);
+  assert.equal(stillUnread.read_at,null);
+  const readerAlerts=mustStatus(await reqAs(reader,"/api/notifications","GET"),200,"borrower notifications").json.data;
+  assert.ok(readerAlerts.some(n=>n.kind==="loan-requested"&&n.loan_id===loanId));
+  assert.ok(readerAlerts.every(n=>n.kind!=="staff-loan-request"));
+  report("Owner and Admin each notified of new loan; borrower isolation and per-recipient read");
   mustStatus(await reqAs(other,"/api/loans/"+loanId+"/cancel","POST",{}),409,"cannot cancel another member loan");
   mustStatus(await reqAs(reader,"/api/loans/"+loanId+"/reject","POST",{}),403,"reader cannot reject");
   mustStatus(await reqAs(reader,"/api/loans/"+loanId+"/checkout","POST",{copy_code:copy.copy_code}),403,"reader cannot check out");
