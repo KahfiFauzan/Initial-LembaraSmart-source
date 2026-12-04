@@ -8,6 +8,7 @@ import { memberCirculationRoute } from "./member-circulation";
 import { libraryPaymentsRoute } from "./library-payments";
 import { rackRoute } from "./racks";
 import { firebaseGoogleRoute } from "./firebase-auth";
+import { emailLoginOtpEnabled, requestEmailLoginOtp, verifyEmailLoginOtpRoute } from "./email-login-otp";
 
 type Role = "user" | "admin" | "owner";
 
@@ -637,6 +638,12 @@ export default {
       );
       if (registration) return registration;
 
+      // Complete password-based login only after the email OTP is verified.
+      const emailLoginConfirmation = await verifyEmailLoginOtpRoute(
+        request, env, url, (userId) => createSession(env,userId,url)
+      );
+      if (emailLoginConfirmation) return emailLoginConfirmation;
+
       // --------------------------------------
       // LOGIN
       // --------------------------------------
@@ -703,9 +710,16 @@ export default {
           );
         }
 
-        // Successful authentication clears the account-specific failure count.
+        // Successful password authentication clears account-specific failures.
         await env.DB.prepare("DELETE FROM password_reset_limits WHERE key_hash=?")
           .bind(loginKeys[1]).run();
+
+        // OTP is opt-in so existing deployments cannot be locked out until
+        // Resend and required D1 migration have been configured. Google OAuth
+        // already verifies its own provider identity.
+        if (emailLoginOtpEnabled(env) && !isDemoEmail(account.email)) {
+          return requestEmailLoginOtp(request,env,url,account.id,account.email);
+        }
 
         const sessionCookie =
           await createSession(
