@@ -33,6 +33,7 @@ import CirculationPage from "./features/circulation/CirculationPage";
 import QrLabelsPage from "./features/circulation/QrLabelsPage";
 import BorrowDialog from "./features/circulation/BorrowDialog";
 import RackPage from "./features/racks/RackPage";
+import InventoryIncidentsPage from "./features/inventory/InventoryIncidentsPage";
 import AccountSetup from "./features/auth/AccountSetup";
 import AdminInvitationAccept from "./features/owner/AdminInvitationAccept";
 
@@ -898,6 +899,11 @@ export default function App() {
         )}
         {view === "labels" && isStaff(user?.role) && (
           <QrLabelsPage />
+        )}
+        {view === "incidents" && user && isStaff(user.role) && (
+          <InventoryIncidentsPage user={user} books={catalog}
+            onChanged={async () => { await loadCatalog(); await loadAdmin(); }}
+            onOpenLabels={() => setView("labels")} />
         )}
 
         {/* HALAMAN KHUSUS ADMIN */}
