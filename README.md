@@ -31,6 +31,18 @@ Fitur dalam pengembangan:
 - Riwayat transaksi
 - Notifikasi pengingat pengembalian
 
+## Login Google dan OTP email
+
+LembaraSmart mendukung login email/password, OTP pendaftaran dan reset,
+serta login Google Firebase. OTP login tambahan melalui email dapat diaktifkan
+setelah pengiriman email Resend dikonfigurasi.
+
+Panduan konfigurasi dan tes di HP:
+[Google Login, Gmail OTP, dan Password Reset](docs/LOGIN-GOOGLE-OTP-EMAIL-HP.md).
+
+> Jangan menyimpan API key Resend, password, atau .dev.vars di repository.
+> Mengubah source di GitHub tidak otomatis mengaktifkan layanan email cloud.
+
 ## Instalasi
 
 Pastikan Node.js dan npm sudah terinstal.
