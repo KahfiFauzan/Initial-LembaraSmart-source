@@ -1,5 +1,6 @@
 import type { Book } from "../../shared/types";
 import BookCover from "../../components/books/BookCover";
+import ArrowIcon from "../../components/ui/ArrowIcon";
 import "./BookDetail.css";
 
 type Props = {
@@ -20,7 +21,7 @@ export default function BookDetail({ book, saved, busy, loggedIn, onBack, onBorr
     <section className="ls-detail" aria-labelledby="ls-detail-title">
       <div className="ls-detail-top">
         <button type="button" className="ls-detail-back" onClick={onBack}>
-          <span aria-hidden="true">←</span> Kembali ke koleksi
+          <ArrowIcon direction="left" size={16} /> Kembali ke koleksi
         </button>
         <span className="ls-detail-kicker">PERPUSTAKAAN / INFORMASI BUKU</span>
       </div>
@@ -62,7 +63,7 @@ export default function BookDetail({ book, saved, busy, loggedIn, onBack, onBorr
               onClick={() => onBorrow(book)}
             >
               {available ? loggedIn ? "Ajukan peminjaman" : "Masuk untuk meminjam" : "Belum tersedia"}
-              <span aria-hidden="true">→</span>
+              <ArrowIcon direction="right" size={16} />
             </button>
             <button
               className="ls-detail-save"
