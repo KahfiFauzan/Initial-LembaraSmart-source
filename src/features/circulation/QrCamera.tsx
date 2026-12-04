@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import "./QrCamera.css";
 
-type ScanKind = "loan" | "copy";
+export type ScanKind = "loan" | "copy" | "member";
 type Props = { onScan: (code: string) => void; kind?: ScanKind };
 type CameraOption = { id: string; label: string };
 
@@ -9,20 +9,30 @@ export function validScanCode(value: string, kind: ScanKind): boolean {
   const code = value.trim().toUpperCase();
   return kind === "loan"
     ? /^LSL-\d{1,12}$/.test(code)
-    : /^LSB-\d{6}-\d{4,5}$/.test(code);
+    : kind === "member"
+      ? /^LSU-\d{1,12}$/.test(code)
+      : /^LSB-\d{6}-\d{4,5}$/.test(code);
 }
 
 export function wrongScanCodeMessage(value: string, kind: ScanKind): string {
   const code = value.trim().toUpperCase();
+  if (kind === "member" && (validScanCode(code, "loan") || validScanCode(code, "copy"))) {
+    return "Ini bukan QR kartu anggota. Minta peminjam membuka QR akun dengan awalan LSU-...";
+  }
+  if (kind !== "member" && validScanCode(code, "member")) {
+    return "Ini QR KARTU ANGGOTA (LSU-...), bukan QR buku atau QR pengajuan lama.";
+  }
   if (kind === "copy" && validScanCode(code, "loan")) {
     return "Ini QR PENGAJUAN anggota (LSL-...), bukan QR BUKU. Untuk serah terima / pengembalian, scan QR LSB-... dari menu QR & Label Buku.";
   }
   if (kind === "loan" && validScanCode(code, "copy")) {
     return "Ini QR BUKU fisik (LSB-...), bukan QR PENGAJUAN. Untuk ACC di langkah 01, scan QR LSL-... dari menu Pinjaman Saya.";
   }
-  return kind === "loan"
-    ? "Kode tidak sesuai. Pada langkah 01 gunakan QR PENGAJUAN (LSL-...) dari akun anggota."
-    : "Kode tidak sesuai. Pada langkah 02–03 gunakan QR BUKU FISIK (LSB-...) dari label buku.";
+  return kind === "member"
+    ? "Gunakan satu QR KARTU ANGGOTA (LSU-...) dari akun peminjam, bukan QR pengajuan atau QR buku."
+    : kind === "loan"
+      ? "Kode tidak sesuai. Untuk pengajuan lama gunakan QR LSL-..."
+      : "Kode tidak sesuai. Untuk label buku fisik gunakan QR LSB-...";
 }
 
 export function cameraErrorMessage(cause: unknown): string {
@@ -118,7 +128,10 @@ export default function QrCamera({ onScan, kind = "copy" }: Props) {
             setError("");
             callback.current(code);
             setEnabled(false);
-          } else if (!reportedWrong && validScanCode(code, kind === "loan" ? "copy" : "loan")) {
+          } else if (!reportedWrong && (
+            validScanCode(code, kind === "loan" ? "copy" : "loan") ||
+            validScanCode(code, "member")
+          )) {
             reportedWrong = true;
             setError(wrongScanCodeMessage(code, kind));
           }
@@ -220,9 +233,11 @@ export default function QrCamera({ onScan, kind = "copy" }: Props) {
     <div id={fileElementId} className="qr-file-reader" aria-hidden="true" />
     {error && <p className="qr-error" role="alert">{error}</p>}
     <p className="qr-instruction">
-      {kind === "loan"
-        ? "Arahkan kamera ke QR pengajuan dari Pinjaman Saya (LSL-...)."
-        : "Arahkan kamera ke QR atau barcode pada label buku (LSB-...)."}
+      {kind === "member"
+        ? "Scan QR Kartu Anggota dari akun peminjam (LSU-...). Tidak perlu scan QR buku."
+        : kind === "loan"
+          ? "Scan QR pengajuan lama (LSL-...)."
+          : "Scan label buku fisik (LSB-...)."}
       {" "}Di komputer tanpa webcam, gunakan scanner USB/Bluetooth atau foto. Kamera HP memerlukan HTTPS.
     </p>
   </div>;

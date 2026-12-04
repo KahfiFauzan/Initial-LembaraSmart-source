@@ -162,6 +162,18 @@ export default function BookManager({adminBooks,busy,uploadingId,formOpen,setFor
                   </label>
 
                   <label>
+                    Harga penggantian bila buku rusak (Rp, opsional)
+                    <input type="number" min={1000} max={100000000} step={1}
+                      placeholder="Contoh: 120000"
+                      value={bookForm.replacement_price_idr ?? ""}
+                      onChange={(event) => setBookForm({
+                        ...bookForm,
+                        replacement_price_idr: event.target.value === "" ? null : Number(event.target.value)
+                      })} />
+                    <small>Isi harga buku asli sesuai pembelian/penggantian. Jangan menggunakan harga perkiraan.</small>
+                  </label>
+
+                  <label>
                     Jumlah Halaman (sesuai edisi fisik, opsional)
                     <input
                       type="number"
@@ -297,6 +309,8 @@ export default function BookManager({adminBooks,busy,uploadingId,formOpen,setFor
                         {book.category}
                         {" · "}
                         {book.page_count ? `${book.page_count} halaman` : "Halaman belum dicatat"}
+                        {" · "}
+                        {book.replacement_price_idr ? `Penggantian Rp${book.replacement_price_idr.toLocaleString("id-ID")}` : "Harga penggantian belum diisi"}
                       </small>
                     </div>
 

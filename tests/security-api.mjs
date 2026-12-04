@@ -259,6 +259,82 @@ async function main(){
   assert.equal(mustStatus(await reqAs(other,"/api/loans?scope=all","GET"),200,"member loan isolation").json.data.length,0);
   report("Seven-day loan / ACC / QR checkout / return; stock atomicity; member isolation");
 
+
+  // One QR is permanently attached to the member account, not to a specific loan.
+  const readerId=mustStatus(await reqAs(reader,"/api/auth/me","GET"),200,"reader profile").json.user.id;
+  mustStatus(await reqAs(reader,"/api/members/"+readerId+"/circulation","GET"),403,
+    "member QR cannot expose private circulation lookup to members");
+  const memberLook=mustStatus(await reqAs(admin,"/api/members/"+readerId+"/circulation","GET"),200,
+    "staff scans same member QR").json;
+  assert.equal(memberLook.member.id,readerId);
+  assert.equal(memberLook.member.email,"test-reader@example.invalid");
+  mustStatus(await reqAs(owner,"/api/members/999999/circulation","GET"),404,"unknown member QR");
+  report("One static member QR requires authenticated staff lookup, is not a login token");
+
+  // Staff defines exact original replacement price (no invented prices).
+  mustStatus(await reqAs(admin,"/api/books/1","PATCH",{...metadata,replacement_price_idr:120000}),
+    200,"set replacement price Rp120,000");
+  const priced=mustStatus(await request("/api/books"),200,"book price in catalog").json.data.find(b=>b.id===1);
+  assert.equal(priced.replacement_price_idr,120000);
+  const cardLoan=mustStatus(await reqAs(reader,"/api/loans","POST",
+    {book_id:1,duration_days:7}),201,"request loan with member QR").json.id;
+  const available=mustStatus(await reqAs(admin,"/api/loans/"+cardLoan+"/issue-copies","GET"),200,
+    "staff gets actual physical copies").json.data;
+  assert.ok(available.some(c=>c.copy_code===copy.copy_code));
+  mustStatus(await reqAs(reader,"/api/loans/"+cardLoan+"/issue-by-member","POST",
+    {member_id:readerId,copy_code:copy.copy_code}),403,"ordinary member cannot issue a book");
+  mustStatus(await reqAs(admin,"/api/loans/"+cardLoan+"/issue-by-member","POST",
+    {member_id:readerId+1,copy_code:copy.copy_code}),409,"cannot use another member card to issue");
+  const issued=mustStatus(await reqAs(admin,"/api/loans/"+cardLoan+"/issue-by-member","POST",
+    {member_id:readerId,copy_code:copy.copy_code}),200,"one QR + selected copy issues book");
+  assert.equal(issued.json.copy_code,copy.copy_code);
+  assert.equal(mustStatus(await reqAs(reader,"/api/loans","GET"),200,
+    "member history after handoff").json.data.find(l=>l.id===cardLoan).status,"active");
+  report("Staff confirms one member QR then records real copy code without second book QR scan");
+
+  mustStatus(await reqAs(reader,"/api/loans/"+cardLoan+"/damage-report","POST",
+    {notes:"Buku sampul sobek berat",physically_received:true}),403,
+    "member cannot self-assess damage");
+  const damage=mustStatus(await reqAs(owner,"/api/loans/"+cardLoan+"/damage-report","POST",
+    {notes:"Sampul sobek berat pada pemeriksaan fisik",physically_received:true}),201,
+    "staff records actual book damage").json;
+  assert.equal(damage.copy_code,copy.copy_code);
+  assert.equal(damage.damage_idr,120000);
+  const bill=mustStatus(await reqAs(reader,"/api/loans/"+cardLoan+"/fine-summary","GET"),200,
+    "member damage fine breakdown").json.data;
+  assert.equal(bill.damage_idr,120000);
+  assert.equal(bill.late_idr,0);
+  assert.equal(bill.balance_idr,120000);
+  mustStatus(await reqAs(other,"/api/loans/"+cardLoan+"/fine-summary","GET"),403,
+    "other member cannot read damage fine");
+  mustStatus(await reqAs(owner,"/api/loans/"+cardLoan+"/damage-settle","POST",
+    {confirmed:true}),409,"damage cannot settle before merchant payment is verified");
+  report("Damage charges real stored price, separate from overdue fee, and cannot settle unpaid");
+
+  const payment=mustStatus(await reqAs(reader,"/api/loans/"+cardLoan+"/fine-claim","POST",
+    {amount_idr:120000,reference:"TEST-QRIS-REF-120K"}),201,
+    "member claims QRIS payment awaiting merchant check");
+  assert.equal(payment.json.success,true);
+  const fineClaims=mustStatus(await reqAs(owner,"/api/fine-claims?scope=all","GET"),200,
+    "staff payment reconciliation list").json.data;
+  const claim=fineClaims.find(x=>x.loan_id===cardLoan);
+  assert.ok(claim&&claim.claimed_idr===120000&&claim.status==="submitted");
+  mustStatus(await reqAs(owner,"/api/fine-claims/"+claim.id+"/review","POST",
+    {decision:"verified",note:"Test receipt ref matching",merchant_settlement_checked:false}),
+    400,"claims cannot become paid without merchant check");
+  mustStatus(await reqAs(owner,"/api/fine-claims/"+claim.id+"/review","POST",
+    {decision:"verified",note:"Sandbox merchant settlement checked",merchant_settlement_checked:true}),
+    200,"owner verifies simulated sandbox settlement");
+  mustStatus(await reqAs(admin,"/api/loans/"+cardLoan+"/damage-settle","POST",
+    {confirmed:true}),200,"staff retires damaged physical copy after verified payment");
+  const caseRow=mustStatus(await reqAs(owner,"/api/damage-cases?scope=all","GET"),200,
+    "physical damage case ledger").json.data.find(x=>x.loan_id===cardLoan);
+  assert.equal(caseRow.status,"settled");
+  const retired=mustStatus(await reqAs(owner,"/api/book-copies?scope=all","GET"),200,
+    "retired original copy after damage").json.data.find(x=>x.copy_code===copy.copy_code);
+  assert.ok(retired.retired_at>0);
+  report("QRIS static payment claim needs manual verification; retired damaged copy stays out of stock");
+
   r=mustStatus(await reqAs(owner,"/api/auth/logout","POST",{}),200,"owner logout");
   r=mustStatus(await reqAs(owner,"/api/auth/me","GET"),200,"session after logout");
   assert.equal(r.json?.user,null);

@@ -1,0 +1,175 @@
+/** Late fines are examples of library policy, not automatic merchant charges. */
+const DAY = 86_400_000;
+export const LATE_FINE_PER_2_DAYS = 50_000;
+export const LATE_FINE_CAP = 250_000;
+export function calculateLateFine(dueAt: number | null, at = Date.now()): number {
+  if (!dueAt || at <= dueAt) return 0;
+  const blocks = Math.max(0, Math.ceil((at - dueAt) / (2 * DAY)));
+  return Math.min(blocks * LATE_FINE_PER_2_DAYS, LATE_FINE_CAP);
+}
+
+type User = { id:number; role:"user"|"admin"|"owner" };
+type LoanForFine = {
+  id:number;user_id:number;status:string;due_at:number|null;returned_at:number|null;
+  fine_idr:number;title:string;copy_code:string|null;
+  damage_amount_idr:number|null;damage_reported_at:number|null;
+};
+type Claim = {
+  id:number;loan_id:number;user_id:number;claimed_idr:number;reference:string;status:string;
+  submitted_at:number;
+};
+const ok = (data:Record<string,unknown>,status=200) =>
+  Response.json({success:true,...data},{status,headers:{"Cache-Control":"no-store"}});
+const fail=(message:string,status=400)=>
+  Response.json({success:false,message},{status,headers:{"Cache-Control":"no-store"}});
+const staff = (user:User)=>user.role==="owner"||user.role==="admin";
+const safeId=(text:string)=>{
+  if (!/^\d+$/.test(text)) return null;
+  const id=Number(text);
+  return Number.isSafeInteger(id)&&id>0?id:null;
+};
+async function getLoan(db:D1Database, id:number):Promise<LoanForFine|null>{
+  return db.prepare(
+    "SELECT l.id,l.user_id,l.status,l.due_at,l.returned_at,l.fine_idr,b.title,c.copy_code," +
+    "d.amount_idr AS damage_amount_idr,d.reported_at AS damage_reported_at " +
+    "FROM loan_requests l JOIN books b ON b.id=l.book_id " +
+    "LEFT JOIN book_copies c ON c.id=l.copy_id " +
+    "LEFT JOIN book_damage_cases d ON d.loan_id=l.id WHERE l.id=?"
+  ).bind(id).first<LoanForFine>();
+}
+export function fineBillForLoan(loan:LoanForFine,at=Date.now()){
+  const late = loan.status==="active"
+    ? (loan.damage_reported_at!==null ? loan.fine_idr : calculateLateFine(loan.due_at,at))
+    : loan.fine_idr;
+  const damage = loan.damage_amount_idr??0;
+  return {late,damage,total:late+damage};
+}
+async function sums(db:D1Database, loanId:number){
+  const totals=await db.prepare(
+    "SELECT COALESCE(SUM(CASE WHEN status='verified' THEN claimed_idr END),0) AS verified," +
+    "COALESCE(SUM(CASE WHEN status='submitted' THEN claimed_idr END),0) AS pending " +
+    "FROM fine_payment_claims WHERE loan_id=?"
+  ).bind(loanId).first<{verified:number;pending:number}>();
+  return {verified:totals?.verified??0,pending:totals?.pending??0};
+}
+export async function libraryPaymentsRoute(request:Request,env:Env,user:User,url:URL):Promise<Response|null>{
+  const db=env.DB,path=url.pathname,method=request.method;
+  if(path==="/api/library-qris"){
+    if(method==="GET"){
+      const image=await db.prepare("SELECT qris_image_data_url,updated_at FROM library_payment_settings WHERE slot=1")
+        .first<{qris_image_data_url:string|null;updated_at:number|null}>();
+      return ok({configured:Boolean(image?.qris_image_data_url),
+        image_data_url:image?.qris_image_data_url??null,updated_at:image?.updated_at??null});
+    }
+    if(method==="PUT"){
+      if(user.role!=="owner")return fail("Hanya Owner dapat mengatur QRIS perpustakaan.",403);
+      const body=await request.json().catch(()=>null) as {image_data_url?:unknown}|null;
+      const raw=typeof body?.image_data_url==="string"?body.image_data_url:"";
+      const found=/^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/]+={0,2})$/.exec(raw);
+      if(!found||raw.length>490_000||found[2].length%4!==0)
+        return fail("Upload QRIS harus gambar PNG/JPG/WebP berukuran maksimal sekitar 350 KB.");
+      const prefix=found[2].slice(0,15);
+      if(!(found[1]==="png"&&prefix.startsWith("iVBOR")||
+        found[1]==="jpeg"&&prefix.startsWith("/9j/")||
+        found[1]==="webp"&&prefix.startsWith("UklGR")))
+        return fail("Isi gambar QRIS tidak cocok dengan format file.",400);
+      await db.prepare(
+        "UPDATE library_payment_settings SET qris_image_data_url=?,uploaded_by=?,updated_at=? WHERE slot=1"
+      ).bind(raw,user.id,Date.now()).run();
+      return ok({message:"Gambar QRIS statis disimpan. Penerimaan pembayaran tetap harus diverifikasi manual."});
+    }
+    return fail("Metode QRIS tidak didukung.",405);
+  }
+
+  const loanFine=path.match(/^\/api\/loans\/(\d+)\/fine-summary$/);
+  if(method==="GET"&&loanFine){
+    const loanId=safeId(loanFine[1]);
+    if(!loanId)return fail("Nomor pinjaman tidak valid.");
+    const loan=await getLoan(db,loanId);
+    if(!loan)return fail("Pinjaman tidak ditemukan.",404);
+    if(!staff(user)&&loan.user_id!==user.id)return fail("Bukan tagihan milik akun ini.",403);
+    const bill=fineBillForLoan(loan);
+    const amount=bill.total;
+    const totals=await sums(db,loanId);
+    const claims=await db.prepare(
+      "SELECT id,claimed_idr,reference,status,submitted_at,reviewed_at,review_note " +
+      "FROM fine_payment_claims WHERE loan_id=? ORDER BY submitted_at DESC LIMIT 20"
+    ).bind(loanId).all();
+    return ok({data:{loan_id:loan.id,book:loan.title,copy_code:loan.copy_code,
+      status:loan.status,due_at:loan.due_at,assessed_idr:amount,
+      late_idr:bill.late,damage_idr:bill.damage,verified_idr:totals.verified,
+      pending_idr:totals.pending,balance_idr:Math.max(0,amount-totals.verified),
+      every_two_days_idr:LATE_FINE_PER_2_DAYS,max_idr:LATE_FINE_CAP,claims:claims.results}});
+  }
+
+  const payClaim=path.match(/^\/api\/loans\/(\d+)\/fine-claim$/);
+  if(method==="POST"&&payClaim){
+    const loanId=safeId(payClaim[1]);
+    if(!loanId)return fail("Nomor pinjaman tidak valid.");
+    const loan=await getLoan(db,loanId);
+    if(!loan)return fail("Pinjaman tidak ditemukan.",404);
+    if(!staff(user)&&loan.user_id!==user.id)return fail("Hanya pemilik pinjaman dapat melaporkan pembayaran.",403);
+    const body=await request.json().catch(()=>null) as {amount_idr?:unknown;reference?:unknown}|null;
+    const amount=Number(body?.amount_idr),reference=typeof body?.reference==="string"?body.reference.trim():"";
+    if(!Number.isSafeInteger(amount)||amount<=0||amount>100_000_000||
+      reference.length<4||reference.length>120)return fail("Isi nominal dan referensi transaksi QRIS yang valid.");
+    const due=fineBillForLoan(loan).total;
+    const totals=await sums(db,loanId);
+    const outstanding=due-totals.verified-totals.pending;
+    if(amount>outstanding||outstanding<=0)return fail("Nominal melebihi sisa denda atau sudah ada pembayaran yang menunggu verifikasi.",409);
+    await db.prepare(
+      "INSERT INTO fine_payment_claims(loan_id,user_id,claimed_idr,reference,submitted_at) " +
+      "VALUES(?,?,?,?,?)"
+    ).bind(loan.id,loan.user_id,amount,reference,Date.now()).run();
+    return ok({message:"Laporan pembayaran tercatat dan MENUNGGU pengecekan mutasi QRIS oleh Owner/Admin. Belum lunas otomatis."},201);
+  }
+
+  if(method==="GET"&&path==="/api/fine-claims"){
+    const all=staff(user)&&url.searchParams.get("scope")==="all";
+    const prepared=db.prepare(
+      "SELECT p.id,p.loan_id,p.user_id,p.claimed_idr,p.reference,p.status,p.submitted_at," +
+      "p.reviewed_at,p.review_note,u.display_name AS borrower,b.title,c.copy_code " +
+      "FROM fine_payment_claims p JOIN users u ON u.id=p.user_id " +
+      "JOIN loan_requests l ON l.id=p.loan_id JOIN books b ON b.id=l.book_id " +
+      "LEFT JOIN book_copies c ON c.id=l.copy_id " +
+      (all?"":"WHERE p.user_id=? ") + "ORDER BY p.submitted_at DESC LIMIT 150"
+    );
+    const result=await (all?prepared:prepared.bind(user.id)).all();
+    return ok({data:result.results});
+  }
+
+  const review=path.match(/^\/api\/fine-claims\/(\d+)\/review$/);
+  if(method==="POST"&&review){
+    if(!staff(user))return fail("Hanya petugas dapat memverifikasi setoran QRIS.",403);
+    const claimId=safeId(review[1]);
+    if(!claimId)return fail("ID laporan pembayaran tidak valid.");
+    const body=await request.json().catch(()=>null) as {
+      decision?:unknown;note?:unknown;merchant_settlement_checked?:unknown;
+    }|null;
+    const decision=body?.decision;
+    const note=typeof body?.note==="string"?body.note.trim():"";
+    if(!["verified","rejected"].includes(String(decision))||note.length>300||
+      (decision==="verified"&&(body?.merchant_settlement_checked!==true||note.length<4)))
+      return fail("Sebelum tandai lunas, periksa transaksi masuk merchant QRIS dan isi referensi pemeriksaan.");
+    const claim=await db.prepare(
+      "SELECT id,loan_id,claimed_idr,status FROM fine_payment_claims WHERE id=?"
+    ).bind(claimId).first<Claim>();
+    if(!claim||claim.status!=="submitted")return fail("Laporan pembayaran sudah ditangani.",409);
+    const loan=await getLoan(db,claim.loan_id);
+    if(!loan)return fail("Pinjaman tidak ditemukan.",404);
+    const due=fineBillForLoan(loan).total;
+    const totals=await sums(db,claim.loan_id);
+    if(decision==="verified"&&claim.claimed_idr>due-totals.verified)
+      return fail("Nominal lebih besar daripada denda yang belum dibayar. Jangan verifikasi ganda.",409);
+    const updated=await db.prepare(
+      "UPDATE fine_payment_claims SET status=?,reviewed_by=?,reviewed_at=?,review_note=? " +
+      "WHERE id=? AND status='submitted'"
+    ).bind(decision,user.id,Date.now(),note,claim.id).run();
+    if(!updated.meta.changes)return fail("Laporan sudah diproses.",409);
+    return ok({message:decision==="verified"?
+      "Pembayaran diverifikasi setelah pemeriksaan mutasi merchant QRIS.":
+      "Laporan pembayaran ditolak. Anggota dapat mengirim referensi baru."});
+  }
+
+  return null;
+}
