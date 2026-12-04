@@ -1,13 +1,11 @@
 import type { User, View } from "../../shared/types";
 import { isStaff } from "../../shared/types";
-import GoogleAuthButton from "../../features/auth/GoogleAuthButton";
 import ThemeSwitch from "../../theme/ThemeSwitch";
 import NotificationBell from "../../features/notifications/NotificationBell";
 import "./SiteHeader.css";
 
 type Props = {
   user: User | null;
-  googleLinked: boolean;
   setupRequired: boolean;
   view: View;
   busy: boolean;
@@ -15,11 +13,10 @@ type Props = {
   setFormOpen: (value: boolean) => void;
   onLogin: () => void;
   onLogout: () => void;
-  onLinkGoogle: () => Promise<void>;
   onViewLoan: (loanId: number) => void;
 };
 
-export default function SiteHeader({ user, googleLinked, setupRequired, view, busy, setView, setFormOpen, onLogin, onLogout, onLinkGoogle, onViewLoan }: Props) {
+export default function SiteHeader({ user, setupRequired, view, busy, setView, setFormOpen, onLogin, onLogout, onViewLoan }: Props) {
   const navigation = [
     { label: "Beranda", view: "home" as View },
     { label: "Jelajahi Buku", view: "catalog" as View },
@@ -62,16 +59,10 @@ export default function SiteHeader({ user, googleLinked, setupRequired, view, bu
                 <p className="ls-account-kicker">PENGATURAN AKUN</p>
                 <strong className="ls-account-email" title={user.email}>{user.email}</strong>
 
-                {setupRequired ? (
-                  <p className="ls-account-connected">Aktivasi akun diperlukan</p>
-                ) : googleLinked ? (
-                  <p className="ls-account-connected">✓ Google terhubung</p>
-                ) : (
-                  <div className="ls-account-link">
-                    <p>Hubungkan Google jika ingin bisa masuk tanpa mengetik password. Opsional.</p>
-                    <GoogleAuthButton compact label="Hubungkan Google" busy={busy} onClick={onLinkGoogle} />
-                  </div>
+                {setupRequired && (
+                  <p className="ls-account-connected">Selesaikan aktivasi akun dahulu.</p>
                 )}
+                <p className="ls-account-description">Email akun dipakai untuk notifikasi perpustakaan. Kelola peminjaman dari menu Pinjaman Saya.</p>
 
                 <button
                   className="ls-account-logout"
