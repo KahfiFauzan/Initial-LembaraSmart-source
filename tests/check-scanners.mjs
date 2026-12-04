@@ -38,7 +38,7 @@ try {
     value: "", kind: "loan", onChange: () => {}, onEnter: () => {}
   }));
   assert.ok(html.includes('id="test-scanner"'), "input exists for keyboard scanners");
-  assert.ok(html.includes('Scanner USB / Bluetooth'), "scanner focus action is shown");
+  assert.match(html, /Aktifkan input scanner USB \/ Bluetooth/i, "scanner focus action is shown");
   assert.ok(html.includes("Enter"), "users learn scanner Enter suffix");
   console.log("PASS: Webcam failure guidance, QR vs Code128 formats, and USB keyboard scanner input.");
 } finally {
