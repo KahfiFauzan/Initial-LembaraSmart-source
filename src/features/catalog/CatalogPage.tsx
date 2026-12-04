@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import BookCard from "../../components/books/BookCard";
+import ArrowIcon from "../../components/ui/ArrowIcon";
 import { CATEGORIES } from "../../shared/types";
 import type { Book } from "../../shared/types";
 import "./CatalogPage.css";
@@ -69,7 +70,7 @@ export default function CatalogPage({ mode, books, favoritesSet, category, setCa
       {loading ? (
         <div className="catalog-empty" role="status"><h2>Sedang menyiapkan koleksi...</h2><p>Data buku sedang diambil dari perpustakaan.</p></div>
       ) : filtered.length === 0 ? (
-        <div className="catalog-empty"><h2>{catalogMode && books.length === 0 ? "Katalog belum tersedia." : "Buku belum ditemukan."}</h2><p>{catalogMode && books.length === 0 ? "Petugas belum menambahkan buku ke katalog." : "Coba kata kunci lain atau lihat semua kategori."}</p><button type="button" className="catalog-clear" onClick={clearFilters}>Tampilkan semua buku <span aria-hidden="true">→</span></button></div>
+        <div className="catalog-empty"><h2>{catalogMode && books.length === 0 ? "Katalog belum tersedia." : "Buku belum ditemukan."}</h2><p>{catalogMode && books.length === 0 ? "Petugas belum menambahkan buku ke katalog." : "Coba kata kunci lain atau lihat semua kategori."}</p><button type="button" className="catalog-clear" onClick={clearFilters}>Tampilkan semua buku <ArrowIcon direction="right" size={16} /></button></div>
       ) : (
         <div className="catalog-grid">
           {filtered.map(book => <BookCard key={book.id} book={book} saved={favoritesSet.has(book.id)} busy={busy} onSave={toggleFavorite} onDetails={onDetails} onBorrow={catalogMode ? onBorrow : undefined} />)}
