@@ -180,7 +180,13 @@ async function main(){
   r=mustStatus(await reqAs(owner,"/api/racks/copies?book_id=1","GET"),200,"read assigned location");
   assert.equal(r.json.data.find(c=>c.id===copy.id).rack_id,rackId);
   mustStatus(await reqAs(owner,"/api/racks/"+rackId,"DELETE"),409,"cannot archive occupied rack");
-  report("Physical rack assign / read / archive safety");
+  const inventory=mustStatus(await reqAs(admin,"/api/book-copies?scope=all","GET"),200,"staff QR label inventory").json.data;
+  const inventoryCopy=inventory.find(c=>c.id===copy.id);
+  assert.ok(inventoryCopy && inventoryCopy.title && inventoryCopy.copy_code===copy.copy_code);
+  assert.equal(inventoryCopy.rack_code,"E-01");
+  assert.equal(inventoryCopy.borrowed,0);
+  mustStatus(await reqAs(reader,"/api/book-copies?scope=all","GET"),403,"members cannot list inventory");
+  report("Physical rack and staff-only QR labels, with copy/rack metadata");
 
   const before=mustStatus(await request("/api/books"),200,"pre-loan catalog").json.data.find(x=>x.id===1).stock;
   r=mustStatus(await reqAs(reader,"/api/loans","POST",{book_id:1,duration_days:7}),201,"request seven-day loan");
@@ -206,16 +212,41 @@ async function main(){
   mustStatus(await reqAs(other,"/api/loans/"+loanId+"/cancel","POST",{}),409,"cannot cancel another member loan");
   mustStatus(await reqAs(reader,"/api/loans/"+loanId+"/reject","POST",{}),403,"reader cannot reject");
   mustStatus(await reqAs(reader,"/api/loans/"+loanId+"/checkout","POST",{copy_code:copy.copy_code}),403,"reader cannot check out");
+  mustStatus(await reqAs(reader,"/api/loans/"+loanId+"/approve","POST",{}),403,"members cannot approve");
+  mustStatus(await reqAs(owner,"/api/loans/"+loanId+"/checkout","POST",{copy_code:copy.copy_code}),409,"checkout cannot bypass ACC");
+  const pendingBeforeApproval=mustStatus(await reqAs(owner,"/api/loans?scope=all","GET"),200,"pending approval list").json.data.find(l=>l.id===loanId);
+  assert.equal(pendingBeforeApproval.approved_at,null);
+  mustStatus(await reqAs(admin,"/api/loans/"+loanId+"/approve","POST",{}),200,"Admin ACC");
+  const approvedLoan=mustStatus(await reqAs(owner,"/api/loans?scope=all","GET"),200,"approved loan").json.data.find(l=>l.id===loanId);
+  assert.ok(approvedLoan.approved_at>0 && approvedLoan.approved_by>0);
+  assert.equal(approvedLoan.status,"pending","approval is not physical checkout");
+  assert.equal(mustStatus(await request("/api/books"),200,"stock after ACC").json.data.find(x=>x.id===1).stock,before,
+    "ACC should not decrement stock");
+  mustStatus(await reqAs(owner,"/api/loans/"+loanId+"/approve","POST",{}),409,"duplicate ACC forbidden");
+  const approvedAlert=mustStatus(await reqAs(reader,"/api/notifications","GET"),200,"borrower ACC alert").json.data
+    .find(n=>n.loan_id===loanId && n.kind==="loan-approved");
+  assert.ok(approvedAlert,"borrower must be notified after ACC");
+  report("ACC authorized, idempotent, member notified; QR checkout blocked until approved");
   mustStatus(await reqAs(owner,"/api/loans/"+loanId+"/checkout","POST",{copy_code:copy.copy_code}),200,"staff checkout");
   const during=mustStatus(await request("/api/books"),200,"during loan catalog").json.data.find(x=>x.id===1).stock;
   assert.equal(during,before-1);
   mustStatus(await reqAs(owner,"/api/loans/"+loanId+"/checkout","POST",{copy_code:copy.copy_code}),409,"cannot checkout twice");
+  mustStatus(await reqAs(reader,"/api/loans/return-preview?copy_code="+copy.copy_code,"GET"),403,"member cannot inspect return");
+  mustStatus(await reqAs(owner,"/api/loans/return-preview?copy_code=LSB-999999-9999","GET"),404,
+    "unknown QR has no active return");
+  const returnPreview=mustStatus(await reqAs(owner,"/api/loans/return-preview?copy_code="+copy.copy_code,"GET"),200,
+    "staff inspect code before return").json.data;
+  assert.equal(returnPreview.id,loanId);
+  assert.equal(returnPreview.copy_code,copy.copy_code);
+  assert.equal(returnPreview.fine_idr_estimate,0);
   mustStatus(await reqAs(owner,"/api/loans/return","POST",{copy_code:copy.copy_code}),200,"staff return");
+  mustStatus(await reqAs(owner,"/api/loans/return-preview?copy_code="+copy.copy_code,"GET"),404,"returned loan no longer active");
+  report("Return scan preview is staff-only; QR alone never triggers a return");
   const after=mustStatus(await request("/api/books"),200,"post-return catalog").json.data.find(x=>x.id===1).stock;
   assert.equal(after,before);
   mustStatus(await reqAs(owner,"/api/loans/return","POST",{copy_code:copy.copy_code}),404,"cannot return twice");
   assert.equal(mustStatus(await reqAs(other,"/api/loans?scope=all","GET"),200,"member loan isolation").json.data.length,0);
-  report("Seven-day loan / checkout / return; stock atomicity; member isolation");
+  report("Seven-day loan / ACC / QR checkout / return; stock atomicity; member isolation");
 
   r=mustStatus(await reqAs(owner,"/api/auth/logout","POST",{}),200,"owner logout");
   r=mustStatus(await reqAs(owner,"/api/auth/me","GET"),200,"session after logout");
