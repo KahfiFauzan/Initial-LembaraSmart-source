@@ -42,3 +42,6 @@
 .ls-book-details-link svg,.ls-book-borrow svg{width:16px;height:16px;flex:none}
 .ls-book-borrow{border-radius:6px;min-height:42px}
 @media(max-width:620px){.ls-book-info h3{font-size:14px}.ls-book-info p{font-size:12px}.ls-book-category{font-size:10px}.ls-book-details-link{font-size:12px}.ls-book-save{width:34px;height:34px}}
+
+.ls-book-info .ls-book-pages{margin:7px 0 0;color:var(--ls-muted);font-size:11px;line-height:1.55;letter-spacing:.01em}
+@media(max-width:620px){.ls-book-info .ls-book-pages{font-size:11px}}
