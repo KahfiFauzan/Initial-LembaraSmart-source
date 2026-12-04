@@ -170,7 +170,7 @@ export default function QrCamera({ onScan, kind = "copy" }: Props) {
     const selected = devices.find(device => device.id === cameraId);
     const back = devices.find(device => /back|rear|environment|belakang/i.test(device.label) && !isVirtual(device.label));
     const physical = devices.find(device => !isVirtual(device.label));
-    const chosen = selected || back || physical || devices[0];
+    const chosen = (selected && !isVirtual(selected.label) ? selected : null) || back || physical || selected || devices[0];
     setCameraId(chosen.id);
     return chosen.id;
   }
