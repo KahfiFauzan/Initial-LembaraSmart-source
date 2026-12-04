@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import Code128Barcode from "./Code128Barcode";
 import { loanQrValue } from "./loanQr";
@@ -30,6 +30,7 @@ function statusText(loan: LoanPassData): string {
 export default function LoanPass({ loan, onClose }: { loan: LoanPassData; onClose: () => void }) {
   const closeRef = useRef<HTMLButtonElement>(null);
   const code = loanQrValue(loan.id);
+  const [showLaserBarcode, setShowLaserBarcode] = useState(false);
 
   useEffect(() => {
     closeRef.current?.focus();
@@ -46,22 +47,29 @@ export default function LoanPass({ loan, onClose }: { loan: LoanPassData; onClos
         <div className="ls-pass-heading">
           <div>
             <span className="ls-pass-kicker">KARTU PENGAJUAN DIGITAL</span>
-            <h2 id="ls-pass-title">QR Peminjaman</h2>
+            <h2 id="ls-pass-title">QR Pengajuan Buku</h2>
           </div>
           <button ref={closeRef} type="button" className="ls-pass-close" onClick={onClose}
             aria-label="Tutup QR peminjaman">×</button>
         </div>
 
+        <p className="ls-pass-scan-note">Tunjukkan QR ini kepada Owner atau Admin saat mengajukan buku.</p>
         <div className="ls-pass-qr" role="img" aria-label={`QR pengajuan ${code}`}>
           <QRCodeSVG value={code} size={228} level="Q" marginSize={3}
             fgColor="#112D46" bgColor="#FFFFFF" />
         </div>
 
         <p className="ls-pass-code">{code}</p>
-        <div className="ls-pass-barcode" aria-label="Barcode garis untuk scanner laser">
-          <Code128Barcode value={code} />
-          <small>QR untuk scanner 2D · Barcode garis untuk scanner 1D</small>
-        </div>
+        <button type="button" className="ls-pass-laser-toggle"
+          aria-expanded={showLaserBarcode} onClick={() => setShowLaserBarcode(value => !value)}>
+          {showLaserBarcode ? "Sembunyikan barcode scanner laser" : "Punya scanner laser 1D? Tampilkan barcode garis"}
+        </button>
+        {showLaserBarcode && (
+          <div className="ls-pass-barcode" aria-label="Barcode garis untuk scanner laser 1D">
+            <Code128Barcode value={code} />
+            <small>Hanya untuk alat laser 1D. Isinya sama dengan QR di atas.</small>
+          </div>
+        )}
         <div className="ls-pass-status">{statusText(loan)}</div>
 
         <dl className="ls-pass-details">
@@ -71,9 +79,8 @@ export default function LoanPass({ loan, onClose }: { loan: LoanPassData; onClos
         </dl>
 
         <p className="ls-pass-help">
-          Tunjukkan QR ini kepada petugas. QR membantu menemukan pengajuanmu, tetapi
-          tidak otomatis menyetujui pinjaman. Petugas tetap memverifikasi nama dan buku,
-          lalu memindai QR pada buku fisik saat penyerahan.
+          QR ini hanya untuk mencari pengajuan dan ACC, bukan untuk serah terima buku.
+          Setelah disetujui, petugas memindai QR berbeda pada label buku fisik.
         </p>
         <button type="button" className="ls-pass-done" onClick={onClose}>Selesai</button>
       </section>
