@@ -73,6 +73,7 @@ export default function QrCamera({ onScan, kind = "copy" }: Props) {
   callback.current = onScan;
 
   const [enabled, setEnabled] = useState(false);
+  const [cameraReady, setCameraReady] = useState(false);
   const [cameraId, setCameraId] = useState("");
   const [cameras, setCameras] = useState<CameraOption[]>([]);
   const [loading, setLoading] = useState(false);
@@ -133,6 +134,7 @@ export default function QrCamera({ onScan, kind = "copy" }: Props) {
           }
         }, () => { /* Unrecognized frame is normal. */ });
         started = true;
+        if (!disposed) setCameraReady(true);
       } catch (cause) {
         if (!disposed) {
           setError(cameraErrorMessage(cause));
@@ -190,8 +192,10 @@ export default function QrCamera({ onScan, kind = "copy" }: Props) {
   async function openCamera() {
     if (enabled) {
       setEnabled(false);
+      setCameraReady(false);
       return;
     }
+    setCameraReady(false);
     setError("");
     setLoading(true);
     try {
@@ -206,6 +210,7 @@ export default function QrCamera({ onScan, kind = "copy" }: Props) {
   }
 
   async function scanImage(file: File) {
+    setCameraReady(false);
     setEnabled(false);
     setError("");
     setFileLoading(true);
@@ -236,51 +241,101 @@ export default function QrCamera({ onScan, kind = "copy" }: Props) {
     }
   }
 
+  const scanLabel = kind === "member" ? "Kartu anggota" : kind === "loan" ? "QR pengajuan" : "Label buku";
+  const cameraNotice = cameras.length === 0
+    ? "Klik Buka kamera untuk menemukan perangkat dan mengizinkan akses."
+    : cameras.length === 1
+      ? /virtual|mirrordisp|obs/i.test(cameras[0].label)
+        ? "Kamera virtual terdeteksi. Hubungkan webcam fisik atau buka dari HP melalui HTTPS, lalu tekan Refresh."
+        : "Satu kamera tersedia. Sambungkan perangkat lain lalu tekan Refresh untuk memilihnya."
+      : cameras.length + " kamera tersedia. Pilih dari daftar untuk mengganti.";
+
   return <div className="qr-scanner">
-    <div id={cameraElementId} className={enabled ? "qr-video active" : "qr-video"} aria-label="Pratinjau kamera QR" />
+    <div className="qr-scanner-head">
+      <div className="qr-scanner-heading">
+        <span className="qr-scanner-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+            strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M7 3H5a2 2 0 0 0-2 2v2m14-4h2a2 2 0 0 1 2 2v2M3 17v2a2 2 0 0 0 2 2h2m14-4v2a2 2 0 0 1-2 2h-2"/>
+            <path d="M7 9h10v6H7zM10 9v6m4-6v6"/>
+          </svg>
+        </span>
+        <div><strong>Scan {scanLabel}</strong><small>Melalui kamera atau foto</small></div>
+      </div>
+      <span className={"qr-scanner-status" + (cameraReady ? " is-ready" : "")}>
+        <i aria-hidden="true"/>{cameraReady ? "Memindai" : enabled ? "Menghubungkan" : "Belum aktif"}
+      </span>
+    </div>
+
+    {!enabled && <div className="qr-scanner-idle">
+      <span className="qr-idle-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor"
+          strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M3 8.5A2.5 2.5 0 0 1 5.5 6H8l2-2h4l2 2h2.5A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/>
+          <circle cx="12" cy="13" r="3.5"/>
+        </svg>
+      </span>
+      <div><strong>Kamera belum dibuka</strong><p>Tekan Buka kamera untuk memulai pemindaian.</p></div>
+    </div>}
+
+    <div className="qr-scanner-viewport">
+      <div id={cameraElementId} className={enabled ? "qr-video active" : "qr-video"}
+        aria-label={"Pratinjau kamera " + scanLabel} />
+      {enabled && !cameraReady && <div className="qr-scanner-loading" role="status">Menghubungkan kamera...</div>}
+    </div>
+
     <div className="qr-camera-selector">
-      <label className="qr-device-label">Pilih kamera
-        <select value={cameraId} disabled={loading || cameras.length === 0}
-          onChange={event => { setError(""); setCameraId(event.target.value); }}>
+      <label className="qr-device-label" htmlFor={cameraElementId + "-device"}>Pilih kamera
+        <select id={cameraElementId + "-device"} value={cameraId}
+          disabled={loading || cameras.length === 0}
+          onChange={event => { setCameraReady(false); setError(""); setCameraId(event.target.value); }}>
           {!cameras.length && <option value="">Belum ada kamera terdeteksi</option>}
-          {cameras.map(camera => <option value={camera.id} key={camera.id}>{camera.label || "Kamera " + camera.id.slice(0, 6)}</option>)}
+          {cameras.map(camera => <option value={camera.id} key={camera.id}>{camera.label || "Kamera " + camera.id.slice(0,6)}</option>)}
         </select>
       </label>
-      <button type="button" className="button button-ghost qr-camera-refresh" disabled={loading || fileLoading}
+      <button type="button" className="qr-camera-refresh" disabled={loading || fileLoading}
         onClick={() => void refreshCameras()} aria-label="Cari ulang perangkat kamera">
-        {loading ? "Memeriksa..." : "Refresh kamera"}
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
+          strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M20 7v5h-5M4 17v-5h5"/>
+          <path d="M5.6 9A7.2 7.2 0 0 1 18.4 7M18.4 15A7.2 7.2 0 0 1 5.6 17"/>
+        </svg>
+        {loading ? "Mencari..." : "Refresh"}
       </button>
     </div>
-    {cameras.length === 1 && (
-      <p className="qr-camera-notice" role="status">
-        Hanya satu kamera terdeteksi: {cameras[0].label || "kamera default"}.
-        {/virtual|mirrordisp|obs/i.test(cameras[0].label) ? " Ini kamera virtual. Hubungkan webcam fisik atau buka dari HP melalui HTTPS, lalu tekan Refresh kamera." : " Sambungkan kamera tambahan lalu tekan Refresh kamera untuk memilihnya."}
-      </p>
-    )}
+    <p className="qr-camera-notice" role="status">{cameraNotice}</p>
+
     <div className="qr-scanner-actions">
-      <button type="button" className="button button-ghost" disabled={loading || fileLoading}
+      <button type="button" className="qr-action-primary" disabled={loading || fileLoading}
         aria-pressed={enabled} onClick={() => void openCamera()}>
-        {loading ? "Memeriksa kamera..." : enabled ? "Tutup kamera" : "Buka kamera / scan QR"}
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+          strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          {enabled ? <path d="M6 6h12v12H6z"/> : <><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2.5"/></>}
+        </svg>
+        {loading ? "Memeriksa..." : enabled ? "Tutup kamera" : "Buka kamera"}
       </button>
-      <button type="button" className="button button-ghost" disabled={fileLoading || loading}
+      <button type="button" className="qr-action-secondary" disabled={fileLoading || loading}
         onClick={() => fileInput.current?.click()}>
-        {fileLoading ? "Membaca gambar..." : "Scan dari foto"}
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+          strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M4 4h16v16H4z"/><circle cx="9" cy="9" r="1.5"/><path d="m5 17 5-5 3 3 3-2 3 4"/>
+        </svg>
+        {fileLoading ? "Membaca foto..." : "Scan dari foto"}
       </button>
     </div>
+
     <input ref={fileInput} className="qr-file-input" type="file" accept="image/*"
       aria-label="Pilih foto kode QR atau barcode" onChange={event => {
         const file = event.currentTarget.files?.[0];
         if (file) void scanImage(file);
       }}/>
-    <div id={fileElementId} className="qr-file-reader" aria-hidden="true" />
+    <div id={fileElementId} className="qr-file-reader" aria-hidden="true"/>
     {error && <p className="qr-error" role="alert">{error}</p>}
     <p className="qr-instruction">
       {kind === "member"
-        ? "Scan QR Kartu Anggota dari akun peminjam (LSU-...). Tidak perlu scan QR buku."
-        : kind === "loan"
-          ? "Scan QR pengajuan lama (LSL-...)."
-          : "Scan label buku fisik (LSB-...)."}
-      {" "}Di komputer tanpa webcam, gunakan scanner USB/Bluetooth atau foto. Kamera HP memerlukan HTTPS.
+        ? "Scan satu QR dari akun anggota (LSU-...). Tidak perlu QR buku."
+        : kind === "loan" ? "Scan QR pengajuan (LSL-...)." : "Scan label eksemplar (LSB-...)."}
+      {" "}Tanpa webcam, gunakan foto atau scanner USB/Bluetooth. Kamera HP memerlukan HTTPS.
     </p>
   </div>;
 }
