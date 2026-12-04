@@ -122,3 +122,25 @@
 .circulation-book-qr-link{display:inline-flex;margin-top:12px;padding:5px 0;align-items:center;border:0;border-bottom:1px solid var(--ls-blue);background:transparent;color:var(--ls-blue);font-size:11px;font-weight:700;line-height:1.5;cursor:pointer;text-align:left}
 .circulation-book-qr-link:hover{color:var(--ls-navy);border-color:var(--ls-navy)}
 .circulation-book-qr-link:focus-visible{outline:2px solid var(--ls-blue);outline-offset:3px}
+
+/* Member damage/loss form keeps the report inside Pinjaman Saya. */
+.circulation-member-incident{margin:18px 0;background:var(--ls-paper);border:1px solid var(--ls-border);padding:20px;display:flex;flex-direction:column;gap:11px;max-width:690px}
+.circulation-member-incident-heading{display:flex;justify-content:space-between;gap:15px;align-items:center}
+.circulation-member-incident-heading h3{font:400 28px "Instrument Serif",Georgia,serif;margin:0;color:var(--ls-navy)}
+.circulation-member-incident-heading button{border:1px solid var(--ls-border);background:transparent;color:var(--ls-navy);font-size:11px;cursor:pointer;padding:9px 12px}
+.circulation-member-incident>p{margin:0;font-size:12px;color:var(--ls-muted);line-height:1.75}
+.circulation-member-incident>label{font-size:11px;color:var(--ls-navy);font-weight:700;margin-top:6px}
+.circulation-member-incident>select,.circulation-member-incident>textarea{padding:11px;border:1px solid var(--ls-border);background:var(--ls-input);color:var(--ls-navy);border-radius:3px;font:400 12px/1.6 inherit}
+.circulation-member-incident>textarea{font-family:inherit;resize:vertical}
+.circulation-member-incident>small{font-size:11px;color:var(--ls-muted);line-height:1.5}
+.circulation-member-incident>.button{align-self:flex-start}
+.circulation-member-incident button:focus-visible,.circulation-member-incident select:focus-visible,.circulation-member-incident textarea:focus-visible{outline:2px solid var(--ls-blue);outline-offset:2px}
+
+/* Clear, accurate limit: pending + checked-out books count toward three slots. */
+.circulation-quota{display:flex;align-items:center;justify-content:space-between;gap:20px;background:var(--ls-paper);border:1px solid var(--ls-border);padding:18px 22px;margin:0 0 20px}
+.circulation-quota strong{font-size:13px;color:var(--ls-navy)}
+.circulation-quota p{font-size:11px;line-height:1.7;color:var(--ls-muted);max-width:550px;margin:7px 0 0}
+.circulation-quota-status{display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex:none}
+.circulation-quota-status span{font:400 31px "Instrument Serif",Georgia,serif;color:var(--ls-blue);white-space:nowrap}
+.circulation-quota-status small{font-size:10px;color:var(--ls-muted);white-space:nowrap}
+@media(max-width:520px){.circulation-quota{align-items:flex-start;flex-direction:column}.circulation-quota-status{align-items:flex-start}}

@@ -26,7 +26,9 @@ export async function rackRoute(request:Request,env:RackEnv,user:RackMember,url:
    COUNT(c.id) AS total_copies,
    SUM(CASE WHEN c.id IS NOT NULL AND NOT EXISTS (
     SELECT 1 FROM loan_requests l WHERE l.copy_id=c.id AND l.status='active'
-   ) AND c.retired_at IS NULL THEN 1 ELSE 0 END) AS available_copies
+   ) AND c.retired_at IS NULL AND c.condition_state='good'
+     AND NOT EXISTS(SELECT 1 FROM copy_incidents i WHERE i.copy_id=c.id AND i.status IN ('pending','confirmed'))
+     THEN 1 ELSE 0 END) AS available_copies
    FROM library_racks r LEFT JOIN book_copies c ON c.rack_id=r.id
    WHERE r.archived_at IS NULL GROUP BY r.id ORDER BY r.code`).all();
   return ok({data:rows.results});
@@ -62,7 +64,7 @@ export async function rackRoute(request:Request,env:RackEnv,user:RackMember,url:
  if(method==="GET"&&path==="/api/racks/copies"){
   const bookId=asId(url.searchParams.get("book_id"));
   if(!Number.isSafeInteger(bookId))return bad("Pilih judul buku terlebih dahulu.");
-  const rows=await db.prepare(`SELECT c.id,c.book_id,c.copy_code,c.copy_number,c.rack_id,c.retired_at,
+  const rows=await db.prepare(`SELECT c.id,c.book_id,c.copy_code,c.copy_number,c.rack_id,c.retired_at,c.condition_state,c.edition_isbn,
    r.code AS rack_code,r.name AS rack_name,
    CASE WHEN EXISTS(SELECT 1 FROM loan_requests l WHERE l.copy_id=c.id AND l.status='active') THEN 1 ELSE 0 END AS borrowed
    FROM book_copies c LEFT JOIN library_racks r ON r.id=c.rack_id

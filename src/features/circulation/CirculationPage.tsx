@@ -17,6 +17,8 @@ type Loan = {
   duration_days: number;
   approved_at: number | null;
   approved_by: number | null;
+  incident_closed_kind: "lost" | "damaged" | null;
+  incident_closed_at: number | null;
   title: string;
   author: string;
   borrower: string;
@@ -57,6 +59,8 @@ const date = (ms: number | null) => ms
 
 function loanStatus(loan: Loan) {
   if (loan.status === "pending") return loan.approved_at ? "Disetujui, tunggu QR" : "Menunggu ACC";
+  if (loan.incident_closed_kind) return loan.incident_closed_kind === "lost"
+    ? "Ditutup: buku hilang" : "Ditutup: buku rusak";
   const status: Record<string, string> = {
     active: "Sedang dipinjam", returned: "Sudah dikembalikan",
     cancelled: "Dibatalkan", rejected: "Ditolak",
@@ -77,6 +81,9 @@ export default function CirculationPage({ user, books, focusLoanId, refresh, onO
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [reportLoan, setReportLoan] = useState<Loan | null>(null);
+  const [reportKind, setReportKind] = useState<"lost"|"damaged">("lost");
+  const [reportNote, setReportNote] = useState("");
 
   const load = useCallback(async () => {
     const result = await api<Loan[]>(staff ? "/api/loans?scope=all" : "/api/loans");
@@ -127,6 +134,22 @@ export default function CirculationPage({ user, books, focusLoanId, refresh, onO
     }
   }
 
+  async function submitIncident(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if(busy||!reportLoan?.copy_code||reportNote.trim().length<8)return;
+    setBusy(true);setError("");setMessage("");
+    try{
+      const result=await api("/api/inventory/incidents",jsonRequest("POST",{
+        copy_code:reportLoan.copy_code,kind:reportKind,note:reportNote.trim(),
+      }));
+      setMessage(result.message||"Laporan kondisi buku berhasil dicatat.");
+      setReportLoan(null);setReportNote("");
+      await reload();
+      window.dispatchEvent(new Event("ls-notifications-updated"));
+    }catch(cause){setError(cause instanceof Error?cause.message:"Laporan kondisi buku gagal.");}
+    finally{setBusy(false);}
+  }
+
   async function inspectReturn(code = returnCode) {
     const parsedCode = code.trim().toUpperCase();
     if (!/^LSB-\d{6}-\d{4,5}$/.test(parsedCode) || busy) return;
@@ -174,6 +197,8 @@ export default function CirculationPage({ user, books, focusLoanId, refresh, onO
   const awaitingHandoff = loans.filter(loan => loan.status === "pending" && !!loan.approved_at);
   const selection = awaitingHandoff.find(loan => String(loan.id) === loanId);
   const noCopies = books.length === 0;
+  const openCount = loans.filter(loan => loan.status === "pending" || loan.status === "active").length;
+  const quotaRemaining = Math.max(0, 3 - openCount);
 
   return (
     <section className="circulation-section" aria-labelledby="ls-circulation-title">
@@ -187,6 +212,18 @@ export default function CirculationPage({ user, books, focusLoanId, refresh, onO
       {message && <p className="circulation-notice" role="status">{message}</p>}
       {error && <p className="circulation-error" role="alert">{error}</p>}
 
+      {!staff && (
+        <div className="circulation-quota" role="status" aria-label="Batas pinjaman anggota">
+          <div>
+            <strong>Batas 3 buku sekaligus</strong>
+            <p>Pengajuan menunggu ACC dan buku yang sedang dipinjam sama-sama dihitung. Setelah dikembalikan, dibatalkan, atau ditolak, slot kembali tersedia.</p>
+          </div>
+          <div className="circulation-quota-status">
+            <span>{openCount} / 3</span>
+            <small>{quotaRemaining===0?"Batas tercapai":quotaRemaining+" slot tersedia"}</small>
+          </div>
+        </div>
+      )}
       {staff && <>
         <div className="circulation-workflow">
           <span><strong>01</strong> ACC pengajuan</span>
@@ -366,6 +403,11 @@ export default function CirculationPage({ user, books, focusLoanId, refresh, onO
                     {loan.status === "pending" && (!staff || loan.user_id === user.id) &&
                       <button type="button" className="action-link" disabled={busy} onClick={() => void action("/api/loans/" + loan.id + "/cancel")}>Batalkan</button>}
                     {!staff && <button type="button" className="action-link" onClick={() => setPassLoan(loan)}>Lihat QR</button>}
+                    {!staff && loan.status==="active" && !!loan.copy_code &&
+                      <button type="button" className="action-link" disabled={busy}
+                        onClick={() => {setReportLoan(loan);setReportKind("lost");setReportNote("");}}>
+                        Laporkan hilang / rusak
+                      </button>}
                     {staff && loan.status === "pending" && loan.approved_at === null &&
                       <button type="button" className="action-link" disabled={busy} onClick={() => void action("/api/loans/" + loan.id + "/approve")}>ACC</button>}
                     {staff && loan.status === "pending" &&
@@ -378,6 +420,25 @@ export default function CirculationPage({ user, books, focusLoanId, refresh, onO
             </table>
           </div>}
       </section>
+      {!staff && reportLoan && <form className="circulation-member-incident" onSubmit={event=>void submitIncident(event)}>
+        <div className="circulation-member-incident-heading">
+          <h3>Laporkan buku hilang / rusak</h3>
+          <button type="button" onClick={()=>setReportLoan(null)} disabled={busy}>Tutup</button>
+        </div>
+        <p><strong>{reportLoan.title}</strong> · Eksemplar {reportLoan.copy_code}. Laporan akan diperiksa Owner/Admin sebelum inventaris diubah.</p>
+        <label htmlFor="ls-report-kind">Kondisi buku</label>
+        <select id="ls-report-kind" value={reportKind}
+          onChange={event=>setReportKind(event.target.value as "lost"|"damaged")}>
+          <option value="lost">Hilang</option><option value="damaged">Rusak</option>
+        </select>
+        <label htmlFor="ls-report-details">Penjelasan kejadian</label>
+        <textarea id="ls-report-details" rows={4} maxLength={1000} minLength={8}
+          placeholder="Jelaskan kapan dan bagaimana buku hilang atau rusak..." required
+          value={reportNote} onChange={event=>setReportNote(event.target.value)} />
+        <button className="button button-primary" type="submit"
+          disabled={busy||reportNote.trim().length<8}>Kirim laporan</button>
+        <small>Ini bukan pembayaran denda. Petugas perlu memverifikasi laporan dan penggantian.</small>
+      </form>}
     </section>
   );
 }

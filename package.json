@@ -9,6 +9,7 @@
     "lint": "oxlint",
     "preview": "npm run build && vite preview",
     "deploy": "npm run build && wrangler deploy",
+    "reset:loans:local": "node scripts/reset-local-loans.mjs",
     "cf-typegen": "wrangler types"
   },
   "dependencies": {

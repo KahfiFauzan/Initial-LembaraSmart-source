@@ -24,7 +24,7 @@ async function notifyActiveStaff(db:Db, loanId:number, bookTitle:string, borrowe
     }
   }
 }
-const sqlList=`SELECT l.id,l.book_id,l.user_id,l.copy_id,l.status,l.duration_days,l.approved_at,l.approved_by,l.requested_at,l.issued_at,l.due_at,l.returned_at,l.fine_idr,
+const sqlList=`SELECT l.id,l.book_id,l.user_id,l.copy_id,l.status,l.duration_days,l.approved_at,l.approved_by,l.incident_closed_kind,l.incident_closed_at,l.requested_at,l.issued_at,l.due_at,l.returned_at,l.fine_idr,
  b.title,b.author,b.isbn,b.cover_url,b.category,u.display_name AS borrower,u.email AS borrower_email,
  c.copy_code FROM loan_requests l JOIN books b ON b.id=l.book_id JOIN users u ON u.id=l.user_id
  LEFT JOIN book_copies c ON c.id=l.copy_id`;
@@ -73,7 +73,13 @@ export async function circulationRoute(req:Request,env:Env,user:Member,url:URL):
      await notifyActiveStaff(db,loanId,book.title,user,duration);
    }catch { console.error("Gagal mencari petugas untuk notifikasi pengajuan."); }
    return success({message:"Pengajuan tercatat. Tunggu persetujuan dan pemindaian QR oleh petugas.",id:loanId},201);
-  }catch(error){if(error instanceof Error&&/UNIQUE|constraint/i.test(error.message))return fail("Kamu sudah mengajukan atau meminjam judul buku ini.",409);throw error;}
+  }catch(error){
+    if(error instanceof Error&&/maximum three open loans/i.test(error.message))
+      return fail("Batas 3 buku tercapai. Pengajuan yang menunggu ACC dan buku sedang dipinjam sama-sama dihitung.",409);
+    if(error instanceof Error&&/UNIQUE|constraint/i.test(error.message))
+      return fail("Kamu sudah mengajukan atau meminjam judul buku ini.",409);
+    throw error;
+  }
  }
  // First step: explicit staff approval. This does not change physical stock;
  // the actual book copy and due date are set only during QR checkout.
@@ -125,12 +131,15 @@ export async function circulationRoute(req:Request,env:Env,user:Member,url:URL):
   const all=url.searchParams.get("scope")==="all";
   const bookId=number(url.searchParams.get("book_id")||"");
   if(!all && (!Number.isSafeInteger(bookId)||bookId<1))return fail("ID buku tidak valid.");
-  const query=db.prepare(`SELECT c.id,c.book_id,c.copy_code,c.copy_number,c.retired_at,
+  const query=db.prepare(`SELECT c.id,c.book_id,c.copy_code,c.copy_number,c.retired_at,c.condition_state,c.edition_isbn,
       b.title,b.author,b.isbn,
       r.code AS rack_code,r.name AS rack_name,r.room AS rack_room,
       CASE WHEN EXISTS(
         SELECT 1 FROM loan_requests l WHERE l.copy_id=c.id AND l.status='active'
-      ) THEN 1 ELSE 0 END AS borrowed
+      ) THEN 1 ELSE 0 END AS borrowed,
+      CASE WHEN EXISTS(
+        SELECT 1 FROM copy_incidents i WHERE i.copy_id=c.id AND i.status IN ('pending','confirmed')
+      ) THEN 1 ELSE 0 END AS report_open
     FROM book_copies c
     JOIN books b ON b.id=c.book_id
     LEFT JOIN library_racks r ON r.id=c.rack_id
@@ -146,7 +155,10 @@ export async function circulationRoute(req:Request,env:Env,user:Member,url:URL):
   const raw=await req.json().catch(()=>null) as {copy_code?:unknown}|null;
   const code=typeof raw?.copy_code==="string"?raw.copy_code.trim().toUpperCase():"";
   if(!/^LSB-\d{6}-\d{4,5}$/.test(code))return fail("Kode eksemplar tidak valid.");
-  const copy=await db.prepare("SELECT id,book_id FROM book_copies WHERE copy_code=? AND retired_at IS NULL").bind(code).first<{id:number;book_id:number}>();
+  const copy=await db.prepare(`SELECT id,book_id FROM book_copies WHERE copy_code=? AND retired_at IS NULL
+    AND condition_state='good'
+    AND NOT EXISTS(SELECT 1 FROM copy_incidents WHERE copy_id=book_copies.id
+      AND status IN ('pending','confirmed'))`).bind(code).first<{id:number;book_id:number}>();
   const loan=await db.prepare("SELECT id,book_id,duration_days,status,approved_at FROM loan_requests WHERE id=?").bind(loanId)
    .first<{id:number;book_id:number;duration_days:number;status:string;approved_at:number|null}>();
   if(!copy||!loan||copy.book_id!==loan.book_id||loan.status!=="pending")

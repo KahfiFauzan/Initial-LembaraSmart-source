@@ -39,6 +39,11 @@ jobs:
         run: node tests/check-scanners.mjs
       - name: React XSS encoding regression (server-rendered component)
         run: node tests/xss-render.mjs
+      - name: Local-only D1 reset smoke test with backup
+        run: |
+          npx wrangler d1 migrations apply lembarasmart-db --local
+          node scripts/reset-local-loans.mjs
+          node scripts/reset-local-loans.mjs --confirm
       - name: Security API integration (isolated Worker and local D1)
         timeout-minutes: 5
         run: node tests/security-api.mjs
