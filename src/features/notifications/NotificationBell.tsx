@@ -16,7 +16,7 @@ const timestamp = (ms: number) => new Intl.DateTimeFormat("id-ID", {
   dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Jakarta",
 }).format(new Date(ms));
 
-export default function NotificationBell({ userId }: { userId: number }) {
+export default function NotificationBell({ userId, onViewLoan }: { userId: number; onViewLoan: (loanId: number) => void }) {
   const root = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<Notice[]>([]);
@@ -40,11 +40,15 @@ export default function NotificationBell({ userId }: { userId: number }) {
     setUnread(0);
     void reload();
     const refresh = () => void reload();
-    const timer = window.setInterval(refresh, 60_000);
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void reload();
+    }, 15_000);
     window.addEventListener("ls-notifications-updated", refresh);
+    window.addEventListener("focus", refresh);
     return () => {
       window.clearInterval(timer);
       window.removeEventListener("ls-notifications-updated", refresh);
+      window.removeEventListener("focus", refresh);
     };
   }, [userId, reload]);
 
@@ -87,6 +91,14 @@ export default function NotificationBell({ userId }: { userId: number }) {
     }
   };
 
+  const openNotice = async (item: Notice) => {
+    if (!item.read_at) await markRead(item);
+    if (item.loan_id !== null) {
+      setOpen(false);
+      onViewLoan(item.loan_id);
+    }
+  };
+
   return (
     <div ref={root} className="notice-root">
       <button type="button" className="notice-bell" aria-label={`Notifikasi${unread ? `, ${unread} belum dibaca` : ""}`} aria-haspopup="true" aria-expanded={open}
@@ -104,10 +116,10 @@ export default function NotificationBell({ userId }: { userId: number }) {
         </div>
         <div className="notice-list">
           {failed && <p className="notice-empty">Belum dapat memuat notifikasi. Pastikan migrasi database sudah dijalankan.</p>}
-          {!failed && items.length === 0 && <p className="notice-empty">Belum ada notifikasi. Aktivitas peminjamanmu akan muncul di sini.</p>}
-          {!failed && items.map((item) => <button type="button" key={item.id} onClick={() => void markRead(item)} className={`notice-item ${!item.read_at ? "notice-unread" : ""}`}>
+          {!failed && items.length === 0 && <p className="notice-empty">Belum ada notifikasi baru. Pengajuan dan aktivitas buku akan muncul di sini.</p>}
+          {!failed && items.map((item) => <button type="button" key={item.id} onClick={() => void openNotice(item)} className={`notice-item ${!item.read_at ? "notice-unread" : ""}`}>
             <span className="notice-item-marker" aria-hidden="true" />
-            <span className="notice-item-content"><strong>{item.title}</strong><span>{item.body}</span><small>{timestamp(item.created_at)}</small></span>
+            <span className="notice-item-content"><strong>{item.title}</strong><span>{item.body}</span><small>{timestamp(item.created_at)}</small>{item.loan_id !== null && <small className="notice-link">Lihat pengajuan / transaksi →</small>}</span>
           </button>)}
         </div>
       </section>}

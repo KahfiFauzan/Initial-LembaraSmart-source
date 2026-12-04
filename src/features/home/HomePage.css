@@ -17,7 +17,7 @@
 .ls-home-stage {height:426px;min-width:0;background:var(--ls-elevated);position:relative;padding:26px 30px 24px;display:flex;flex-direction:column;overflow:hidden;}
 .ls-stage-top,.ls-stage-bottom {display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--ls-muted);font-size:9px;letter-spacing:.14em;}
 .ls-stage-books {position:relative;flex:1;min-height:0;display:flex;justify-content:center;align-items:center;gap:11px;padding:20px 0;}
-.ls-stage-book {width:28%;height:79%;min-width:0;max-width:155px;box-shadow:9px 11px 14px #112d4626;transform:rotate(-6deg);transition:transform .22s ease;}
+.ls-stage-book {border:0;padding:0;cursor:pointer;display:block;width:28%;height:79%;min-width:0;max-width:155px;box-shadow:9px 11px 14px #112d4626;transform:rotate(-6deg);transition:transform .22s ease;}
 .ls-stage-book .book-cover {height:100%;padding:0;background:transparent;}
 .ls-stage-book .book-cover img {filter:none;object-fit:fill;}
 .ls-stage-book-2 {z-index:2;width:33%;max-width:176px;height:91%;transform:rotate(0deg) translateY(-8px);}
@@ -43,3 +43,5 @@
 @media(max-width:940px){.ls-home-hero{gap:30px}.ls-home-copy h1{font-size:62px}.ls-home-feature-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.ls-home-feature-grid .ls-book-card:nth-child(5){display:none}.ls-home-stage{height:380px}}
 @media(max-width:720px){.ls-home-hero{grid-template-columns:1fr;gap:28px;padding:22px 0 38px}.ls-home-stage{height:330px}.ls-home-copy h1{font-size:57px;margin-top:18px}.ls-home-stats{margin-top:28px}.ls-home-featured{padding:43px 0}.ls-home-feature-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 13px}.ls-home-feature-grid .ls-book-card:nth-child(5){display:block}.ls-home-section-title{align-items:start;flex-direction:column}.ls-home-discover{flex-direction:column;padding:40px 0}.ls-home-category-list{width:100%;min-width:0}}
 @media(max-width:380px){.ls-home-copy h1{font-size:48px}.ls-home-stage{height:280px;padding:17px}.ls-home-category-list{grid-template-columns:1fr}}
+
+.ls-stage-book:focus-visible{outline:2px solid var(--ls-blue);outline-offset:5px}

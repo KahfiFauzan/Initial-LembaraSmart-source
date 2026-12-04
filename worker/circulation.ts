@@ -7,6 +7,23 @@ const fail=(message:string,status=400)=>Response.json({success:false,message},{s
 const number=(x:string):number=>/^\d+$/.test(x)?Number(x):NaN;
 const DAY=86_400_000;
 const staff=(u:Member)=>u.role==="admin"||u.role==="owner";
+async function notifyActiveStaff(db:Db, loanId:number, bookTitle:string, borrower:Member, duration:number):Promise<void>{
+  const targets=await db.prepare(`SELECT DISTINCT u.id FROM users u
+    LEFT JOIN owner_accounts oa ON oa.user_id=u.id
+    WHERE u.must_complete_setup=0 AND u.id<>?
+      AND (oa.user_id IS NOT NULL OR u.role='admin')
+      AND lower(u.email) NOT IN ('owner@example.com','admin@example.com','rexxazstore@example.com')`)
+    .bind(borrower.id).all<{id:number}>();
+  for(const target of targets.results){
+    try{
+      await addNotification(db,target.id,loanId,"staff-loan-request",
+        "Pengajuan peminjaman baru",
+        `${borrower.display_name} mengajukan "${bookTitle}" selama ${duration} hari. Periksa menu Sirkulasi.`);
+    }catch{
+      console.error("Gagal mencatat notifikasi pengajuan untuk petugas.");
+    }
+  }
+}
 const sqlList=`SELECT l.id,l.book_id,l.user_id,l.copy_id,l.status,l.duration_days,l.requested_at,l.issued_at,l.due_at,l.returned_at,l.fine_idr,
  b.title,b.author,b.isbn,b.cover_url,b.category,u.display_name AS borrower,u.email AS borrower_email,
  c.copy_code FROM loan_requests l JOIN books b ON b.id=l.book_id JOIN users u ON u.id=l.user_id
@@ -27,7 +44,7 @@ export async function circulationRoute(req:Request,env:Env,user:Member,url:URL):
   const bookId=Number(data?.book_id),duration=Number(data?.duration_days??2);
   if(!Number.isInteger(bookId)||bookId<1)return fail("Pilih buku yang benar.");
   if(!Number.isInteger(duration)||duration<1||duration>7)return fail("Durasi peminjaman harus 1 sampai 7 hari.");
-  const book=await db.prepare("SELECT stock,archived_at FROM books WHERE id=?").bind(bookId).first<{stock:number;archived_at:string|null}>();
+  const book=await db.prepare("SELECT title,stock,archived_at FROM books WHERE id=?").bind(bookId).first<{title:string;stock:number;archived_at:string|null}>();
   if(!book||book.archived_at)return fail("Buku tidak tersedia.",404);
   if(book.stock<1)return fail("Stok buku sedang habis.",409);
   const active=await db.prepare("SELECT count(*) AS n FROM loan_requests WHERE user_id=? AND status IN ('pending','active')")
@@ -36,10 +53,15 @@ export async function circulationRoute(req:Request,env:Env,user:Member,url:URL):
   try{
    const created=await db.prepare("INSERT INTO loan_requests(user_id,book_id,duration_days,requested_at) VALUES(?,?,?,?)")
     .bind(user.id,bookId,duration,Date.now()).run();
-   try { await addNotification(db,user.id,Number(created.meta.last_row_id),"loan-requested",
-     "Pengajuan peminjaman diterima",`Pengajuan buku sudah tercatat. Tunggu konfirmasi petugas.`,Date.now()); }
-   catch { console.error("Gagal mencatat notifikasi pengajuan."); }
-   return success({message:"Pengajuan tercatat. Tunggu persetujuan dan pemindaian QR oleh petugas.",id:created.meta.last_row_id},201);
+   const loanId=Number(created.meta.last_row_id);
+   try {
+     await addNotification(db,user.id,loanId,"loan-requested",
+       "Pengajuan peminjaman diterima","Pengajuan buku sudah tercatat. Tunggu konfirmasi petugas.");
+   }catch { console.error("Gagal mencatat notifikasi pengajuan peminjam."); }
+   try {
+     await notifyActiveStaff(db,loanId,book.title,user,duration);
+   }catch { console.error("Gagal mencari petugas untuk notifikasi pengajuan."); }
+   return success({message:"Pengajuan tercatat. Tunggu persetujuan dan pemindaian QR oleh petugas.",id:loanId},201);
   }catch(error){if(error instanceof Error&&/UNIQUE|constraint/i.test(error.message))return fail("Kamu sudah mengajukan atau meminjam judul buku ini.",409);throw error;}
  }
  const cancel=path.match(/^\/api\/loans\/(\d+)\/(cancel|reject)$/);

@@ -8,6 +8,7 @@ import {join} from "node:path";
 import {rmSync} from "node:fs";
 
 const outfile=join(process.cwd(),".security-bookcard-ssr.mjs");
+const detailOutfile=join(process.cwd(),".security-bookdetail-ssr.mjs");
 try {
   await build({
     entryPoints:["src/components/books/BookCard.tsx"],
@@ -31,7 +32,25 @@ try {
   assert.ok(!html.includes("<script>"),"no injected script element");
   assert.ok(!html.includes("<svg onload="),"no injected SVG element");
   console.log("PASS: React BookCard escapes HTML in title, author and category (SSR).");
+  await build({
+    entryPoints:["src/features/catalog/BookDetail.tsx"],
+    bundle:true,platform:"node",format:"esm",jsx:"automatic",outfile:detailOutfile,
+    external:["react","react/*","react-dom","react-dom/*"],
+    loader:{".css":"empty"},
+    logLevel:"silent"
+  });
+  const {default:BookDetail}=await import(pathToFileURL(detailOutfile).href);
+  const bookWithSummary={...data,synopsis:attack+" <script>alert(2)</script>",page_count:321};
+  const detailHtml=renderToStaticMarkup(createElement(BookDetail,{
+    book:bookWithSummary,saved:false,busy:false,loggedIn:true,
+    onBack:()=>{},onBorrow:()=>{},onSave:async()=>{}
+  }));
+  assert.ok(detailHtml.includes("&lt;img"),"detail title/synopsis must encode malicious tags");
+  assert.ok(detailHtml.includes("&lt;script"),"detail synopsis must encode script tags");
+  assert.ok(!detailHtml.includes("<script>"),"detail markup must not inject executable scripts");
+  console.log("PASS: React BookDetail encodes synopsis, title and author as text (SSR).");
   console.log("NOTE: Browser DOM execution and CSP remain separate tests.");
 } finally {
   rmSync(outfile,{force:true});
+  rmSync(detailOutfile,{force:true});
 }

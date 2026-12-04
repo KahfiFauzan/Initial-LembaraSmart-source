@@ -23,6 +23,7 @@ import SiteHeader from "./components/layout/SiteHeader";
 import LibraryHero from "./components/layout/LibraryHero";
 import AuthPanel from "./features/auth/AuthPanel";
 import CatalogPage from "./features/catalog/CatalogPage";
+import BookDetail from "./features/catalog/BookDetail";
 import HomePage from "./features/home/HomePage";
 import BookManager from "./features/admin/BookManager";
 import ForgotPassword from "./features/auth/ForgotPassword";
@@ -40,6 +41,8 @@ const BLANK_BOOK: BookForm = {
   isbn: "",
   category: "Teknologi",
   stock: 1,
+  synopsis: "",
+  page_count: null,
 };
 
 export default function App() {
@@ -116,6 +119,9 @@ export default function App() {
   const [uploadingId, setUploadingId] =
     useState<number | null>(null);
   const [borrowBook, setBorrowBook] = useState<Book | null>(null);
+  const [detailBook, setDetailBook] = useState<Book | null>(null);
+  const [detailsBackView, setDetailsBackView] = useState<"home" | "catalog" | "favorites">("home");
+  const [selectedLoanId, setSelectedLoanId] = useState<number | null>(null);
 
   const [message, setMessage] =
     useState("");
@@ -422,6 +428,8 @@ export default function App() {
       isbn: book.isbn,
       category: book.category,
       stock: book.stock,
+      synopsis: book.synopsis ?? "",
+      page_count: book.page_count ?? null,
     });
 
     setNewCover(null);
@@ -726,6 +734,13 @@ export default function App() {
     }
   }
 
+  function openBookDetail(book: Book) {
+    setDetailsBackView(view === "favorites" ? "favorites" : view === "catalog" ? "catalog" : "home");
+    setDetailBook(book);
+    setView("detail");
+    window.scrollTo({top:0,behavior:"smooth"});
+  }
+
   function requestLoan(book: Book) {
     if (!user) {
       setAuthMode("login");
@@ -746,6 +761,7 @@ export default function App() {
         duration_days: durationDays,
       }));
       setBorrowBook(null);
+      setSelectedLoanId(Number(result.id) || null);
       setMessage(result.message || "Pengajuan buku berhasil dikirim.");
       setView("loans");
       window.dispatchEvent(new Event("ls-notifications-updated"));
@@ -763,10 +779,13 @@ export default function App() {
         (book) => book.id
       )
     );
+  const currentDetail = detailBook
+    ? catalog.find(book => book.id === detailBook.id) || detailBook
+    : null;
 
   return (
     <div className="site">
-      <SiteHeader user={user} googleLinked={googleLinked} setupRequired={setupRequired} view={view} busy={busy} setView={setView} setFormOpen={setFormOpen} onLogin={() => {resetMessages();setAuthMode("login");setForgotOpen(false);}} onLogout={() => void logout()} onLinkGoogle={() => handleGoogle(true)} />
+      <SiteHeader user={user} googleLinked={googleLinked} setupRequired={setupRequired} view={view} busy={busy} setView={setView} setFormOpen={setFormOpen} onLogin={() => {resetMessages();setAuthMode("login");setForgotOpen(false);}} onLogout={() => void logout()} onLinkGoogle={() => handleGoogle(true)} onViewLoan={(id) => { setSelectedLoanId(id); setView("loans"); }} />
 
       <main className="main">
         {setupRequired && user ? (
@@ -849,17 +868,25 @@ export default function App() {
               else { resetMessages(); setAuthMode("login"); setMessage("Masuk terlebih dahulu untuk melihat pinjaman."); }
             }}
             onBorrow={requestLoan}
+            onDetails={openBookDetail}
             onFavorite={toggleFavorite}
           />
         )}
 
         {/* KATALOG DAN FAVORIT */}
         {(view === "catalog" || view === "favorites") && (
-          <CatalogPage mode={view} books={view === "favorites" ? favorites : catalog} category={category} setCategory={setCategory} query={query} setQuery={setQuery} busy={busy} loading={loading} favoritesSet={favoritesSet} toggleFavorite={toggleFavorite} onBorrow={requestLoan} />
+          <CatalogPage mode={view} books={view === "favorites" ? favorites : catalog} category={category} setCategory={setCategory} query={query} setQuery={setQuery} busy={busy} loading={loading} favoritesSet={favoritesSet} toggleFavorite={toggleFavorite} onDetails={openBookDetail} onBorrow={requestLoan} />
+        )}
+
+        {view === "detail" && currentDetail && (
+          <BookDetail book={currentDetail} saved={favoritesSet.has(currentDetail.id)}
+            busy={busy} loggedIn={Boolean(user)}
+            onBack={() => { setView(detailsBackView); setDetailBook(null); }}
+            onBorrow={requestLoan} onSave={toggleFavorite} />
         )}
 
         {view === "loans" && user && (
-          <CirculationPage user={user} books={catalog} refresh={async () => {
+          <CirculationPage user={user} books={catalog} focusLoanId={selectedLoanId} refresh={async () => {
             await loadCatalog();
             if (isStaff(user.role)) await loadAdmin();
           }} />

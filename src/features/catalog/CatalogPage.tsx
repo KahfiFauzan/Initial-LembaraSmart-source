@@ -15,12 +15,13 @@ type Props = {
   busy: boolean;
   loading: boolean;
   toggleFavorite: (book: Book) => Promise<void>;
+  onDetails: (book: Book) => void;
   onBorrow?: (book: Book) => void;
 };
 
 type SortOption = "default" | "title" | "stock";
 
-export default function CatalogPage({ mode, books, favoritesSet, category, setCategory, query, setQuery, busy, loading, toggleFavorite, onBorrow }: Props) {
+export default function CatalogPage({ mode, books, favoritesSet, category, setCategory, query, setQuery, busy, loading, toggleFavorite, onDetails, onBorrow }: Props) {
   const [availability, setAvailability] = useState<"all" | "available">("all");
   const [sort, setSort] = useState<SortOption>("default");
   const normalizedQuery = query.trim().toLocaleLowerCase("id-ID");
@@ -71,7 +72,7 @@ export default function CatalogPage({ mode, books, favoritesSet, category, setCa
         <div className="catalog-empty"><h2>{catalogMode && books.length === 0 ? "Katalog belum tersedia." : "Buku belum ditemukan."}</h2><p>{catalogMode && books.length === 0 ? "Petugas belum menambahkan buku ke katalog." : "Coba kata kunci lain atau lihat semua kategori."}</p><button type="button" className="catalog-clear" onClick={clearFilters}>Tampilkan semua buku <span aria-hidden="true">→</span></button></div>
       ) : (
         <div className="catalog-grid">
-          {filtered.map(book => <BookCard key={book.id} book={book} saved={favoritesSet.has(book.id)} busy={busy} onSave={toggleFavorite} onBorrow={catalogMode ? onBorrow : undefined} />)}
+          {filtered.map(book => <BookCard key={book.id} book={book} saved={favoritesSet.has(book.id)} busy={busy} onSave={toggleFavorite} onDetails={onDetails} onBorrow={catalogMode ? onBorrow : undefined} />)}
         </div>
       )}
       <div className="catalog-outro"><span>LEMBARASMART / PERPUSTAKAAN</span><span>Baca, pinjam, dan kembalikan dengan mudah.</span></div>

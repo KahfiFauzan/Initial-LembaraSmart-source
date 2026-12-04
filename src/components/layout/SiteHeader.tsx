@@ -16,9 +16,10 @@ type Props = {
   onLogin: () => void;
   onLogout: () => void;
   onLinkGoogle: () => Promise<void>;
+  onViewLoan: (loanId: number) => void;
 };
 
-export default function SiteHeader({ user, googleLinked, setupRequired, view, busy, setView, setFormOpen, onLogin, onLogout, onLinkGoogle }: Props) {
+export default function SiteHeader({ user, googleLinked, setupRequired, view, busy, setView, setFormOpen, onLogin, onLogout, onLinkGoogle, onViewLoan }: Props) {
   const navigation = [
     { label: "Beranda", view: "home" as View },
     { label: "Jelajahi Buku", view: "catalog" as View },
@@ -44,7 +45,7 @@ export default function SiteHeader({ user, googleLinked, setupRequired, view, bu
         </nav>}
         <div className="account">
           <ThemeSwitch />
-          {user && !setupRequired && <NotificationBell userId={user.id} />}
+          {user && !setupRequired && <NotificationBell userId={user.id} onViewLoan={onViewLoan} />}
           {user ? (
             <details className="ls-account-menu">
               <summary className="ls-account-trigger" aria-label="Buka pengaturan akun">

@@ -7,15 +7,19 @@ type Props = {
   saved: boolean;
   busy: boolean;
   onSave: (book: Book) => Promise<void>;
+  onDetails: (book: Book) => void;
   onBorrow?: (book: Book) => void;
   compact?: boolean;
 };
 
-export default function BookCard({ book, saved, busy, onSave, onBorrow, compact = false }: Props) {
+export default function BookCard({ book, saved, busy, onSave, onDetails, onBorrow, compact = false }: Props) {
   return (
     <article className={`ls-book-card${compact ? " ls-book-card--compact" : ""}`}>
       <div className="ls-book-art">
-        <BookCover book={book} />
+        <button className="ls-book-open" type="button" onClick={() => onDetails(book)}
+          aria-label={`Lihat detail buku ${book.title}`}>
+          <BookCover book={book} />
+        </button>
         <button
           className={`ls-book-save${saved ? " is-saved" : ""}`}
           type="button"
@@ -32,7 +36,11 @@ export default function BookCard({ book, saved, busy, onSave, onBorrow, compact 
       </div>
       <div className="ls-book-info">
         <span className="ls-book-category">{book.category}</span>
-        <h3 title={book.title}>{book.title}</h3>
+        <h3 title={book.title}>
+          <button className="ls-book-title-link" type="button" onClick={() => onDetails(book)}>
+            {book.title}
+          </button>
+        </h3>
         <p>{book.author}</p>
         <div className="ls-book-bottom">
           <span className={book.stock > 0 ? "ls-book-stock" : "ls-book-stock unavailable"}>
@@ -40,6 +48,9 @@ export default function BookCard({ book, saved, busy, onSave, onBorrow, compact 
             {book.stock > 0 ? `${book.stock} tersedia` : "Sedang dipinjam"}
           </span>
         </div>
+        <button type="button" className="ls-book-details-link" onClick={() => onDetails(book)}>
+          Lihat detail <span aria-hidden="true">↗</span>
+        </button>
         {onBorrow && !compact && (
           <button className="ls-book-borrow" type="button" onClick={() => onBorrow(book)} disabled={book.stock < 1 || busy}>
             Ajukan peminjaman <span aria-hidden="true">→</span>
