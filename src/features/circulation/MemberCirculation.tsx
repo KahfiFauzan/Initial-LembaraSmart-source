@@ -5,7 +5,7 @@ import { api, jsonRequest } from "../../shared/api";
 import MemberCard from "./MemberCard";
 import StaffMemberFlow from "./StaffMemberFlow";
 import LibraryFines from "./LibraryFines";
-import type { Loan, LossCase } from "./memberTypes";
+import type { Loan, LossCase, DamageCase } from "./memberTypes";
 import { idr, localDate, statusLabel } from "./memberTypes";
 import "./MemberCirculation.css";
 
@@ -17,17 +17,20 @@ export default function MemberCirculation({user,focusLoanId,refresh}:Props){
   const [tab,setTab]=useState<StaffTab>("loans");
   const [loans,setLoans]=useState<Loan[]>([]);
   const [cases,setCases]=useState<LossCase[]>([]);
+  const [damages,setDamages]=useState<DamageCase[]>([]);
   const [notice,setNotice]=useState("");
   const [error,setError]=useState("");
   const [busy,setBusy]=useState(false);
   const load=useCallback(async()=>{
     if(staff)return;
-    const [all,losses]=await Promise.all([
+    const [all,losses,dmg]=await Promise.all([
       api<Loan[]>("/api/loans"),
-      api<LossCase[]>("/api/loss-cases")
+      api<LossCase[]>("/api/loss-cases"),
+      api<DamageCase[]>("/api/damage-cases")
     ]);
     setLoans(all.data??[]);
     setCases(losses.data??[]);
+    setDamages(dmg.data??[]);
   },[staff]);
 
   useEffect(()=>{void load().catch(cause=>{
@@ -59,7 +62,7 @@ export default function MemberCirculation({user,focusLoanId,refresh}:Props){
       <header className="ls-cv-header">
         <span>PERPUSTAKAAN / ANGGOTA</span>
         <h2>Pinjaman Saya</h2>
-        <p>Satu QR dari akunmu dipakai untuk semua peminjaman. Kode buku fisik akan dicatat petugas ketika buku diserahkan.</p>
+        <p>Satu QR akun digunakan untuk semua pinjaman, maksimal tiga pengajuan/pinjaman aktif sekaligus. Kode fisik buku dicatat petugas ketika diserahkan.</p>
       </header>
       <MemberCard user={user}/>
       {error&&<p role="alert" className="ls-flow-error">{error}</p>}
@@ -75,7 +78,7 @@ export default function MemberCirculation({user,focusLoanId,refresh}:Props){
             {loans.map(loan=><article key={loan.id}>
               <div className="ls-cv-history-top">
                 <div><strong>{loan.title}</strong><small>{loan.author}</small></div>
-                <span>{statusLabel({...loan,loss_status:cases.find(x=>x.loan_id===loan.id)?.status})}</span>
+                <span>{statusLabel({...loan,loss_status:cases.find(x=>x.loan_id===loan.id)?.status,damage_status:damages.find(x=>x.loan_id===loan.id)?.status})}</span>
               </div>
               <div className="ls-cv-history-facts">
                 <p><span>Nomor transaksi</span><b>#{loan.id}</b></p>
@@ -84,6 +87,13 @@ export default function MemberCirculation({user,focusLoanId,refresh}:Props){
                 <p><span>Batas pengembalian</span><b>{localDate(loan.due_at)}</b></p>
                 <p><span>Denda tercatat</span><b>{loan.status==="returned"?idr(loan.fine_idr):"Dihitung saat jatuh tempo"}</b></p>
               </div>
+              {damages.filter(item=>item.loan_id===loan.id).map(item=><div className="ls-cv-replacement" key={item.id}>
+                <strong>{item.status==="reported"?"Buku rusak — menunggu pembayaran":"Kasus kerusakan selesai"}</strong>
+                <p>Kode fisik: <b>{item.old_copy_code}</b></p>
+                <p>Biaya penggantian: <b>{idr(item.amount_idr)}</b></p>
+                <p>Denda keterlambatan: <b>{idr(item.late_idr)}</b></p>
+                <p>Catatan: {item.notes}</p>
+              </div>)}
               {loan.status==="pending"&&<button className="ls-cv-cancel" type="button" disabled={busy}
                 onClick={()=>void cancel(loan.id)}>Batalkan pengajuan</button>}
               {cases.filter(item=>item.loan_id===loan.id).map(item=><div className="ls-cv-replacement" key={item.id}>
