@@ -21,6 +21,25 @@ let passed = 0;
 const cases = [];
 const report = (name, detail) => { passed++; cases.push(name); console.log("PASS: " + name + (detail ? " - " + detail : "")); };
 const sqlQuote = value => "'" + String(value).replaceAll("'", "''") + "'";
+const qrisTlv=(tag,value)=>tag+String(value.length).padStart(2,"0")+value;
+const qrisCrc=(source)=>{
+  let crc=0xFFFF;
+  for(const c of source){
+    crc^=c.charCodeAt(0)<<8;
+    for(let k=0;k<8;k++)crc=((crc&0x8000)?(crc<<1)^0x1021:crc<<1)&0xFFFF;
+  }
+  return crc.toString(16).toUpperCase().padStart(4,"0");
+};
+const mockStaticQris=(()=>{
+  const pre=[
+    qrisTlv("00","01"),qrisTlv("01","11"),
+    qrisTlv("26",qrisTlv("00","ID.CO.TEST")),
+    qrisTlv("52","5812"),qrisTlv("53","360"),qrisTlv("58","ID"),
+    qrisTlv("59","TEST MERCHANT"),qrisTlv("60","JAKARTA"),"6304"
+  ].join("");
+  return pre+qrisCrc(pre);
+})();
+const tinyPng="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAJ+X6RoAAAAASUVORK5CYII=";
 const wrangler = (args) => {
   const result = spawnSync("npx", ["--no-install", "wrangler", ...args], {encoding:"utf8", timeout:90000});
   if(result.status !== 0) throw new Error("Wrangler command failed: " + args.join(" ") + "\n" + result.stdout + "\n" + result.stderr);
@@ -271,6 +290,35 @@ async function main(){
   mustStatus(await reqAs(owner,"/api/members/999999/circulation","GET"),404,"unknown member QR");
   report("One static member QR requires authenticated staff lookup, is not a login token");
 
+  // Experimental amount from the merchant's original QRIS is Owner-only setup
+  // and can never be supplied as an arbitrary charge from the member's browser.
+  mustStatus(await reqAs(reader,"/api/library-qris/experimental-preview","GET"),403,
+    "member cannot access merchant Rp150,000 preview");
+  mustStatus(await reqAs(reader,"/api/library-qris","PUT",{
+    image_data_url:tinyPng,static_qris_payload:mockStaticQris
+  }),403,"member cannot change merchant QRIS");
+  mustStatus(await reqAs(owner,"/api/library-qris","PUT",{
+    image_data_url:tinyPng,static_qris_payload:mockStaticQris.slice(0,-4)+"0000"
+  }),400,"owner cannot import modified checksum QRIS");
+  mustStatus(await reqAs(owner,"/api/library-qris","PUT",{
+    image_data_url:tinyPng,static_qris_payload:mockStaticQris
+  }),200,"owner installs validated static QRIS");
+  const publicSettings=mustStatus(await reqAs(reader,"/api/library-qris","GET"),200,
+    "member can see trusted merchant settings").json;
+  assert.equal(publicSettings.experimental_amount_ready,true);
+  assert.equal(publicSettings.merchant_name,"TEST MERCHANT");
+  assert.ok(!("static_qris_payload" in publicSettings),
+    "raw original QRIS payload should not be sent to frontend settings");
+  const example=mustStatus(await reqAs(owner,"/api/library-qris/experimental-preview","GET"),200,
+    "Owner views offline experimental Rp150,000 QRIS").json.data;
+  assert.equal(example.amount_idr,150000);
+  assert.equal(example.merchant_name,"TEST MERCHANT");
+  assert.equal(example.experimental,true);
+  assert.equal(example.auto_settled,false);
+  assert.ok(example.qris_payload.includes("5406150000"));
+  assert.ok(example.qris_payload.endsWith(qrisCrc(example.qris_payload.slice(0,-4))));
+  report("QRIS source validates original checksum; Rp150,000 trial amount, preserved merchant and no auto settlement");
+
   // Staff defines exact original replacement price (no invented prices).
   mustStatus(await reqAs(admin,"/api/books/1","PATCH",{...metadata,replacement_price_idr:120000}),
     200,"set replacement price Rp120,000");
@@ -305,6 +353,13 @@ async function main(){
   assert.equal(bill.damage_idr,120000);
   assert.equal(bill.late_idr,0);
   assert.equal(bill.balance_idr,120000);
+  const autoQr=mustStatus(await reqAs(reader,"/api/loans/"+cardLoan+"/qris-preview?amount=1","GET"),200,
+    "member reads QRIS amount directly from real damaged-book bill").json.data;
+  assert.equal(autoQr.amount_idr,120000,"client amount parameter must never override database value");
+  assert.ok(autoQr.qris_payload.includes("5406120000"));
+  mustStatus(await reqAs(other,"/api/loans/"+cardLoan+"/qris-preview","GET"),403,
+    "another member cannot read borrower QRIS bill");
+  report("QRIS amount preview ignores client input, derives exact existing book damage charge from D1");
   mustStatus(await reqAs(other,"/api/loans/"+cardLoan+"/fine-summary","GET"),403,
     "other member cannot read damage fine");
   mustStatus(await reqAs(owner,"/api/loans/"+cardLoan+"/damage-settle","POST",
@@ -315,6 +370,8 @@ async function main(){
     {amount_idr:120000,reference:"TEST-QRIS-REF-120K"}),201,
     "member claims QRIS payment awaiting merchant check");
   assert.equal(payment.json.success,true);
+  mustStatus(await reqAs(reader,"/api/loans/"+cardLoan+"/qris-preview","GET"),409,
+    "do not create a second payment QR while claim awaits verification");
   const fineClaims=mustStatus(await reqAs(owner,"/api/fine-claims?scope=all","GET"),200,
     "staff payment reconciliation list").json.data;
   const claim=fineClaims.find(x=>x.loan_id===cardLoan);
