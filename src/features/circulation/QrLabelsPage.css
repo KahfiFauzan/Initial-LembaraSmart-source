@@ -54,6 +54,9 @@
 .ls-qr-note{font-size:11px;color:var(--ls-muted);line-height:1.7;text-align:center;max-width:380px;margin:8px auto 22px}
 .ls-qr-print-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .ls-qr-print-actions label{grid-column:1/-1;margin-bottom:2px}
+.ls-qr-print-actions .ls-qr-label-extra-option{display:flex;flex-direction:row;align-items:center;gap:9px;line-height:1.6;font-weight:500;margin:5px 0 6px;color:var(--ls-navy);cursor:pointer;font-size:11px}
+.ls-qr-label-extra-option input{margin:0;accent-color:var(--ls-blue);width:16px;height:16px;flex:none}
+.ls-qr-label-extra-option input:focus-visible{outline:2px solid var(--ls-blue);outline-offset:2px}
 .ls-qr-print-primary,.ls-qr-print-secondary{padding:12px;min-height:46px;cursor:pointer;font-size:12px;font-weight:700;border-radius:3px}
 .ls-qr-print-primary{color:#fff;background:var(--ls-brand-blue);border:1px solid var(--ls-brand-blue)}
 .ls-qr-print-primary:hover{background:var(--ls-brand-navy)}
@@ -105,6 +108,8 @@
  #ls-qr-print-root .ls-label-print-main{display:flex;gap:2mm;align-items:center;flex:1;min-width:0}
  #ls-qr-print-root .ls-label-print-main svg{width:26mm!important;height:26mm!important;max-width:none!important;flex:0 0 26mm}
  #ls-qr-print-root .format-medium .ls-label-print-main svg{width:35mm!important;height:35mm!important;flex-basis:35mm}
+ #ls-qr-print-root .ls-label-print-card:not(.with-barcode) .ls-label-print-main svg{width:29mm!important;height:29mm!important;flex-basis:29mm}
+ #ls-qr-print-root .format-medium .ls-label-print-card:not(.with-barcode) .ls-label-print-main svg{width:40mm!important;height:40mm!important;flex-basis:40mm}
  #ls-qr-print-root .ls-label-print-info{display:flex;flex-direction:column;gap:1mm;min-width:0}
  #ls-qr-print-root .ls-label-print-info strong{font-size:7.5pt;line-height:1.2;overflow-wrap:anywhere}
  #ls-qr-print-root .ls-label-print-info span{font-size:5.8pt;color:#516B7E;overflow-wrap:anywhere}
