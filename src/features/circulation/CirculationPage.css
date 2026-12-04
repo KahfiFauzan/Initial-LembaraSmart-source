@@ -135,3 +135,12 @@
 .circulation-member-incident>small{font-size:11px;color:var(--ls-muted);line-height:1.5}
 .circulation-member-incident>.button{align-self:flex-start}
 .circulation-member-incident button:focus-visible,.circulation-member-incident select:focus-visible,.circulation-member-incident textarea:focus-visible{outline:2px solid var(--ls-blue);outline-offset:2px}
+
+/* Clear, accurate limit: pending + checked-out books count toward three slots. */
+.circulation-quota{display:flex;align-items:center;justify-content:space-between;gap:20px;background:var(--ls-paper);border:1px solid var(--ls-border);padding:18px 22px;margin:0 0 20px}
+.circulation-quota strong{font-size:13px;color:var(--ls-navy)}
+.circulation-quota p{font-size:11px;line-height:1.7;color:var(--ls-muted);max-width:550px;margin:7px 0 0}
+.circulation-quota-status{display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex:none}
+.circulation-quota-status span{font:400 31px "Instrument Serif",Georgia,serif;color:var(--ls-blue);white-space:nowrap}
+.circulation-quota-status small{font-size:10px;color:var(--ls-muted);white-space:nowrap}
+@media(max-width:520px){.circulation-quota{align-items:flex-start;flex-direction:column}.circulation-quota-status{align-items:flex-start}}
