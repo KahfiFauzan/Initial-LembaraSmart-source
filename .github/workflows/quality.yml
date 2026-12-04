@@ -1,0 +1,55 @@
+name: LembaraSmart Quality & Security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Build, migrations and dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout commit
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Build (TypeScript + Vite)
+        run: npm run build
+      - name: Lint source
+        run: npm run lint
+      - name: Run isolated SQLite migration checks
+        run: python3 tests/check_migrations.py
+      - name: Dependency vulnerability report
+        id: audit
+        continue-on-error: true
+        run: |
+          npm audit --omit=dev --audit-level=high --json > npm-audit.json || exit 1
+      - name: Report audit outcome
+        if: always()
+        shell: bash
+        run: |
+          echo "## LembaraSmart verification" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Commit: \`$GITHUB_SHA\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Build, lint, and migration steps are shown above." >> "$GITHUB_STEP_SUMMARY"
+          echo "- Dependency audit: \`${{ steps.audit.outcome }}\` (advisory, review warnings)." >> "$GITHUB_STEP_SUMMARY"
+          echo "- This workflow does not deploy or mutate production D1." >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload dependency audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-audit-${{ github.run_id }}
+          path: npm-audit.json
+          if-no-files-found: ignore
+          retention-days: 14
