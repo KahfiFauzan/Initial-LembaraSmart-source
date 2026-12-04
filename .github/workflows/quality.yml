@@ -46,6 +46,9 @@ jobs:
       - name: Security API integration (isolated Worker and local D1)
         timeout-minutes: 5
         run: node tests/security-api.mjs
+      - name: Email-password login OTP regression (local Worker, no real email)
+        timeout-minutes: 5
+        run: node tests/email-login-otp.mjs
       - name: Dependency vulnerability report
         id: audit
         run: |
