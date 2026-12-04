@@ -30,6 +30,7 @@ import OwnerUsers from "./features/owner/OwnerUsers";
 import VerifyRegistration from "./features/auth/VerifyRegistration";
 import CirculationPage from "./features/circulation/CirculationPage";
 import BorrowDialog from "./features/circulation/BorrowDialog";
+import RackPage from "./features/racks/RackPage";
 import AccountSetup from "./features/auth/AccountSetup";
 import AdminInvitationAccept from "./features/owner/AdminInvitationAccept";
 
@@ -780,7 +781,7 @@ export default function App() {
             setMessage("Email terverifikasi dan password diganti. Silakan login dengan akun baru.");
           }} />
         ) : (<>
-        {(view === "admin" || view === "owner" || view === "loans") && <LibraryHero view={view} count={catalog.length} />}
+        {(view === "admin" || view === "owner" || view === "loans" || view === "racks") && <LibraryHero view={view} count={catalog.length} />}
 
         {message && (
           <div
@@ -862,6 +863,10 @@ export default function App() {
             await loadCatalog();
             if (isStaff(user.role)) await loadAdmin();
           }} />
+        )}
+
+        {view === "racks" && isStaff(user?.role) && (
+          <RackPage books={catalog} />
         )}
 
         {/* HALAMAN KHUSUS ADMIN */}
