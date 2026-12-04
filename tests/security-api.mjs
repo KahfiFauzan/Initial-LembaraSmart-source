@@ -1,0 +1,253 @@
+/**
+ * Black-box API security regression against a local Cloudflare Worker + D1.
+ * NEVER target production: this script starts its own 127.0.0.1 server.
+ * No real credentials, no external scanner, and no production data are used.
+ */
+import assert from "node:assert/strict";
+import {randomBytes, pbkdf2Sync} from "node:crypto";
+import {spawn, spawnSync} from "node:child_process";
+import {writeFileSync, mkdtempSync, rmSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+
+const host = "http://127.0.0.1:8787";
+const secret = randomBytes(40).toString("hex");
+const pwd = "LocalTestPwd2026";
+const tempDir = mkdtempSync(join(tmpdir(), "lembarasmart-security-"));
+let server;
+let createdLocalSecret = false;
+let logs = "";
+let passed = 0;
+const cases = [];
+const report = (name, detail) => { passed++; cases.push(name); console.log("PASS: " + name + (detail ? " - " + detail : "")); };
+const sqlQuote = value => "'" + String(value).replaceAll("'", "''") + "'";
+const wrangler = (args) => {
+  const result = spawnSync("npx", ["--no-install", "wrangler", ...args], {encoding:"utf8", timeout:90000});
+  if(result.status !== 0) throw new Error("Wrangler command failed: " + args.join(" ") + "\n" + result.stdout + "\n" + result.stderr);
+  return result.stdout;
+};
+const request = async (path, options={}) => {
+  const headers = {...options.headers};
+  if(options.body !== undefined && !(options.body instanceof FormData)) headers["Content-Type"] = "application/json";
+  if(options.method && options.method !== "GET" && !headers.Origin) headers.Origin = host;
+  const res = await fetch(host + path, {
+    method: options.method || "GET",
+    headers,
+    body: options.body === undefined ? undefined : options.body instanceof FormData ? options.body : JSON.stringify(options.body),
+    redirect:"manual",
+    signal:AbortSignal.timeout(12000)
+  });
+  const raw = await res.text();
+  let json;
+  try {json=JSON.parse(raw);}catch{json=null;}
+  return {status:res.status, headers:res.headers, json, raw};
+};
+const mustStatus = (r, status, what) => {
+  assert.equal(r.status, status, what + ": expected " + status + ", got " + r.status + ": " + r.raw.slice(0,350));
+  return r;
+};
+const cookie = r => {
+  const s = r.headers.get("set-cookie") || "";
+  assert.match(s, /ls_session=[a-f0-9]{64}/, "Expected session cookie");
+  assert.match(s, /HttpOnly/i, "Cookie should be HttpOnly");
+  assert.match(s, /SameSite=Strict/i, "Cookie should be SameSite Strict");
+  return s.split(";")[0];
+};
+const reqAs = (session, path, method, body, extraHeaders={}) => request(path,{method,body,headers:{Cookie:session,...extraHeaders}});
+const seed = () => {
+  const users = [
+    ["test-reader@example.invalid","user"],
+    ["test-other@example.invalid","user"],
+    ["test-admin@example.invalid","admin"],
+    ["test-owner@example.invalid","user"]
+  ];
+  const values=users.map(([email, role])=>{
+    const salt=randomBytes(16).toString("hex");
+    const hash=pbkdf2Sync(pwd,salt,210000,32,"sha256").toString("hex");
+    return "(" + [sqlQuote("Audit " + role),sqlQuote(email),sqlQuote(hash),sqlQuote(salt),sqlQuote(role)].join(",") + ")";
+  }).join(",\n");
+  const sql="INSERT INTO users(display_name,email,password_hash,password_salt,role) VALUES\n" + values + ";\n"
+    +"INSERT INTO owner_accounts(slot,user_id) SELECT 1,id FROM users WHERE email='test-owner@example.invalid';\n";
+  const tmp=join(tempDir,"users.sql");
+  writeFileSync(tmp,sql,{mode:0o600});
+  wrangler(["d1","execute","lembarasmart-db","--local","--file",tmp]);
+};
+const waitReady=async()=>{
+  for(let n=0;n<100;n++){
+    if(server.exitCode !== null) throw Error("Wrangler server exited. Logs: " + logs.slice(-2000));
+    try{
+      const r=await request("/api/health");
+      if(r.status===200 && r.json?.success)return;
+    }catch{}
+    await new Promise(resolve=>setTimeout(resolve,300));
+  }
+  throw Error("Local Worker did not become ready. Logs: " + logs.slice(-4000));
+};
+async function main(){
+  writeFileSync(".dev.vars","PASSWORD_RESET_SECRET="+secret+"\n",{mode:0o600,flag:"wx"});
+  createdLocalSecret = true;
+  console.log("Security test target: " + host + " only; no public URLs.");
+  console.log("Applying isolated D1 migrations...");
+  wrangler(["d1","migrations","apply","lembarasmart-db","--local"]);
+  console.log("Seeding test-only accounts...");
+  seed();
+  console.log("Launching local Worker server...");
+  server=spawn("./node_modules/.bin/wrangler",["dev","--local","--ip","127.0.0.1","--port","8787"],{stdio:["ignore","pipe","pipe"],detached:true,env:{...process.env,WRANGLER_SEND_METRICS:"false"}});
+  server.stdout.on("data",c=>{logs+=c.toString();logs=logs.slice(-16000);});
+  server.stderr.on("data",c=>{logs+=c.toString();logs=logs.slice(-16000);});
+  await waitReady();
+  console.log("Local Worker ready. Running HTTP probes...");
+
+  let r=mustStatus(await request("/api/books"),200,"public catalog");
+  assert.ok(Array.isArray(r.json?.data)&&r.json.data.length>=3);
+  report("Public book catalog; valid JSON");
+
+  r=mustStatus(await request("/api/auth/me"),200,"anonymous me");
+  assert.equal(r.json?.user,null);
+  for (const path of ["/api/owner/users","/api/racks","/api/loans","/api/book-copies?book_id=1"]) {
+    mustStatus(await request(path),401,"anonymous protected GET " + path);
+  }
+  mustStatus(await request("/api/books",{method:"POST",body:{title:"Should not create"}}),401,"anonymous book mutation");
+  report("Unauthorized requests denied (401) for staff and member API");
+
+  r=mustStatus(await request("/api/auth/login",{method:"POST",body:{email:"' OR 1=1 --",password:pwd}}),401,"SQLi-like login email");
+  report("Login SQL injection payload rejected; no auth bypass");
+
+  for(let i=0;i<8;i++){
+    mustStatus(await request("/api/auth/login",{method:"POST",body:{email:"guess@example.invalid",password:"invalid" }}),401,"wrong password attempt " + i);
+  }
+  mustStatus(await request("/api/auth/login",{method:"POST",body:{email:"guess@example.invalid",password:"invalid"}}),429,"rate-limited login");
+  report("Repeated failed logins blocked with HTTP 429");
+
+  const reader=cookie(mustStatus(await request("/api/auth/login",{method:"POST",body:{email:"test-reader@example.invalid",password:pwd}}),200,"reader login"));
+  const other=cookie(mustStatus(await request("/api/auth/login",{method:"POST",body:{email:"test-other@example.invalid",password:pwd}}),200,"other login"));
+  const admin=cookie(mustStatus(await request("/api/auth/login",{method:"POST",body:{email:"test-admin@example.invalid",password:pwd}}),200,"admin login"));
+  const owner=cookie(mustStatus(await request("/api/auth/login",{method:"POST",body:{email:"test-owner@example.invalid",password:pwd}}),200,"owner login"));
+  assert.match(mustStatus(await reqAs(owner,"/api/auth/me","GET"),200,"owner session").json.user.role,/owner/);
+  report("User/admin/owner session login and cookie flags");
+
+  for(const [url,method,body] of [
+    ["/api/racks","GET",undefined],["/api/racks","POST",{code:"X-1",name:"X"}],
+    ["/api/admin/books","GET",undefined],["/api/owner/users","GET",undefined],
+    ["/api/owner/users/1/role","PATCH",{role:"admin"}],
+    ["/api/book-copies?book_id=1","GET",undefined],
+    ["/api/books","POST",{title:"Unauthorized"}]
+  ]) {
+    mustStatus(await reqAs(reader,url,method,body),403,"reader forbidden " + url);
+  }
+  mustStatus(await reqAs(admin,"/api/owner/users","GET"),403,"admin forbidden owner route");
+  mustStatus(await reqAs(owner,"/api/owner/users","GET"),200,"owner users");
+  mustStatus(await reqAs(admin,"/api/racks","GET"),200,"staff racks");
+  report("Role-based access controls: ordinary user, admin, owner");
+
+  mustStatus(await reqAs(owner,"/api/racks","POST",{code:"E-01",name:"Valid rack"},{Origin:"https://attacker.invalid"}),403,"CSRF wrong Origin");
+  mustStatus(await reqAs(owner,"/api/racks","POST",{code:"E-01",name:"Valid rack"},{"Sec-Fetch-Site":"cross-site"}),403,"CSRF fetch metadata");
+  report("CSRF cross-origin and cross-site mutation rejection");
+
+  mustStatus(await reqAs(owner,"/api/racks/copies?book_id=1%20OR%201%3D1","GET"),400,"SQLi numeric ID");
+  mustStatus(await reqAs(owner,"/api/racks","POST",{code:"');DROP TABLE users;--",name:"Injected"}),400,"invalid SQL injection rack code");
+  const xss="<img src=x onerror=alert(1)>";
+  const sqli="Shelf'); DROP TABLE users; --";
+  r=mustStatus(await reqAs(admin,"/api/racks","POST",{code:"E-01",name:xss,room:"Auditorium",notes:sqli}),201,"create rack with hostile content");
+  const rackId=r.json.id;
+  assert.ok(Number.isInteger(rackId));
+  r=mustStatus(await reqAs(owner,"/api/racks","GET"),200,"read rack content");
+  const stored=r.json.data.find(x=>x.id===rackId);
+  assert.equal(stored.name,xss);
+  assert.equal(stored.notes,sqli);
+  assert.match(r.headers.get("content-type")||"",/application\/json/);
+  mustStatus(await reqAs(owner,"/api/owner/users","GET"),200,"users table persists");
+  mustStatus(await reqAs(admin,"/api/racks","POST",{code:"e-01",name:"Duplicate code"}),409,"duplicate racks");
+  report("SQL binding/constraints and stored hostile markup returned as JSON (not browser XSS test)");
+
+  r=mustStatus(await reqAs(owner,"/api/racks/copies?book_id=1","GET"),200,"list book copies");
+  const copy=r.json.data.find(c=>!c.borrowed&&!c.retired_at);
+  assert.ok(copy?.id,"Expected sample copy");
+  mustStatus(await reqAs(admin,"/api/racks/copies/"+copy.id,"PATCH",{rack_id:rackId}),200,"assign physical rack");
+  r=mustStatus(await reqAs(owner,"/api/racks/copies?book_id=1","GET"),200,"read assigned location");
+  assert.equal(r.json.data.find(c=>c.id===copy.id).rack_id,rackId);
+  mustStatus(await reqAs(owner,"/api/racks/"+rackId,"DELETE"),409,"cannot archive occupied rack");
+  report("Physical rack assign / read / archive safety");
+
+  const before=mustStatus(await request("/api/books"),200,"pre-loan catalog").json.data.find(x=>x.id===1).stock;
+  r=mustStatus(await reqAs(reader,"/api/loans","POST",{book_id:1,duration_days:7}),201,"request seven-day loan");
+  const loanId=r.json.id;
+  assert.ok(Number.isInteger(loanId));
+  mustStatus(await reqAs(other,"/api/loans/"+loanId+"/cancel","POST",{}),409,"cannot cancel another member loan");
+  mustStatus(await reqAs(reader,"/api/loans/"+loanId+"/reject","POST",{}),403,"reader cannot reject");
+  mustStatus(await reqAs(reader,"/api/loans/"+loanId+"/checkout","POST",{copy_code:copy.copy_code}),403,"reader cannot check out");
+  mustStatus(await reqAs(owner,"/api/loans/"+loanId+"/checkout","POST",{copy_code:copy.copy_code}),200,"staff checkout");
+  const during=mustStatus(await request("/api/books"),200,"during loan catalog").json.data.find(x=>x.id===1).stock;
+  assert.equal(during,before-1);
+  mustStatus(await reqAs(owner,"/api/loans/"+loanId+"/checkout","POST",{copy_code:copy.copy_code}),409,"cannot checkout twice");
+  mustStatus(await reqAs(owner,"/api/loans/return","POST",{copy_code:copy.copy_code}),200,"staff return");
+  const after=mustStatus(await request("/api/books"),200,"post-return catalog").json.data.find(x=>x.id===1).stock;
+  assert.equal(after,before);
+  mustStatus(await reqAs(owner,"/api/loans/return","POST",{copy_code:copy.copy_code}),404,"cannot return twice");
+  assert.equal(mustStatus(await reqAs(other,"/api/loans?scope=all","GET"),200,"member loan isolation").json.data.length,0);
+  report("Seven-day loan / checkout / return; stock atomicity; member isolation");
+
+  r=mustStatus(await reqAs(owner,"/api/auth/logout","POST",{}),200,"owner logout");
+  r=mustStatus(await reqAs(owner,"/api/auth/me","GET"),200,"session after logout");
+  assert.equal(r.json?.user,null);
+  report("Logout revokes session");
+
+
+  // Anonymous password-reset responses must not identify which email exists.
+  const resetKnown=mustStatus(await request("/api/auth/forgot-password",{method:"POST",body:{email:"test-reader@example.invalid"}}),200,"forgot known");
+  const resetUnknown=mustStatus(await request("/api/auth/forgot-password",{method:"POST",body:{email:"notregistered@example.invalid"}}),200,"forgot unknown");
+  assert.equal(resetKnown.json.message,resetUnknown.json.message);
+  mustStatus(await request("/api/auth/reset-password",{method:"POST",body:{email:"test-reader@example.invalid",code:"000000",password:"NewPwdChange123"}}),400,"invalid reset code");
+  report("Forgot-password enumeration mitigation and invalid OTP rejection");
+
+  // Cross-account notification access: only a member's own messages are returned.
+  const readerNotices=mustStatus(await reqAs(reader,"/api/notifications","GET"),200,"reader notifications");
+  const otherNotices=mustStatus(await reqAs(other,"/api/notifications","GET"),200,"other notifications");
+  assert.ok(readerNotices.json.data.some(n=>n.loan_id===loanId));
+  assert.ok(otherNotices.json.data.every(n=>n.loan_id!==loanId));
+  const readerNotice=readerNotices.json.data.find(n=>n.loan_id===loanId);
+  if(readerNotice){
+    mustStatus(await reqAs(other,"/api/notifications/"+readerNotice.id+"/read","PATCH",{}),200,"other account notification attempted read");
+    const unchanged=mustStatus(await reqAs(reader,"/api/notifications","GET"),200,"reader notification state");
+    assert.equal(unchanged.json.data.find(n=>n.id===readerNotice.id).read_at,readerNotice.read_at);
+  }
+  report("Notifications filtered by session user; cross-account mark-read cannot affect other accounts");
+
+  // Block untrusted executable image formats and disguised files.
+  const svg=new FormData();
+  svg.append("cover",new Blob(["<svg onload=alert(1)>"],{type:"image/svg+xml"}),"evil.svg");
+  mustStatus(await reqAs(admin,"/api/books/1/cover","POST",svg),400,"SVG upload disallowed");
+  const badPng=new FormData();
+  badPng.append("cover",new Blob(["<script>alert(1)</script>"],{type:"image/png"}),"bad.png");
+  mustStatus(await reqAs(admin,"/api/books/1/cover","POST",badPng),400,"fake PNG disallowed");
+  report("Rejected SVG/script uploads and fake PNG content");
+
+  // Invalid Google identity must not be trusted without configured Firebase verification.
+  mustStatus(await request("/api/auth/firebase/google",{method:"POST",body:{idToken:"not-a-real-google-token-with-role-owner"}}),503,"unconfigured Google login");
+  report("Google token path fails closed without configured project ID");
+
+  // Database payloads in title and author are data, not executable SQL.
+  const hostileTitle="<img src=x onerror=alert(1)>";
+  const hostileAuthor="Author'); DROP TABLE users; --";
+  const newBook=mustStatus(await reqAs(admin,"/api/books","POST",{
+    title:hostileTitle,author:hostileAuthor,isbn:"9780306406157",category:"Fiksi",stock:1
+  }),201,"book with SQLi/XSS-looking fields");
+  const hostileCatalog=mustStatus(await request("/api/books"),200,"catalog after hostile book").json.data;
+  assert.equal(hostileCatalog.find(b=>b.id===newBook.json.id)?.title,hostileTitle);
+  assert.equal(hostileCatalog.find(b=>b.id===newBook.json.id)?.author,hostileAuthor);
+  mustStatus(await reqAs(admin,"/api/owner/users","GET"),403,"owner table retained and admin restricted");
+  report("Book create + public catalog preserve attacker-like input as data");
+
+  console.log("\nSUCCESS: " + passed + " security/API test groups passed.");
+}
+try {await main();}
+catch(err){console.error("\nSECURITY API TEST FAILED: " + (err?.stack || err));console.error("\nWorker logs (tail):\n" + logs.slice(-5000));process.exitCode=1;}
+finally {
+ if(server){
+  try {if(server.pid && process.platform!=="win32")process.kill(-server.pid,"SIGTERM");else server.kill("SIGTERM");} catch {}
+  server.stdout?.destroy();server.stderr?.destroy();
+  await new Promise(resolve=>{if(server.exitCode!==null)return resolve();server.once("exit",resolve);setTimeout(resolve,1200);});
+ }
+ if(createdLocalSecret)rmSync(".dev.vars",{force:true});
+ rmSync(tempDir,{recursive:true,force:true});
+}

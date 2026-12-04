@@ -14,7 +14,7 @@ import "./styles/buttons.css";
 import "./styles/sections.css";
 import "./styles/responsive.css";
 import type {Book,BookForm,User,View} from "./shared/types";
-import { GoogleAuthProvider, signInWithPopup, signOut } from "firebase/auth";
+import { GoogleAuthProvider, signInWithPopup, signOut } from "@firebase/auth";
 import { auth as firebaseAuth } from "./firebase";
 import {isStaff} from "./shared/types";
 import {api,jsonRequest} from "./shared/api";

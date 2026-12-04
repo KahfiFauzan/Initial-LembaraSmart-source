@@ -3,7 +3,7 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import "./ForgotPassword.css";
 
-import { sendPasswordResetEmail } from "firebase/auth";
+import { sendPasswordResetEmail } from "@firebase/auth";
 import { auth } from "./firebase";
 
 type Props = {

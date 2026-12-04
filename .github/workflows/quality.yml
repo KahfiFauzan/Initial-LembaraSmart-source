@@ -2,7 +2,7 @@ name: LembaraSmart Quality & Security
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'security/**']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -31,11 +31,18 @@ jobs:
         run: npm run lint
       - name: Run isolated SQLite migration checks
         run: python3 tests/check_migrations.py
+      - name: React XSS encoding regression (server-rendered component)
+        run: node tests/xss-render.mjs
+      - name: Security API integration (isolated Worker and local D1)
+        timeout-minutes: 5
+        run: node tests/security-api.mjs
       - name: Dependency vulnerability report
         id: audit
-        continue-on-error: true
         run: |
           npm audit --omit=dev --audit-level=high --json > npm-audit.json || exit 1
+      - name: Full dependency audit report (including development packages)
+        if: always()
+        run: npm audit --json > npm-audit-all.json || true
       - name: Report audit outcome
         if: always()
         shell: bash
@@ -43,13 +50,15 @@ jobs:
           echo "## LembaraSmart verification" >> "$GITHUB_STEP_SUMMARY"
           echo "- Commit: \`$GITHUB_SHA\`" >> "$GITHUB_STEP_SUMMARY"
           echo "- Build, lint, and migration steps are shown above." >> "$GITHUB_STEP_SUMMARY"
-          echo "- Dependency audit: \`${{ steps.audit.outcome }}\` (advisory, review warnings)." >> "$GITHUB_STEP_SUMMARY"
+          echo "- Dependency audit: \`${{ steps.audit.outcome }}\` (job fails if high/critical production advisories exist)." >> "$GITHUB_STEP_SUMMARY"
           echo "- This workflow does not deploy or mutate production D1." >> "$GITHUB_STEP_SUMMARY"
       - name: Upload dependency audit report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: security-audit-${{ github.run_id }}
-          path: npm-audit.json
+          path: |
+            npm-audit.json
+            npm-audit-all.json
           if-no-files-found: ignore
           retention-days: 14
