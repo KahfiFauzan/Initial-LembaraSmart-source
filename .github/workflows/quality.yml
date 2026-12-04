@@ -35,6 +35,8 @@ jobs:
         run: python3 tests/check_migrations.py
       - name: Validate member loan QR tickets
         run: node tests/check-loan-qr.mjs
+      - name: Camera/USB scanner smoke tests
+        run: node tests/check-scanners.mjs
       - name: React XSS encoding regression (server-rendered component)
         run: node tests/xss-render.mjs
       - name: Security API integration (isolated Worker and local D1)

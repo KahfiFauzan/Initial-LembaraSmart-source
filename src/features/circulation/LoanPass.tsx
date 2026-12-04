@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { QRCodeSVG } from "qrcode.react";
+import Code128Barcode from "./Code128Barcode";
 import { loanQrValue } from "./loanQr";
 import "./LoanPass.css";
 
@@ -57,6 +58,10 @@ export default function LoanPass({ loan, onClose }: { loan: LoanPassData; onClos
         </div>
 
         <p className="ls-pass-code">{code}</p>
+        <div className="ls-pass-barcode" aria-label="Barcode garis untuk scanner laser">
+          <Code128Barcode value={code} />
+          <small>QR untuk scanner 2D · Barcode garis untuk scanner 1D</small>
+        </div>
         <div className="ls-pass-status">{statusText(loan)}</div>
 
         <dl className="ls-pass-details">

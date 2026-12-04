@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { QRCodeSVG } from "qrcode.react";
+import Code128Barcode from "./Code128Barcode";
 import { api } from "../../shared/api";
 import "./QrLabelsPage.css";
 
@@ -41,6 +42,7 @@ export function PrintedLabel({ copy }: { copy: CopyLabel }) {
           <small>Rak: {copy.rack_code || "Belum ditetapkan"}</small>
         </div>
       </div>
+      <div className="ls-label-print-barcode"><Code128Barcode value={copy.copy_code} /></div>
       <div className="ls-label-print-code">{copy.copy_code}</div>
     </div>
   );
@@ -194,11 +196,12 @@ export default function QrLabelsPage() {
               <div className="ls-qr-preview-head"><span>LEMBARA<strong>SMART</strong></span><small>IDENTITAS EKSEMPLAR</small></div>
               <QRCodeSVG value={active.copy_code} level="Q" marginSize={3} size={234} bgColor="#FFFFFF" fgColor="#112D46"/>
               <strong className="ls-qr-preview-code">{active.copy_code}</strong>
+              <div className="ls-qr-preview-linear"><Code128Barcode value={active.copy_code}/></div>
               <p className="ls-qr-preview-book">{active.title}</p>
               <p className="ls-qr-preview-author">{active.author}</p>
               <div className="ls-qr-preview-meta"><span>Eksemplar {active.copy_number}</span><span>{active.rack_code ? "Rak " + active.rack_code : "Rak belum diatur"}</span></div>
             </div>
-            <p className="ls-qr-note">Isi QR hanya kode eksemplar, bukan password atau tautan akun. Gunakan kamera pada menu Sirkulasi untuk scan.</p>
+            <p className="ls-qr-note">QR dan barcode garis Code128 berisi kode eksemplar yang sama, bukan password. Scanner QR/2D membaca QR, sementara scanner laser 1D membaca barcode garis.</p>
           </> : <p className="ls-qr-placeholder">Pilih eksemplar untuk melihat QR ukuran besar.</p>}
           <div className="ls-qr-print-actions">
             <label>Ukuran kertas label

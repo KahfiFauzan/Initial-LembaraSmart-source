@@ -6,6 +6,7 @@ import { QRCodeSVG } from "qrcode.react";
 import LoanPass from "./LoanPass";
 import { loanQrValue, parseLoanQr } from "./loanQr";
 import QrCamera from "./QrCamera";
+import ScannerInput from "./ScannerInput";
 import "./CirculationPage.css";
 
 type Loan = {
@@ -126,13 +127,14 @@ export default function CirculationPage({ user, books, focusLoanId, refresh, onO
     }
   }
 
-  async function inspectReturn() {
-    if (!returnCode || busy) return;
+  async function inspectReturn(code = returnCode) {
+    const parsedCode = code.trim().toUpperCase();
+    if (!/^LSB-\d{6}-\d{4,5}$/.test(parsedCode) || busy) return;
     setBusy(true);
     setError("");
     setReturnPreview(null);
     try {
-      const result = await api<ReturnPreview>("/api/loans/return-preview?copy_code=" + encodeURIComponent(returnCode));
+      const result = await api<ReturnPreview>("/api/loans/return-preview?copy_code=" + encodeURIComponent(parsedCode));
       setReturnPreview(result.data || null);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Kode tidak ditemukan.");
@@ -201,9 +203,10 @@ export default function CirculationPage({ user, books, focusLoanId, refresh, onO
             <div className="circulation-loan-scan">
               <strong>Scan QR pengajuan dari anggota</strong>
               <p>Anggota memperlihatkan QR di menu Pinjaman Saya. Scan untuk mencari transaksi, bukan untuk otomatis menyetujuinya.</p>
-              <label htmlFor="ls-member-loan-code">Nomor QR pengajuan</label>
-              <input id="ls-member-loan-code" placeholder="LSL-00000001"
-                value={loanQrCode} onChange={event => setLoanQrCode(event.target.value.trim().toUpperCase())} />
+              <ScannerInput id="ls-member-loan-code" label="Nomor QR pengajuan"
+                kind="loan" placeholder="LSL-00000001" value={loanQrCode}
+                disabled={busy} onChange={setLoanQrCode}
+                onEnter={code => void findLoanByQr(code)} />
               <button className="button button-ghost" type="button" disabled={busy || parseLoanQr(loanQrCode) === null}
                 onClick={() => void findLoanByQr(loanQrCode)}>
                 Cari pengajuan
@@ -254,9 +257,14 @@ export default function CirculationPage({ user, books, focusLoanId, refresh, onO
               </option>)}
             </select>
             {selection && <p className="circulation-context"><strong>{selection.title}</strong> untuk {selection.borrower} · {selection.duration_days} hari</p>}
-            <label htmlFor="ls-checkout-qr">Kode QR eksemplar</label>
-            <input id="ls-checkout-qr" value={checkoutCode} placeholder="LSB-000001-0001"
-              onChange={event => setCheckoutCode(event.target.value.trim().toUpperCase())} />
+            <ScannerInput id="ls-checkout-qr" label="Kode QR / barcode eksemplar"
+              kind="copy" placeholder="LSB-000001-0001" value={checkoutCode}
+              disabled={busy} onChange={setCheckoutCode}
+              onEnter={code => {
+                setCheckoutCode(code);
+                setError("");
+                setMessage("Kode buku terbaca. Cocokkan pengajuan, lalu klik Konfirmasi penyerahan.");
+              }} />
             <QrCamera onScan={setCheckoutCode}/>
             <button type="button" className="button button-primary" disabled={busy || !selection || !/^LSB-\d{6}-\d{4,5}$/.test(checkoutCode)}
               onClick={() => void action("/api/loans/" + loanId + "/checkout", { copy_code: checkoutCode })}>
@@ -270,10 +278,16 @@ export default function CirculationPage({ user, books, focusLoanId, refresh, onO
               <span className="circulation-step-number">03</span>
               <div><h3>Pengembalian buku</h3><p>Scan label untuk melihat transaksi, lalu konfirmasi pengembalian secara terpisah.</p></div>
             </header>
-            <label htmlFor="ls-return-qr">Kode QR eksemplar</label>
-            <input id="ls-return-qr" value={returnCode} placeholder="LSB-000001-0001"
-              onChange={event => { setReturnCode(event.target.value.trim().toUpperCase()); setReturnPreview(null); }} />
-            <QrCamera onScan={code => { setReturnCode(code); setReturnPreview(null); }} />
+            <ScannerInput id="ls-return-qr" label="Kode QR / barcode eksemplar"
+              kind="copy" placeholder="LSB-000001-0001" value={returnCode}
+              disabled={busy}
+              onChange={code => { setReturnCode(code); setReturnPreview(null); }}
+              onEnter={code => void inspectReturn(code)} />
+            <QrCamera onScan={code => {
+              setReturnCode(code);
+              setReturnPreview(null);
+              void inspectReturn(code);
+            }} />
             <button className="button button-ghost" type="button"
               disabled={busy || !/^LSB-\d{6}-\d{4,5}$/.test(returnCode)} onClick={() => void inspectReturn()}>
               Periksa transaksi

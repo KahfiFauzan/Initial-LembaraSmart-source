@@ -17,3 +17,7 @@
 .ls-pass-done:hover{background:#112D46}
 .ls-pass-close:focus-visible,.ls-pass-done:focus-visible{outline:2px solid #3B83B0;outline-offset:3px}
 @media(max-width:500px){.ls-pass-card{padding:19px}.ls-pass-overlay{padding:12px}.ls-pass-heading h2{font-size:29px}.ls-pass-details div{grid-template-columns:90px minmax(0,1fr)}}
+
+.ls-pass-barcode{display:flex;align-items:center;flex-direction:column;gap:4px;margin:1px auto 15px;max-width:300px}
+.ls-pass-barcode svg.ls-code128{display:block;width:min(100%,280px);height:52px;max-width:100%}
+.ls-pass-barcode small{font-size:9px;color:#698293;text-align:center;line-height:1.5}

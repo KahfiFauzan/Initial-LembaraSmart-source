@@ -69,6 +69,7 @@ try {
   }));
   assert.ok(qrHtml.includes("<svg"),"QR SVG must be present in the printed label");
   assert.ok(qrHtml.includes("LSB-000001-0001"),"printed label displays the copy code");
+  assert.ok(qrHtml.includes("Barcode Code 128 LSB-000001-0001"),"print label supports a separate 1D laser barcode");
   assert.ok(qrHtml.includes("&lt;svg"),"hostile book title must be HTML-escaped");
   assert.ok(qrHtml.includes("&lt;script"),"hostile author must be escaped");
   assert.ok(!qrHtml.includes("<script>"),"no attacker-provided script tag in print template");
@@ -76,6 +77,7 @@ try {
   assert.match(printCss, /body\.ls-qr-printing>#root\{display:none!important\}/);
   assert.match(printCss, /#ls-qr-print-root/);
   assert.match(printCss, /@media print/);
+  assert.match(printCss, /ls-label-print-barcode/);
   console.log("PASS: Print-only label renders scannable QR SVG, copy code, encoded book metadata, and isolated print CSS.");
   await build({
     entryPoints:["src/features/circulation/LoanPass.tsx"],
@@ -93,6 +95,7 @@ try {
     onClose:()=>{}
   }));
   assert.ok(loanPassHtml.includes("LSL-00000006"),"member loan QR ID must appear in the pass");
+  assert.ok(loanPassHtml.includes("Barcode Code 128 LSL-00000006"),"member pass supports a laser barcode");
   assert.match(loanPassHtml,/aria-label="QR pengajuan LSL-00000006"/);
   assert.ok(loanPassHtml.includes("<svg"),"LoanPass must actually render a QR SVG");
   assert.ok(loanPassHtml.includes("&lt;script"),"malicious title escaped");
