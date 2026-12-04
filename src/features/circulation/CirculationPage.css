@@ -34,3 +34,6 @@
 .circulation-section .loan-pill{border:1px solid var(--ls-border)}
 :root[data-theme="dark"] .circulation-notice{background:#234735;border-color:#39775B;color:#AEECC8}
 :root[data-theme="dark"] .circulation-error{background:#533335;border-color:#9C5756;color:#FBC7C7}
+
+.circulation-table tr.circulation-target td{background:var(--ls-elevated);border-bottom-color:var(--ls-blue)}
+.circulation-table tr.circulation-target td:first-child{box-shadow:inset 3px 0 0 var(--ls-blue)}
