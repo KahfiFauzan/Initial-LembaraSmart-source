@@ -1,17 +1,18 @@
 /** Late fines are examples of library policy, not automatic merchant charges. */
 const DAY = 86_400_000;
-export const LATE_FINE_PER_DAY = 50_000;
+export const LATE_FINE_PER_2_DAYS = 50_000;
 export const LATE_FINE_CAP = 250_000;
 export function calculateLateFine(dueAt: number | null, at = Date.now()): number {
   if (!dueAt || at <= dueAt) return 0;
-  const days = Math.max(0, Math.ceil((at - dueAt) / DAY));
-  return Math.min(days * LATE_FINE_PER_DAY, LATE_FINE_CAP);
+  const blocks = Math.max(0, Math.ceil((at - dueAt) / (2 * DAY)));
+  return Math.min(blocks * LATE_FINE_PER_2_DAYS, LATE_FINE_CAP);
 }
 
 type User = { id:number; role:"user"|"admin"|"owner" };
 type LoanForFine = {
   id:number;user_id:number;status:string;due_at:number|null;returned_at:number|null;
   fine_idr:number;title:string;copy_code:string|null;
+  damage_amount_idr:number|null;damage_reported_at:number|null;
 };
 type Claim = {
   id:number;loan_id:number;user_id:number;claimed_idr:number;reference:string;status:string;
@@ -29,10 +30,19 @@ const safeId=(text:string)=>{
 };
 async function getLoan(db:D1Database, id:number):Promise<LoanForFine|null>{
   return db.prepare(
-    "SELECT l.id,l.user_id,l.status,l.due_at,l.returned_at,l.fine_idr,b.title,c.copy_code " +
+    "SELECT l.id,l.user_id,l.status,l.due_at,l.returned_at,l.fine_idr,b.title,c.copy_code," +
+    "d.amount_idr AS damage_amount_idr,d.reported_at AS damage_reported_at " +
     "FROM loan_requests l JOIN books b ON b.id=l.book_id " +
-    "LEFT JOIN book_copies c ON c.id=l.copy_id WHERE l.id=?"
+    "LEFT JOIN book_copies c ON c.id=l.copy_id " +
+    "LEFT JOIN book_damage_cases d ON d.loan_id=l.id WHERE l.id=?"
   ).bind(id).first<LoanForFine>();
+}
+export function fineBillForLoan(loan:LoanForFine,at=Date.now()){
+  const late = loan.status==="active"
+    ? (loan.damage_reported_at!==null ? loan.fine_idr : calculateLateFine(loan.due_at,at))
+    : loan.fine_idr;
+  const damage = loan.damage_amount_idr??0;
+  return {late,damage,total:late+damage};
 }
 async function sums(db:D1Database, loanId:number){
   const totals=await db.prepare(
@@ -78,16 +88,18 @@ export async function libraryPaymentsRoute(request:Request,env:Env,user:User,url
     const loan=await getLoan(db,loanId);
     if(!loan)return fail("Pinjaman tidak ditemukan.",404);
     if(!staff(user)&&loan.user_id!==user.id)return fail("Bukan tagihan milik akun ini.",403);
-    const amount=loan.status==="active"?calculateLateFine(loan.due_at):loan.fine_idr;
+    const bill=fineBillForLoan(loan);
+    const amount=bill.total;
     const totals=await sums(db,loanId);
     const claims=await db.prepare(
       "SELECT id,claimed_idr,reference,status,submitted_at,reviewed_at,review_note " +
       "FROM fine_payment_claims WHERE loan_id=? ORDER BY submitted_at DESC LIMIT 20"
     ).bind(loanId).all();
     return ok({data:{loan_id:loan.id,book:loan.title,copy_code:loan.copy_code,
-      status:loan.status,due_at:loan.due_at,assessed_idr:amount,verified_idr:totals.verified,
+      status:loan.status,due_at:loan.due_at,assessed_idr:amount,
+      late_idr:bill.late,damage_idr:bill.damage,verified_idr:totals.verified,
       pending_idr:totals.pending,balance_idr:Math.max(0,amount-totals.verified),
-      per_day_idr:LATE_FINE_PER_DAY,max_idr:LATE_FINE_CAP,claims:claims.results}});
+      every_two_days_idr:LATE_FINE_PER_2_DAYS,max_idr:LATE_FINE_CAP,claims:claims.results}});
   }
 
   const payClaim=path.match(/^\/api\/loans\/(\d+)\/fine-claim$/);
@@ -101,7 +113,7 @@ export async function libraryPaymentsRoute(request:Request,env:Env,user:User,url
     const amount=Number(body?.amount_idr),reference=typeof body?.reference==="string"?body.reference.trim():"";
     if(!Number.isSafeInteger(amount)||amount<=0||amount>100_000_000||
       reference.length<4||reference.length>120)return fail("Isi nominal dan referensi transaksi QRIS yang valid.");
-    const due=loan.status==="active"?calculateLateFine(loan.due_at):loan.fine_idr;
+    const due=fineBillForLoan(loan).total;
     const totals=await sums(db,loanId);
     const outstanding=due-totals.verified-totals.pending;
     if(amount>outstanding||outstanding<=0)return fail("Nominal melebihi sisa denda atau sudah ada pembayaran yang menunggu verifikasi.",409);
@@ -145,7 +157,7 @@ export async function libraryPaymentsRoute(request:Request,env:Env,user:User,url
     if(!claim||claim.status!=="submitted")return fail("Laporan pembayaran sudah ditangani.",409);
     const loan=await getLoan(db,claim.loan_id);
     if(!loan)return fail("Pinjaman tidak ditemukan.",404);
-    const due=loan.status==="active"?calculateLateFine(loan.due_at):loan.fine_idr;
+    const due=fineBillForLoan(loan).total;
     const totals=await sums(db,claim.loan_id);
     if(decision==="verified"&&claim.claimed_idr>due-totals.verified)
       return fail("Nominal lebih besar daripada denda yang belum dibayar. Jangan verifikasi ganda.",409);
