@@ -192,6 +192,52 @@ async function main(){
   assert.equal(r.json?.user,null);
   report("Logout revokes session");
 
+
+  // Anonymous password-reset responses must not identify which email exists.
+  const resetKnown=mustStatus(await request("/api/auth/forgot-password",{method:"POST",body:{email:"test-reader@example.invalid"}}),200,"forgot known");
+  const resetUnknown=mustStatus(await request("/api/auth/forgot-password",{method:"POST",body:{email:"notregistered@example.invalid"}}),200,"forgot unknown");
+  assert.equal(resetKnown.json.message,resetUnknown.json.message);
+  mustStatus(await request("/api/auth/reset-password",{method:"POST",body:{email:"test-reader@example.invalid",code:"000000",password:"NewPwdChange123"}}),400,"invalid reset code");
+  report("Forgot-password enumeration mitigation and invalid OTP rejection");
+
+  // Cross-account notification access: only a member's own messages are returned.
+  const readerNotices=mustStatus(await reqAs(reader,"/api/notifications","GET"),200,"reader notifications");
+  const otherNotices=mustStatus(await reqAs(other,"/api/notifications","GET"),200,"other notifications");
+  assert.ok(readerNotices.json.data.some(n=>n.loan_id===loanId));
+  assert.ok(otherNotices.json.data.every(n=>n.loan_id!==loanId));
+  const readerNotice=readerNotices.json.data.find(n=>n.loan_id===loanId);
+  if(readerNotice){
+    mustStatus(await reqAs(other,"/api/notifications/"+readerNotice.id+"/read","PATCH",{}),200,"other account notification attempted read");
+    const unchanged=mustStatus(await reqAs(reader,"/api/notifications","GET"),200,"reader notification state");
+    assert.equal(unchanged.json.data.find(n=>n.id===readerNotice.id).read_at,readerNotice.read_at);
+  }
+  report("Notifications filtered by session user; cross-account mark-read cannot affect other accounts");
+
+  // Block untrusted executable image formats and disguised files.
+  const svg=new FormData();
+  svg.append("cover",new Blob(["<svg onload=alert(1)>"],{type:"image/svg+xml"}),"evil.svg");
+  mustStatus(await reqAs(admin,"/api/books/1/cover","POST",svg),400,"SVG upload disallowed");
+  const badPng=new FormData();
+  badPng.append("cover",new Blob(["<script>alert(1)</script>"],{type:"image/png"}),"bad.png");
+  mustStatus(await reqAs(admin,"/api/books/1/cover","POST",badPng),400,"fake PNG disallowed");
+  report("Rejected SVG/script uploads and fake PNG content");
+
+  // Invalid Google identity must not be trusted without configured Firebase verification.
+  mustStatus(await request("/api/auth/firebase/google",{method:"POST",body:{idToken:"not-a-real-google-token-with-role-owner"}}),503,"unconfigured Google login");
+  report("Google token path fails closed without configured project ID");
+
+  // Database payloads in title and author are data, not executable SQL.
+  const hostileTitle="<img src=x onerror=alert(1)>";
+  const hostileAuthor="Author'); DROP TABLE users; --";
+  const newBook=mustStatus(await reqAs(admin,"/api/books","POST",{
+    title:hostileTitle,author:hostileAuthor,isbn:"9780306406157",category:"Fiksi",stock:1
+  }),201,"book with SQLi/XSS-looking fields");
+  const hostileCatalog=mustStatus(await request("/api/books"),200,"catalog after hostile book").json.data;
+  assert.equal(hostileCatalog.find(b=>b.id===newBook.json.id)?.title,hostileTitle);
+  assert.equal(hostileCatalog.find(b=>b.id===newBook.json.id)?.author,hostileAuthor);
+  mustStatus(await reqAs(admin,"/api/owner/users","GET"),403,"owner table retained and admin restricted");
+  report("Book create + public catalog preserve attacker-like input as data");
+
   console.log("\nSUCCESS: " + passed + " security/API test groups passed.");
 }
 try {await main();}
