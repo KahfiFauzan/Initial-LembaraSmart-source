@@ -7,6 +7,7 @@ declare module "jsbarcode" {
     width?: number;
     height?: number;
     margin?: number;
+    fontSize?: number;
   };
 
   export default function JsBarcode(
