@@ -138,11 +138,13 @@ export default function LibraryFines({user,loans}:Props) {
         <div className="ls-fines-big">{idr(fine.balance_idr)}</div>
         <dl>
           <div><dt>Jatuh tempo</dt><dd>{localDate(fine.due_at)}</dd></div>
-          <div><dt>Estimasi/total denda</dt><dd>{idr(fine.assessed_idr)}</dd></div>
+          <div><dt>Denda keterlambatan</dt><dd>{idr(fine.late_idr)}</dd></div>
+          <div><dt>Biaya penggantian buku rusak</dt><dd>{idr(fine.damage_idr)}</dd></div>
+          <div><dt>Total tagihan</dt><dd>{idr(fine.assessed_idr)}</dd></div>
           <div><dt>Pembayaran terverifikasi</dt><dd>{idr(fine.verified_idr)}</dd></div>
           <div><dt>Menunggu konfirmasi</dt><dd>{idr(fine.pending_idr)}</dd></div>
         </dl>
-        <p>Tarif yang sedang digunakan: {idr(fine.per_day_idr)} per hari setelah tenggat,
+        <p>Tarif yang sedang digunakan: {idr(fine.every_two_days_idr)} setiap 2 hari keterlambatan,
           maksimal {idr(fine.max_idr)}. Untuk pinjaman aktif, jumlahnya dapat bertambah hingga batas tersebut.</p>
         {fine.balance_idr>0&&<>
           {qris?.configured&&qris.image_data_url?
@@ -200,7 +202,7 @@ export default function LibraryFines({user,loans}:Props) {
           </>}
         </article>)}
     </div>}
-    <p className="ls-fines-legal">Penggantian buku asli adalah kewajiban terpisah dari denda keterlambatan.
+    <p className="ls-fines-legal">Penggantian buku hilang dengan eksemplar asli dan biaya buku rusak adalah urusan berbeda dari denda keterlambatan.
       QRIS statis tidak memberikan status pembayaran otomatis melalui aplikasi ini.</p>
   </section>;
 }
