@@ -7,3 +7,6 @@ PASSWORD_RESET_SECRET="REPLACE_WITH_UNIQUE_RANDOM_SECRET_AT_LEAST_32_CHARS"
 # Email OTP delivery is optional in LOCAL mode; see docs/FIREBASE-GOOGLE-AUTH.md.
 # RESEND_API_KEY=""
 # MAIL_FROM=""
+# After Resend delivery is successfully tested, opt in to OTP for EVERY
+# email/password login (excluding local dummy accounts):
+# LOGIN_EMAIL_OTP_ENABLED="true"
