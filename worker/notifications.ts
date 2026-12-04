@@ -43,6 +43,36 @@ export async function addNotification(
   `).bind(userId, loanId, kind, title, body, createdAt).run();
 }
 
+/**
+ * Populate notices for staff accounts activated after a member already filed
+ * pending loans. SQL authorization ensures demo/unverified users never receive
+ * staff messages. Safe to repeat; per-recipient uniqueness prevents duplicates.
+ */
+export async function backfillPendingStaffNotifications(
+  db: D1Database,
+  staffUserId: number,
+): Promise<void> {
+  const eligible = await db.prepare(`SELECT u.id FROM users u
+    LEFT JOIN owner_accounts oa ON oa.user_id=u.id
+    WHERE u.id=? AND u.must_complete_setup=0
+      AND (oa.user_id IS NOT NULL OR u.role='admin')
+      AND lower(u.email) NOT IN ('owner@example.com','admin@example.com','rexxazstore@example.com')`)
+    .bind(staffUserId).first<{id:number}>();
+  if (!eligible) return;
+  await db.prepare(`INSERT OR IGNORE INTO user_notifications
+      (user_id,loan_id,kind,title,body,created_at)
+    SELECT ?,l.id,'staff-loan-request','Pengajuan peminjaman baru',
+      borrower.display_name || ' mengajukan "' || book.title || '" selama ' ||
+      l.duration_days || ' hari. Periksa menu Sirkulasi.',
+      ?
+    FROM loan_requests l
+    JOIN users borrower ON borrower.id=l.user_id
+    JOIN books book ON book.id=l.book_id
+    WHERE l.status='pending' AND l.user_id<>?
+    ORDER BY l.requested_at DESC LIMIT 150`)
+    .bind(staffUserId,Date.now(),staffUserId).run();
+}
+
 export async function notificationsRoute(
   request: Request,
   db: D1Database,
