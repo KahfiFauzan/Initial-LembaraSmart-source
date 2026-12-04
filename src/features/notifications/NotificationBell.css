@@ -23,3 +23,5 @@
 .notice-item-content span{font-size:12px;color:var(--ls-muted);line-height:1.5;overflow-wrap:anywhere}
 .notice-item-content small{font-size:10px;color:var(--ls-muted)}
 @media(max-width:500px){.notice-bell{width:39px;height:39px}}
+
+.notice-item-content .notice-link{color:var(--ls-blue);font-weight:700;margin-top:3px}
