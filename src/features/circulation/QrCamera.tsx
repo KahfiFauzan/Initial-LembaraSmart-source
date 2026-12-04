@@ -50,7 +50,7 @@ export function cameraErrorMessage(cause: unknown): string {
   if (/overconstrained|constraint/.test(detail)) {
     return "Kamera yang dipilih tidak mendukung pengaturan ini. Pilih kamera lain.";
   }
-  if (/secure context|insecure|https|media devices api|mediadevices/.test(detail)) {
+  if (/secure context|insecure|https|localhost|media devices api|mediadevices/.test(detail)) {
     return "Kamera browser hanya tersedia melalui HTTPS atau localhost. Untuk HP, gunakan alamat ngrok HTTPS atau Cloudflare, bukan IP lokal HTTP.";
   }
   return `Gagal membuka kamera: ${error.message.slice(0, 180)}. Pastikan browser memiliki izin dan webcam tidak digunakan aplikasi lain.`;
@@ -69,6 +69,7 @@ export default function QrCamera({ onScan, kind = "copy" }: Props) {
   const fileElementId = "ls-image-scan-" + id;
   const fileInput = useRef<HTMLInputElement>(null);
   const callback = useRef(onScan);
+  const cameraQueue = useRef<Promise<void>>(Promise.resolve());
   callback.current = onScan;
 
   const [enabled, setEnabled] = useState(false);
@@ -86,24 +87,18 @@ export default function QrCamera({ onScan, kind = "copy" }: Props) {
     return () => window.removeEventListener("ls-open-qr-camera", stopOtherCamera);
   }, [cameraElementId]);
 
+  // Serialize start/stop operations so switching cameras never opens two streams at once.
   useEffect(() => {
     if (!enabled || !cameraId) return;
 
     let disposed = false;
-    let started = false;
     let scanner: import("html5-qrcode").Html5Qrcode | null = null;
+    let started = false;
     let recognized = false;
     let reportedWrong = false;
-    let closed = false;
 
-    const finish = async () => {
-      if (!scanner || closed || !started) return;
-      closed = true;
-      try { await scanner.stop(); } catch { /* Already stopped. */ }
-      try { await scanner.clear(); } catch { /* Element was unmounted. */ }
-    };
-
-    void (async () => {
+    const start = cameraQueue.current.catch(() => undefined).then(async () => {
+      if (disposed) return;
       try {
         const { Html5Qrcode, Html5QrcodeSupportedFormats } = await import("html5-qrcode");
         if (disposed) return;
@@ -120,7 +115,7 @@ export default function QrCamera({ onScan, kind = "copy" }: Props) {
             const side = Math.max(130, Math.min(240, Math.floor(Math.min(width, height) * 0.7)));
             return { width: side, height: side };
           },
-        }, (raw) => {
+        }, raw => {
           const code = raw.trim().toUpperCase();
           if (disposed || recognized) return;
           if (validScanCode(code, kind)) {
@@ -129,7 +124,8 @@ export default function QrCamera({ onScan, kind = "copy" }: Props) {
             callback.current(code);
             setEnabled(false);
           } else if (!reportedWrong && (
-            validScanCode(code, kind === "loan" ? "copy" : "loan") ||
+            validScanCode(code, "loan") ||
+            validScanCode(code, "copy") ||
             validScanCode(code, "member")
           )) {
             reportedWrong = true;
@@ -137,35 +133,69 @@ export default function QrCamera({ onScan, kind = "copy" }: Props) {
           }
         }, () => { /* Unrecognized frame is normal. */ });
         started = true;
-        if (disposed) await finish();
       } catch (cause) {
         if (!disposed) {
           setError(cameraErrorMessage(cause));
           setEnabled(false);
         }
       }
-    })();
+    });
 
-    return () => { disposed = true; void finish(); };
+    cameraQueue.current = start.then(() => undefined, () => undefined);
+    return () => {
+      disposed = true;
+      cameraQueue.current = cameraQueue.current.then(async () => {
+        if (!scanner) return;
+        if (started) {
+          try { await scanner.stop(); } catch { /* Already stopped. */ }
+        }
+        try { scanner.clear(); } catch { /* Already cleared. */ }
+      });
+    };
   }, [enabled, cameraId, cameraElementId, kind]);
 
-  async function openCamera() {
-    if (enabled) { setEnabled(false); return; }
-    setError("");
+  async function detectCameras(): Promise<string> {
     if (!cameraSupported()) {
-      setError("Browser tidak dapat membuka kamera. Gunakan HTTPS atau localhost, beri izin kamera, dan pastikan ada webcam/kamera perangkat.");
-      return;
+      throw new Error("Kamera hanya dapat dibuka melalui HTTPS atau localhost. Periksa izin browser.");
     }
+    const { Html5Qrcode } = await import("html5-qrcode");
+    const devices = await Html5Qrcode.getCameras();
+    setCameras(devices);
+    if (!devices.length) {
+      setCameraId("");
+      throw new Error("No cameras found");
+    }
+
+    const isVirtual = (label: string) => /virtual|mirrordisp|obs|screen camera|snap camera/i.test(label);
+    const selected = devices.find(device => device.id === cameraId);
+    const back = devices.find(device => /back|rear|environment|belakang/i.test(device.label) && !isVirtual(device.label));
+    const physical = devices.find(device => !isVirtual(device.label));
+    const chosen = selected || back || physical || devices[0];
+    setCameraId(chosen.id);
+    return chosen.id;
+  }
+
+  async function refreshCameras() {
+    setError("");
     setLoading(true);
     try {
-      const { Html5Qrcode } = await import("html5-qrcode");
-      const devices = await Html5Qrcode.getCameras();
-      if (!devices.length) throw new Error("No cameras found");
-      setCameras(devices);
-      const back = devices.find(device => /back|rear|environment|belakang/i.test(device.label));
-      const chosen = devices.find(device => device.id === cameraId) || back || devices[0];
-      setCameraId(chosen.id);
-      // Each QrCamera instance closes the other scan panels before opening.
+      await detectCameras();
+    } catch (cause) {
+      setError(cameraErrorMessage(cause));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function openCamera() {
+    if (enabled) {
+      setEnabled(false);
+      return;
+    }
+    setError("");
+    setLoading(true);
+    try {
+      await detectCameras();
       window.dispatchEvent(new CustomEvent("ls-open-qr-camera", { detail: cameraElementId }));
       setEnabled(true);
     } catch (cause) {
@@ -208,12 +238,24 @@ export default function QrCamera({ onScan, kind = "copy" }: Props) {
 
   return <div className="qr-scanner">
     <div id={cameraElementId} className={enabled ? "qr-video active" : "qr-video"} aria-label="Pratinjau kamera QR" />
-    {cameras.length > 1 && (
+    <div className="qr-camera-selector">
       <label className="qr-device-label">Pilih kamera
-        <select value={cameraId} disabled={enabled || loading} onChange={event => setCameraId(event.target.value)}>
+        <select value={cameraId} disabled={loading || cameras.length === 0}
+          onChange={event => { setError(""); setCameraId(event.target.value); }}>
+          {!cameras.length && <option value="">Belum ada kamera terdeteksi</option>}
           {cameras.map(camera => <option value={camera.id} key={camera.id}>{camera.label || "Kamera " + camera.id.slice(0, 6)}</option>)}
         </select>
       </label>
+      <button type="button" className="button button-ghost qr-camera-refresh" disabled={loading || fileLoading}
+        onClick={() => void refreshCameras()} aria-label="Cari ulang perangkat kamera">
+        {loading ? "Memeriksa..." : "Refresh kamera"}
+      </button>
+    </div>
+    {cameras.length === 1 && (
+      <p className="qr-camera-notice" role="status">
+        Hanya satu kamera terdeteksi: {cameras[0].label || "kamera default"}.
+        {/virtual|mirrordisp|obs/i.test(cameras[0].label) ? " Ini kamera virtual. Hubungkan webcam fisik atau buka dari HP melalui HTTPS, lalu tekan Refresh kamera." : " Sambungkan kamera tambahan lalu tekan Refresh kamera untuk memilihnya."}
+      </p>
     )}
     <div className="qr-scanner-actions">
       <button type="button" className="button button-ghost" disabled={loading || fileLoading}
