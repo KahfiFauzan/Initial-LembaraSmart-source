@@ -37,10 +37,10 @@ function safeEq(a: string, b: string): boolean {
   for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return diff === 0;
 }
-async function sendCode(env: SetupEnv, url: URL, email: string, code: string): Promise<boolean> {
+async function sendCode(env: SetupEnv, url: URL, email: string, code: string): Promise<"local" | "email" | false> {
   if (localHost(url) && (!env.RESEND_API_KEY || !env.MAIL_FROM)) {
     console.log(`[LEMBARASMART LOCAL] OTP verifikasi email baru ${email}: ${code}`);
-    return true;
+    return "local";
   }
   if (!env.RESEND_API_KEY || !env.MAIL_FROM) return false;
   try {
@@ -55,7 +55,7 @@ async function sendCode(env: SetupEnv, url: URL, email: string, code: string): P
       }),
     });
     if (!result.ok) console.error("Account setup email status:", result.status);
-    return result.ok;
+    return result.ok ? "email" : false;
   } catch { return false; }
 }
 
@@ -109,14 +109,20 @@ export async function accountSetupRoute(request: Request, envInput: Env, url: UR
     if (old && now - old.last_sent_at < COOLDOWN) return fail("Tunggu 60 detik sebelum meminta kode lagi.", 429);
     const code = otp();
     const hash = await hmac(env, `setup:${user.id}:${email}:${code}`);
-    if (!(await sendCode(env, url, email, code))) return fail("Kode tidak dapat dikirim. Periksa konfigurasi email.", 502);
+    const delivery = await sendCode(env, url, email, code);
+    if (!delivery) return fail("Kode tidak dapat dikirim. Periksa konfigurasi email.", 502);
     try {
       await env.DB.prepare(`INSERT INTO pending_account_emails(user_id,new_email,code_hash,expires_at,attempts,last_sent_at)
         VALUES(?,?,?,?,0,?) ON CONFLICT(user_id) DO UPDATE SET new_email=excluded.new_email,
         code_hash=excluded.code_hash,expires_at=excluded.expires_at,attempts=0,last_sent_at=excluded.last_sent_at`)
         .bind(user.id, email, hash, now + TTL, now).run();
     } catch { return fail("Email sedang digunakan untuk verifikasi lain.", 409); }
-    return response({ success: true, message: "Kode OTP dikirim ke email baru. Untuk mode lokal tanpa email, lihat terminal Worker." });
+    return response({
+      success: true, delivery,
+      message: delivery === "local"
+        ? "Mode pengujian lokal: OTP hanya ada di terminal Worker, bukan inbox Gmail."
+        : "Kode OTP untuk akun baru sudah dikirim melalui email. Periksa Inbox atau Spam."
+    });
   }
 
   const code = typeof payload.code === "string" ? payload.code.trim() : "";
