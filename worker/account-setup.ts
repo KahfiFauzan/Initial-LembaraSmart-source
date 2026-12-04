@@ -1,4 +1,5 @@
 import { isDirectLocalRequest } from "./local-access";
+import { backfillPendingStaffNotifications } from "./notifications";
 /** First-login staff activation. Works with the existing D1 users and sessions. */
 type SetupEnv = Env & {
   PASSWORD_RESET_SECRET?: string;
@@ -171,6 +172,15 @@ export async function accountSetupRoute(request: Request, envInput: Env, url: UR
     }
   } catch {
     return fail("Akun gagal dibuat. Pastikan email belum dipakai dan migrasi D1 sudah dijalankan.", 409);
+  }
+  // A personal Owner/Admin may have been created after older requests.
+  // These notices are idempotent and do not interrupt account activation.
+  try {
+    const newlyCreated = await env.DB.prepare("SELECT id FROM users WHERE email=?")
+      .bind(email).first<{id:number}>();
+    if (newlyCreated) await backfillPendingStaffNotifications(env.DB,newlyCreated.id);
+  } catch {
+    console.error("Gagal menyiapkan notifikasi pengajuan untuk staff baru.");
   }
   return response({ success: true, message: isDemoOwner
     ? "Owner pribadi berhasil dibuat. Akun dummy tetap tersedia di localhost. Silakan login dengan email dan password baru."
