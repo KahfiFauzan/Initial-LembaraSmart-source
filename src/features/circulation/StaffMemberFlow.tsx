@@ -250,6 +250,53 @@ export default function StaffMemberFlow({ user, focusLoanId, onRefresh }: Props)
           </article>)}
       </div>}
 
+
+      {step==="rusak" && <div className="ls-flow-action">
+        <div className="ls-flow-action-top"><span>BUKU RUSAK / HARGA PENGGANTIAN</span>
+          <p>Petugas memeriksa buku fisik, membebankan harga penggantian dari Kelola Buku, dan
+            membekukan denda keterlambatan pada tanggal pemeriksaan.</p></div>
+        {active.filter(loan=>!loan.loss_status&&!loan.damage_status).map(loan=><article
+          className="ls-flow-active" key={loan.id}>
+          <strong>{loan.title}</strong>
+          <p>Kode: <b>{loan.copy_code}</b> · Harga penggantian: <b>{
+            loan.replacement_price_idr ? idr(loan.replacement_price_idr) : "Belum diatur di Kelola Buku"
+          }</b></p>
+          <label htmlFor={"ls-damage-notes-"+loan.id}>Keterangan kerusakan (wajib)
+            <textarea id={"ls-damage-notes-"+loan.id} maxLength={500} rows={2}
+              placeholder="Contoh: halaman sobek, sampul rusak berat..."
+              value={selectedLoanId===loan.id?damageNotes:""}
+              onFocus={()=>setSelectedLoanId(loan.id)}
+              onChange={event=>setDamageNotes(event.target.value)} />
+          </label>
+          <button className="ls-flow-secondary" type="button"
+            disabled={busy||!loan.replacement_price_idr||selectedLoanId!==loan.id||damageNotes.trim().length<5}
+            onClick={()=>void task("/api/loans/"+loan.id+"/damage-report",
+              {notes:damageNotes,physically_received:true},
+              ()=>{setDamageNotes("");setSelectedLoanId(null);})}>
+            Catat buku diterima dalam keadaan rusak
+          </button>
+        </article>)}
+        {memberDamages.map(item=><article className="ls-flow-replacement" key={item.id}>
+          <span>{item.status==="settled"?"KERUSAKAN SUDAH SELESAI":"MENUNGGU PEMBAYARAN GANTI RUGI"}</span>
+          <h4>{item.title}</h4>
+          <div className="ls-flow-code-pair">
+            <div><small>KODE EKSEMPLAR RUSAK</small><strong>{item.old_copy_code}</strong></div>
+            <div><small>HARGA PENGGANTIAN</small><strong>{idr(item.amount_idr)}</strong></div>
+          </div>
+          <p>Denda telat saat buku diperiksa: {idr(item.late_idr)}.
+            Total tagihan: <b>{idr(item.amount_idr+item.late_idr)}</b>. QRIS statis ada di tab Denda & QRIS.</p>
+          <p>Catatan: {item.notes}</p>
+          {item.status==="reported"&&<>
+            <p>Setelah pembayaran masuk di mutasi merchant dan terverifikasi, klik penyelesaian.
+              Kode buku rusak akan ditarik dari inventaris.</p>
+            <button type="button" className="ls-flow-primary" disabled={busy}
+              onClick={()=>void task("/api/loans/"+item.loan_id+"/damage-settle",{confirmed:true})}>
+              Selesaikan setelah seluruh pembayaran terverifikasi
+            </button>
+          </>}
+        </article>)}
+      </div>}
+
       {step==="hilang" && <div className="ls-flow-action">
         <div className="ls-flow-action-top"><span>BUKU HILANG / PENGGANTIAN</span>
           <p>Pinjaman dan kode lama tetap tersimpan. Buku pengganti harus asli dan ISBN edisinya sama.</p></div>
