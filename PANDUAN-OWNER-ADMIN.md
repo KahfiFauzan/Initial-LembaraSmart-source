@@ -17,11 +17,15 @@ Jika `wrangler.jsonc` yang asli belum memiliki pemicu jadwal untuk pengingat pem
 
 ## Akun contoh (hanya untuk localhost, jangan untuk website publik)
 
-`owner@example.com` = Owner, `admin@example.com` = Admin, `rexxazstore@example.com` = Anggota contoh.
+`owner@example.com` = Owner dummy, `admin@example.com` = Admin dummy, `rexxazstore@example.com` = User dummy.
+
+**Bila database belum berisi akun demo**, jalankan seed sekali saja:
 
 ```powershell
 node scripts/seed-local-accounts.cjs
 ```
+
+Jangan mengulang seed jika akun pribadi sudah ada, karena seed mereset password akun demo dan kepemilikan slot utama. Migrasi terbaru menambah slot Owner pribadi tanpa menghapus akun dummy. Akun contoh otomatis ditolak jika login dilakukan melalui ngrok, proxy, atau Cloudflare publik.
 
 Masukkan password contoh yang kamu inginkan saat diminta, misalnya `1234567890` **hanya untuk pengujian lokal**. Skrip akan membuat file SQL sementara dan, bila belum ada, file `.dev.vars` yang berisi secret OTP lokal acak. Skrip **tidak membaca atau menimpa** `.env.local` / `.dev.vars` yang sudah ada.
 
@@ -31,12 +35,15 @@ Remove-Item "$env:TEMP\lembarasmart-seed-local.sql"
 npm run dev
 ```
 
-- Login menggunakan `owner@example.com` dan password contoh. Karena akun contoh belum aktif, masukkan **Gmail milikmu sendiri**, kirim OTP, kemudian buat password baru (minimal 10 karakter, huruf + angka). Dalam mode lokal tanpa email provider, OTP muncul di terminal Worker.
-- Setelah verifikasi berhasil, login dengan **Gmail baru dan password baru**. Tab **Pengguna** akan muncul untuk Owner.
-- Akun `admin@example.com` harus melakukan aktivasi email dan password serupa sebelum akses Admin bisa digunakan.
-- Akun `rexxazstore@example.com` hanya untuk uji anggota lokal.
+- Dari **localhost** (`http://localhost:5173`) login dengan `owner@example.com` dan password seed lokal.
+- Halaman **Pendaftaran Owner Pribadi** otomatis muncul. Isi **nama lengkap, Gmail pribadi, dan kode OTP 6 digit**, kemudian buat password baru 10–128 karakter dengan huruf dan angka.
+- Jika pengiriman email belum dikonfigurasi, **kode OTP hanya ditampilkan di terminal `npm run dev`**, bukan di Gmail. Verifikasi ini untuk pengujian lokal, bukan bukti kepemilikan email.
+- Setelah berhasil, login dengan email dan password baru. Akun **Owner pribadi terpisah** memperoleh hak Owner. Akun `owner@example.com` tetap ada dan dapat login kembali **hanya dari localhost**.
+- `admin@example.com` dapat membuat akun Admin pribadi yang terpisah dengan mekanisme lokal yang sama, tanpa menghapus Admin dummy. `rexxazstore@example.com` tetap menjadi User dummy lokal.
+- Slot Owner pribadi hanya satu. Setelah terisi, akun dummy Owner tidak boleh membuat Owner pribadi kedua.
+- **Jangan gunakan halaman onboarding dummy melalui ngrok.** Buat akun Owner pribadi dari localhost terlebih dahulu; barulah coba login Owner pribadi lewat URL ngrok.
 
-Jika kamu sudah punya `.dev.vars` dan OTP tidak bisa diminta, pastikan di dalamnya ada `PASSWORD_RESET_SECRET` sepanjang minimal 32 karakter. **Jangan kirim isi file itu kepada siapa pun.**
+Sebelum `npm run dev`, jalankan `node scripts/ensure-local-otp-secret.cjs`. Skrip menambahkan `PASSWORD_RESET_SECRET` acak ke `.dev.vars` bila belum ada, tidak menimpa secret yang sudah ada, dan tidak mencetak nilainya. Setelah itu restart Vite. Jangan kirim isi `.dev.vars` ke chat atau GitHub.
 
 ## Owner mengundang Admin menggunakan Gmail
 
