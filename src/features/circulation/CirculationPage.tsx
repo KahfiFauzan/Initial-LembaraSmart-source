@@ -197,6 +197,8 @@ export default function CirculationPage({ user, books, focusLoanId, refresh, onO
   const awaitingHandoff = loans.filter(loan => loan.status === "pending" && !!loan.approved_at);
   const selection = awaitingHandoff.find(loan => String(loan.id) === loanId);
   const noCopies = books.length === 0;
+  const openCount = loans.filter(loan => loan.status === "pending" || loan.status === "active").length;
+  const quotaRemaining = Math.max(0, 3 - openCount);
 
   return (
     <section className="circulation-section" aria-labelledby="ls-circulation-title">
@@ -210,6 +212,18 @@ export default function CirculationPage({ user, books, focusLoanId, refresh, onO
       {message && <p className="circulation-notice" role="status">{message}</p>}
       {error && <p className="circulation-error" role="alert">{error}</p>}
 
+      {!staff && (
+        <div className="circulation-quota" role="status" aria-label="Batas pinjaman anggota">
+          <div>
+            <strong>Batas 3 buku sekaligus</strong>
+            <p>Pengajuan menunggu ACC dan buku yang sedang dipinjam sama-sama dihitung. Setelah dikembalikan, dibatalkan, atau ditolak, slot kembali tersedia.</p>
+          </div>
+          <div className="circulation-quota-status">
+            <span>{openCount} / 3</span>
+            <small>{quotaRemaining===0?"Batas tercapai":quotaRemaining+" slot tersedia"}</small>
+          </div>
+        </div>
+      )}
       {staff && <>
         <div className="circulation-workflow">
           <span><strong>01</strong> ACC pengajuan</span>
