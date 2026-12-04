@@ -1,4 +1,5 @@
 import { notificationsRoute, runDueReminders } from "./notifications";
+import { isDemoEmail, isDirectLocalRequest } from "./local-access";
 import { accountSetupRequired, accountSetupRoute } from "./account-setup";
 import { adminInvitationsRoute } from "./admin-invitations";
 import { registrationRoute } from "./registration";
@@ -420,16 +421,6 @@ function resetEmail(value: unknown): string {
 
 function isLocalRequest(url: URL): boolean {
   return url.hostname === "localhost" || url.hostname === "127.0.0.1";
-}
-// Demo credentials are for local development only; never accept them via a tunnel.
-function isDemoEmail(email: string): boolean {
-  return ["owner@example.com", "admin@example.com", "rexxazstore@example.com"]
-    .includes(email.toLowerCase());
-}
-function isDirectLocalRequest(request: Request, url: URL): boolean {
-  return isLocalRequest(url) &&
-    !["x-forwarded-for", "x-forwarded-host", "forwarded", "x-original-host"]
-      .some(header => request.headers.has(header));
 }
 
 function resetEnv(env: Env): PasswordResetEnv {

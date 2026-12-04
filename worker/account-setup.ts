@@ -1,3 +1,4 @@
+import { isDirectLocalRequest } from "./local-access";
 /** First-login staff activation. Works with the existing D1 users and sessions. */
 type SetupEnv = Env & {
   PASSWORD_RESET_SECRET?: string;
@@ -13,10 +14,6 @@ const fail = (message: string, status = 400) => response({ success: false, messa
 const hex = (b: Uint8Array) => Array.from(b, n => n.toString(16).padStart(2, "0")).join("");
 const normalize = (v: unknown) => typeof v === "string" ? v.trim().toLowerCase() : "";
 const localHost = (url: URL) => ["localhost", "127.0.0.1"].includes(url.hostname);
-// Bootstrap staff accounts must never work through ngrok/proxies, even with Host rewritten.
-const directLocal = (request: Request, url: URL) =>
-  localHost(url) && !["x-forwarded-host", "x-forwarded-for", "forwarded", "x-original-host"]
-    .some(header => request.headers.has(header));
 
 async function hmac(env: SetupEnv, value: string): Promise<string> {
   if (!env.PASSWORD_RESET_SECRET || env.PASSWORD_RESET_SECRET.length < 32) throw new Error("PASSWORD_RESET_SECRET not configured");
@@ -76,7 +73,7 @@ export async function accountSetupRoute(request: Request, envInput: Env, url: UR
   const isDemoOwner = user.role === "owner" && user.email.toLowerCase() === "owner@example.com";
   const isDemoAdmin = user.role === "admin" && user.email.toLowerCase() === "admin@example.com";
   if (!isDemoOwner && !isDemoAdmin) return fail("Hanya akun dummy yang dapat mendaftarkan akun staff baru.", 403);
-  if (!directLocal(request, url)) return fail("Pendaftaran lewat akun dummy hanya tersedia di localhost, bukan ngrok atau hosting publik.", 403);
+  if (!isDirectLocalRequest(request, url)) return fail("Pendaftaran lewat akun dummy hanya tersedia di localhost, bukan ngrok atau hosting publik.", 403);
   if (!env.PASSWORD_RESET_SECRET || env.PASSWORD_RESET_SECRET.length < 32) return fail("Secret verifikasi email belum dikonfigurasi.", 503);
   if (isDemoOwner) {
     const owner = await env.DB.prepare("SELECT user_id FROM owner_accounts WHERE slot=2").first();
