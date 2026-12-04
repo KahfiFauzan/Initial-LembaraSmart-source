@@ -157,7 +157,7 @@ export default function StaffMemberFlow({ user, focusLoanId, onRefresh }: Props)
     <section className="ls-flow-scan" aria-label="Cari kartu anggota">
       <div>
         <h3>01 / Scan Kartu Anggota</h3>
-        <p>Minta Rexxaz membuka <strong>Pinjaman Saya → Kartu Anggota</strong>. QR akun sama untuk setiap pinjaman.</p>
+        <p>Minta anggota membuka <strong>Pinjaman Saya → Kartu Anggota</strong>. QR akun sama untuk setiap pinjaman.</p>
         <ScannerInput id="ls-member-lookup" kind="member" label="Nomor anggota"
           placeholder="LSU-00000001" value={memberCode} disabled={busy}
           onChange={setMemberCode} onEnter={code=>void scanMember(code)} />
