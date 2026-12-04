@@ -25,6 +25,8 @@ jobs:
           cache: npm
       - name: Install locked dependencies
         run: npm ci
+      - name: Validate HTML inline imports (Vite pre-bundling)
+        run: node tests/check-html-imports.mjs
       - name: Build (TypeScript + Vite)
         run: npm run build
       - name: Lint source
