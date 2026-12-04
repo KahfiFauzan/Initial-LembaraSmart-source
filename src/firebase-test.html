@@ -148,9 +148,17 @@
       onAuthStateChanged,
       reload,
       signOut
-    } from "firebase/auth";
+    } from "@firebase/auth";
 
-    auth.languageCode = "id";
+    // Halaman ini hanya untuk pengujian lokal. Firebase Auth membutuhkan
+    // VITE_FIREBASE_* di .env.local; login utama LembaraSmart tetap melalui D1.
+    if (!auth) {
+      document.getElementById("session").textContent = "Firebase belum dikonfigurasi.";
+      document.getElementById("result").textContent =
+        "Isi konfigurasi VITE_FIREBASE_* di .env.local untuk menggunakan halaman uji ini.";
+      for (const button of document.querySelectorAll("main button")) button.disabled = true;
+    } else {
+      auth.languageCode = "id";
 
     const el = (id) => document.getElementById(id);
     const email = () => el("email").value.trim();
@@ -263,6 +271,7 @@
       await signOut(auth);
       output("Logout Firebase berhasil.");
     });
+    }
   </script>
 </body>
 </html>
