@@ -203,3 +203,71 @@ DB.execute("UPDATE loan_requests SET status='returned',returned_at=? WHERE id=?"
 assert DB.execute("SELECT stock FROM books WHERE id=1").fetchone()[0] == stock_before
 assert DB.execute("SELECT approved_by FROM loan_requests WHERE id=?", (approval_id,)).fetchone()[0] == personal_id
 print("OK: migration 0017, no history rebuild, ACC required by trigger and stock safe")
+
+# Migration 0018: copies are not destroyed; replacement gets a higher LSB number.
+DB.executescript((MIGRATIONS / "0018_copy_incidents_replacements.sql").read_text(encoding="utf-8"))
+assert DB.execute("SELECT condition_state FROM book_copies WHERE id=?", (copy_one,)).fetchone()[0] == "good"
+historical_loans = DB.execute("SELECT COUNT(*) FROM loan_requests WHERE copy_id=?", (copy_one,)).fetchone()[0]
+stock_original = DB.execute("SELECT stock FROM books WHERE id=1").fetchone()[0]
+last_copy_number = DB.execute("SELECT MAX(copy_number) FROM book_copies WHERE book_id=1").fetchone()[0]
+
+# Open report blocks checkout even when loan already has ACC.
+DB.execute("INSERT INTO copy_incidents(copy_id,kind,report_note,reported_by,reported_at) VALUES(?,?,?,?,?)",
+    (copy_one, "lost", "Reported lost from the reference shelf", reader, now))
+incident_id = DB.execute("SELECT last_insert_rowid()").fetchone()[0]
+DB.execute("INSERT INTO loan_requests(user_id,book_id,duration_days,requested_at,approved_at,approved_by) VALUES(?,?,?,?,?,?)",
+    (reader,1,2,now,now,personal_id))
+try:
+    DB.execute("UPDATE loan_requests SET status='active',copy_id=?,issued_at=?,due_at=? WHERE id=(SELECT MAX(id) FROM loan_requests)",
+        (copy_one,now,now+2*86400000))
+    raise AssertionError("A pending incident must block QR checkout")
+except sqlite3.IntegrityError:
+    pass
+DB.execute("UPDATE loan_requests SET status='cancelled' WHERE id=(SELECT MAX(id) FROM loan_requests)")
+
+# Double report cannot be attached to an unresolved physical copy.
+try:
+    DB.execute("INSERT INTO copy_incidents(copy_id,kind,report_note,reported_by,reported_at) VALUES(?,?,?,?,?)",
+        (copy_one, "damaged", "The physical copy is damaged", reader, now))
+    raise AssertionError("Only one open incident per copy is allowed")
+except sqlite3.IntegrityError:
+    pass
+DB.execute("UPDATE copy_incidents SET status='confirmed',verified_by=?,verified_at=?,decision_note=? WHERE id=?",
+    (personal_id,now,"Verified by staff",incident_id))
+assert DB.execute("SELECT retired_at,condition_state FROM book_copies WHERE id=?", (copy_one,)).fetchone() == (now,"lost")
+assert DB.execute("SELECT stock FROM books WHERE id=1").fetchone()[0] == stock_original-1
+assert DB.execute("SELECT COUNT(*) FROM loan_requests WHERE copy_id=?", (copy_one,)).fetchone()[0] == historical_loans
+
+# Existing stock trigger must issue a genuinely NEW physical code after retirement.
+DB.execute("UPDATE books SET stock=stock+1 WHERE id=1")
+new_copy = DB.execute("SELECT id,copy_number,copy_code FROM book_copies WHERE book_id=1 ORDER BY copy_number DESC LIMIT 1").fetchone()
+assert new_copy[1] == last_copy_number+1
+assert new_copy[2] != DB.execute("SELECT copy_code FROM book_copies WHERE id=?", (copy_one,)).fetchone()[0]
+assert DB.execute("SELECT stock FROM books WHERE id=1").fetchone()[0] == stock_original
+DB.execute("UPDATE copy_incidents SET status='replaced',replacement_copy_id=?,replacement_isbn=?,replaced_at=?,replaced_by=? WHERE id=?",
+    (new_copy[0],"9780735211292",now,personal_id,incident_id))
+assert DB.execute("SELECT replacement_copy_id FROM copy_incidents WHERE id=?", (incident_id,)).fetchone()[0] == new_copy[0]
+print("OK: migration 0018 preserves history, stops checkout, retires stock, and never reuses LSB")
+
+# Loss of an actively borrowed copy closes the loan with an incident marker,
+# not a normal return that silently makes the missing book available.
+loaned_book_id = 2
+old_stock = DB.execute("SELECT stock FROM books WHERE id=2").fetchone()[0]
+active_copy = DB.execute("SELECT id FROM book_copies WHERE book_id=2 AND retired_at IS NULL LIMIT 1").fetchone()[0]
+DB.execute("INSERT INTO loan_requests(user_id,book_id,duration_days,requested_at,approved_at,approved_by) VALUES(?,?,?,?,?,?)",
+    (reader,loaned_book_id,4,now,now,personal_id))
+active_loan_id = DB.execute("SELECT last_insert_rowid()").fetchone()[0]
+DB.execute("UPDATE loan_requests SET status='active',copy_id=?,issued_at=?,due_at=? WHERE id=?",
+    (active_copy,now,now+4*86400000,active_loan_id))
+assert DB.execute("SELECT stock FROM books WHERE id=2").fetchone()[0] == old_stock-1
+DB.execute("INSERT INTO copy_incidents(copy_id,loan_id,kind,report_note,reported_by,reported_at) VALUES(?,?,?,?,?,?)",
+    (active_copy,active_loan_id,"damaged","Water damage reported by the borrower",reader,now))
+damaged_id = DB.execute("SELECT last_insert_rowid()").fetchone()[0]
+DB.execute("UPDATE copy_incidents SET status='confirmed',verified_by=?,verified_at=? WHERE id=?",
+    (personal_id,now,damaged_id))
+assert DB.execute("SELECT status,incident_closed_kind,incident_closed_at FROM loan_requests WHERE id=?",
+    (active_loan_id,)).fetchone() == ("returned","damaged",now)
+assert DB.execute("SELECT stock FROM books WHERE id=2").fetchone()[0] == old_stock-1
+assert DB.execute("SELECT condition_state,retired_at FROM book_copies WHERE id=?",
+    (active_copy,)).fetchone() == ("damaged",now)
+print("OK: migration 0018 safely closes an active damaged loan without phantom stock")
