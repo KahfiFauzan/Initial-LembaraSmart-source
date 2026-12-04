@@ -20,6 +20,11 @@ export default function AuthPanel({authMode,authForm,setAuthForm,busy,handleAuth
                     ? "Masuk ke akun"
                     : "Daftar akun baru"}
                 </h2>
+                <p className="auth-method-explainer">
+                  {authMode === "login"
+                    ? "Gunakan email dan password yang sudah didaftarkan, termasuk Gmail, atau pilih akun Google di bawah."
+                    : "Daftar menggunakan email apa pun, termasuk Gmail. Kami akan memverifikasi alamat tersebut dengan kode OTP."}
+                </p>
               </div>
 
               <button
@@ -113,12 +118,17 @@ export default function AuthPanel({authMode,authForm,setAuthForm,busy,handleAuth
                   ? "Memproses..."
                   : authMode === "login"
                     ? "Masuk"
-                    : "Daftar & Kirim OTP"}
+                    : "Daftar dengan email & OTP"}
               </button>
             </form>
 
-            <div className="google-auth-separator" aria-hidden="true">atau</div>
-            <GoogleAuthButton busy={busy} onClick={handleGoogle} />
+            <div className="google-auth-separator" aria-hidden="true">atau gunakan akun Google</div>
+            <GoogleAuthButton busy={busy} onClick={handleGoogle}
+              label={authMode === "login" ? "Masuk dengan Google" : "Daftar / masuk dengan Google"} />
+            <p className="auth-method-explainer auth-method-explainer--below">
+              Email Gmail yang sudah diverifikasi melalui OTP dapat digunakan kembali dengan Google.
+              Riwayat pinjaman dan favorit tetap berada pada satu akun anggota yang sama.
+            </p>
 
             {authMode === "login" && (
               <button
