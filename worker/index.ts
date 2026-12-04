@@ -32,13 +32,14 @@ type Book = {
   stock: number;
   synopsis: string;
   page_count: number | null;
+  replacement_price_idr: number | null;
   cover_url: string | null;
   archived_at: string | null;
 };
 
 type BookInput = Pick<
   Book,
-  "title" | "author" | "isbn" | "category" | "stock" | "synopsis" | "page_count"
+  "title" | "author" | "isbn" | "category" | "stock" | "synopsis" | "page_count" | "replacement_price_idr"
 >;
 
 const COOKIE = "ls_session";
@@ -324,7 +325,12 @@ function parseBook(
   const synopsis = typeof raw.synopsis === "string" ? raw.synopsis.trim() : "";
   const pageCount = raw.page_count === undefined || raw.page_count === null || raw.page_count === ""
     ? null : raw.page_count;
+  const replacementPrice = raw.replacement_price_idr === undefined || raw.replacement_price_idr === null || raw.replacement_price_idr === "" ? null : raw.replacement_price_idr;
 
+  if (replacementPrice !== null &&
+    (typeof replacementPrice !== "number" || !Number.isInteger(replacementPrice) ||
+     replacementPrice < 1000 || replacementPrice > 100000000))
+    return { message: "Harga penggantian harus rupiah bulat Rp1.000–Rp100.000.000, atau dikosongkan." };
   if (synopsis.length > 3000) return { message: "Sinopsis maksimal 3000 karakter." };
   if (pageCount !== null &&
     (typeof pageCount !== "number" || !Number.isInteger(pageCount) ||
@@ -379,6 +385,7 @@ function parseBook(
       stock,
       synopsis,
       page_count: pageCount as number | null,
+      replacement_price_idr: replacementPrice as number | null,
     },
   };
 }
@@ -1180,6 +1187,7 @@ export default {
               stock,
               synopsis,
               page_count,
+              replacement_price_idr,
               cover_url,
               archived_at
             FROM books
@@ -1478,6 +1486,7 @@ export default {
               stock,
               synopsis,
               page_count,
+              replacement_price_idr,
               cover_url,
               archived_at
             FROM books
@@ -1518,6 +1527,7 @@ export default {
           stock,
           synopsis,
           page_count,
+          replacement_price_idr,
         } = parsed.value;
 
         try {
@@ -1531,9 +1541,10 @@ export default {
                   category,
                   stock,
                   synopsis,
-                  page_count
+                  page_count,
+                  replacement_price_idr
                 )
-              VALUES (?, ?, ?, ?, ?, ?, ?)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             `)
               .bind(
                 title,
@@ -1542,7 +1553,8 @@ export default {
                 category,
                 stock,
                 synopsis,
-                page_count
+                page_count,
+                replacement_price_idr
               )
               .run();
 
@@ -1608,6 +1620,7 @@ export default {
           stock,
           synopsis,
           page_count,
+          replacement_price_idr,
         } = parsed.value;
 
         try {
@@ -1622,6 +1635,7 @@ export default {
                 stock = ?,
                 synopsis = ?,
                 page_count = ?,
+                replacement_price_idr = ?,
                 updated_at = CURRENT_TIMESTAMP
               WHERE id = ?
             `)
@@ -1633,6 +1647,7 @@ export default {
                 stock,
                 synopsis,
                 page_count,
+                replacement_price_idr,
                 bookId
               )
               .run();
