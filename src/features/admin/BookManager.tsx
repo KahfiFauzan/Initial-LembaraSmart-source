@@ -1,0 +1,334 @@
+import type {ChangeEvent,Dispatch,FormEvent,SetStateAction} from "react";
+import BookCover from "../../components/books/BookCover";
+import type {Book,BookForm} from "../../shared/types";
+import {CATEGORIES} from "../../shared/types";
+import {validateFile} from "../../shared/file";
+import "./BookManager.css";
+
+type Props={adminBooks:Book[];busy:boolean;uploadingId:number|null;
+ formOpen:boolean;setFormOpen:Dispatch<SetStateAction<boolean>>; editId:number|null;
+ bookForm:BookForm;setBookForm:Dispatch<SetStateAction<BookForm>>;
+ newCover:File|null;setNewCover:Dispatch<SetStateAction<File|null>>;
+ preview:string;setError:(value:string)=>void;
+ startAdd:()=>void; startEdit:(book:Book)=>void;
+ saveBook:(event:FormEvent<HTMLFormElement>)=>Promise<void>;
+ changeArchive:(book:Book)=>Promise<void>;
+ changeExistingCover:(id:number,event:ChangeEvent<HTMLInputElement>)=>Promise<void>;
+};
+export default function BookManager({adminBooks,busy,uploadingId,formOpen,setFormOpen,editId,bookForm,setBookForm,newCover,setNewCover,preview,setError,startAdd,startEdit,saveBook,changeArchive,changeExistingCover}:Props){
+ return (
+<section className="section">
+              <div className="section-head">
+                <div>
+                  <span className="eyebrow light">
+                    ADMIN PANEL
+                  </span>
+
+                  <h2>
+                    Manajemen Buku
+                  </h2>
+
+                  <p>
+                    Hanya admin yang dapat
+                    mengubah atau mengarsipkan
+                    koleksi.
+                  </p>
+                </div>
+
+                <button
+                  className="button button-primary"
+                  onClick={startAdd}
+                >
+                  + Tambah Buku
+                </button>
+              </div>
+
+              {/* FORM TAMBAH / EDIT */}
+              {formOpen && (
+                <form
+                  className="book-form"
+                  onSubmit={(e) =>
+                    void saveBook(e)
+                  }
+                >
+                  <div className="form-title">
+                    <h3>
+                      {editId !== null
+                        ? `Edit Buku #${editId}`
+                        : "Tambah Buku Baru"}
+                    </h3>
+
+                    <button
+                      className="button button-ghost"
+                      type="button"
+                      onClick={() => {
+                        setFormOpen(false);
+                        setNewCover(null);
+                      }}
+                    >
+                      Tutup
+                    </button>
+                  </div>
+
+                  <label>
+                    Judul Buku
+
+                    <input
+                      required
+                      maxLength={200}
+                      value={bookForm.title}
+                      onChange={(e) =>
+                        setBookForm({
+                          ...bookForm,
+                          title: e.target.value,
+                        })
+                      }
+                    />
+                  </label>
+
+                  <label>
+                    Penulis
+
+                    <input
+                      required
+                      maxLength={150}
+                      value={bookForm.author}
+                      onChange={(e) =>
+                        setBookForm({
+                          ...bookForm,
+                          author: e.target.value,
+                        })
+                      }
+                    />
+                  </label>
+
+                  <label>
+                    ISBN
+
+                    <input
+                      required
+                      placeholder="ISBN-10 atau ISBN-13"
+                      value={bookForm.isbn}
+                      onChange={(e) =>
+                        setBookForm({
+                          ...bookForm,
+                          isbn: e.target.value,
+                        })
+                      }
+                    />
+                  </label>
+
+                  <label>
+                    Kategori
+
+                    <select
+                      value={bookForm.category}
+                      onChange={(e) =>
+                        setBookForm({
+                          ...bookForm,
+                          category: e.target.value,
+                        })
+                      }
+                    >
+                      {CATEGORIES.filter(c=>c!=="Semua").map(
+                        (category) => (
+                          <option key={category}>
+                            {category}
+                          </option>
+                        )
+                      )}
+                    </select>
+                  </label>
+
+                  <label>
+                    Stok
+
+                    <input
+                      required
+                      type="number"
+                      min="0"
+                      max="10000"
+                      step="1"
+                      value={bookForm.stock}
+                      onChange={(e) =>
+                        setBookForm({
+                          ...bookForm,
+                          stock: Number(
+                            e.target.value
+                          ),
+                        })
+                      }
+                    />
+                  </label>
+
+                  <label>
+                    Foto Sampul
+                    (opsional, maks. 2 MB)
+
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      onChange={(event) => {
+                        const file =
+                          event.target.files?.[0] ||
+                          null;
+
+                        if (!file) {
+                          setNewCover(null);
+                          return;
+                        }
+
+                        const issue =
+                          validateFile(file);
+
+                        if (issue) {
+                          setError(issue);
+                          event.target.value = "";
+                          return;
+                        }
+
+                        setError("");
+                        setNewCover(file);
+                      }}
+                    />
+                  </label>
+
+                  {preview && (
+                    <div className="preview">
+                      <img
+                        src={preview}
+                        alt="Preview sampul"
+                      />
+
+                      <span>
+                        {newCover?.name}
+                      </span>
+
+                      <button
+                        className="button button-ghost"
+                        type="button"
+                        onClick={() =>
+                          setNewCover(null)
+                        }
+                      >
+                        Hapus pilihan
+                      </button>
+                    </div>
+                  )}
+
+                  <div className="form-actions">
+                    <button
+                      className="button button-ghost"
+                      type="button"
+                      onClick={() =>
+                        setFormOpen(false)
+                      }
+                    >
+                      Batal
+                    </button>
+
+                    <button
+                      className="button button-primary"
+                      disabled={busy}
+                    >
+                      {busy
+                        ? "Menyimpan..."
+                        : "Simpan Buku"}
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              {/* DAFTAR BUKU ADMIN */}
+              <div className="admin-list">
+                {adminBooks.map((book) => (
+                  <div
+                    className="admin-row"
+                    key={book.id}
+                  >
+                    <div className="mini-cover">
+                      <BookCover book={book} />
+                    </div>
+
+                    <div className="admin-details">
+                      <h3>
+                        {book.title}
+                      </h3>
+
+                      <p>
+                        {book.author}
+                        {" · ISBN "}
+                        {book.isbn}
+                      </p>
+
+                      <small>
+                        #{book.id}
+                        {" · "}
+                        Stok {book.stock}
+                        {" · "}
+                        {book.category}
+                      </small>
+                    </div>
+
+                    <span
+                      className={
+                        book.archived_at
+                          ? "status archived"
+                          : "status active"
+                      }
+                    >
+                      {book.archived_at
+                        ? "Diarsipkan"
+                        : "Aktif"}
+                    </span>
+
+                    <div className="admin-actions">
+                      <button
+                        className="button button-ghost"
+                        onClick={() =>
+                          startEdit(book)
+                        }
+                        disabled={busy}
+                      >
+                        Edit
+                      </button>
+
+                      <button
+                        className="button button-ghost"
+                        onClick={() =>
+                          void changeArchive(book)
+                        }
+                        disabled={busy}
+                      >
+                        {book.archived_at
+                          ? "Pulihkan"
+                          : "Arsip"}
+                      </button>
+
+                      <label className="button button-ghost file-action">
+                        {uploadingId === book.id
+                          ? "Mengunggah..."
+                          : "Ganti Sampul"}
+
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          disabled={
+                            uploadingId !== null ||
+                            busy
+                          }
+                          onChange={(e) =>
+                            void changeExistingCover(
+                              book.id,
+                              e
+                            )
+                          }
+                        />
+                      </label>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+ );
+}

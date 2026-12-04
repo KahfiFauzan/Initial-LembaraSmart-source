@@ -1,0 +1,53 @@
+/* SECTIONS */
+
+.section {
+  margin-top: 44px;
+}
+
+.section-head {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 22px;
+  margin-bottom: 22px;
+}
+
+.section-head h2 {
+  font: 400 32px Georgia, serif;
+  margin: 8px 0;
+}
+
+.section-head p {
+  margin: 0;
+  color: #708598;
+  font-size: 13px;
+}
+
+.search {
+  padding: 12px 14px;
+  width: min(100%, 300px);
+  border: 1px solid #d6e2eb;
+  border-radius: 8px;
+  color: #163149;
+  background: white;
+}
+
+.alert {
+  padding: 13px 17px;
+  margin-top: 20px;
+  border: 1px solid;
+  border-radius: 9px;
+  font-size: 13px;
+}
+
+.alert-success {
+  background: #ebf8f0;
+  border-color: #c5e5d1;
+  color: #216240;
+}
+
+.alert-error {
+  background: #fff2f0;
+  border-color: #f0d2cd;
+  color: #ad3e35;
+}

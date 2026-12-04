@@ -1,0 +1,29 @@
+.ls-theme-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--ls-border);
+  border-radius: 7px;
+  padding: 6px 8px;
+  background: var(--ls-paper);
+  color: var(--ls-navy);
+  flex-shrink: 0;
+}
+.ls-theme-label { font-size: 18px; color: var(--ls-blue); line-height: 1; }
+.ls-theme-switch select {
+  appearance: none;
+  background: transparent;
+  color: inherit;
+  border: 0;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 8px 3px 0;
+  min-width: 72px;
+  outline-offset: 4px;
+}
+.ls-theme-switch select option { background: var(--ls-paper); color: var(--ls-navy); }
+@media (max-width: 590px) {
+  .ls-theme-switch { padding: 5px 6px; }
+  .ls-theme-switch select { font-size: 11px; min-width: 59px; }
+}

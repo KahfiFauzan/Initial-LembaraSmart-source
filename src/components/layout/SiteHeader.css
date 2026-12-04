@@ -1,0 +1,183 @@
+.header {background:var(--ls-head-bg);border-bottom:1px solid var(--ls-border);position:relative;z-index:10;}
+.header-inner {max-width:1260px;min-height:84px;margin:auto;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;gap:21px;}
+.brand {border:0;background:transparent;display:flex;align-items:center;width:203px;flex-shrink:0;padding:0;}
+.brand-logo{display:block;width:100%;height:auto;max-height:52px;object-fit:contain;}
+:root[data-theme="dark"] .brand-logo--light {display:none;}
+:root[data-theme="light"] .brand-logo--dark {display:none;}
+.nav {display:flex;align-items:center;gap:2px;white-space:nowrap;min-width:0;}
+.nav button {font:600 12px "DM Sans", "Segoe UI",sans-serif;color:var(--ls-muted);background:transparent;border:0;border-bottom:2px solid transparent;padding:15px 11px 14px;white-space:nowrap;}
+.nav button:hover {color:var(--ls-navy);}
+.nav button.nav-active {color:var(--ls-navy);border-bottom-color:var(--ls-blue);font-weight:700;}
+.nav button:focus-visible,.brand:focus-visible {outline:2px solid var(--ls-blue);outline-offset:3px;}
+.account {display:flex;align-items:center;gap:9px;flex-shrink:0;}
+.user-name {font-size:12px;font-weight:700;color:var(--ls-navy);max-width:115px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.user-name small {display:block;font-weight:400;color:var(--ls-muted);font-size:10px;margin-top:2px;}
+@media(max-width:1190px){.header-inner{flex-wrap:wrap;gap:12px}.brand{width:190px}.nav{order:3;flex:1 0 100%;overflow-x:auto;scrollbar-width:thin;gap:13px}.nav button{padding:10px 4px 13px}}
+@media(max-width:700px){.header-inner{padding:12px 16px 5px}.brand{width:165px}.account{margin-left:auto}.user-name{display:none}.nav{gap:14px;}.nav button{font-size:12px}}
+@media(max-width:430px){.account{gap:5px}.brand{width:145px}}
+
+/* LembaraSmart - Account Menu */
+.ls-account-menu {
+  position: relative;
+  min-width: 0;
+}
+
+.ls-account-trigger {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+  list-style: none;
+  border: 1px solid var(--ls-border);
+  border-radius: 10px;
+  padding: 6px 10px 6px 6px;
+  background: var(--ls-paper);
+  color: var(--ls-navy);
+  min-height: 43px;
+}
+
+.ls-account-trigger::-webkit-details-marker {
+  display: none;
+}
+
+.ls-account-menu[open] .ls-account-trigger,
+.ls-account-trigger:hover {
+  border-color: var(--ls-blue);
+}
+
+.ls-account-trigger:focus-visible {
+  outline: 2px solid var(--ls-blue);
+  outline-offset: 3px;
+}
+
+.ls-account-avatar {
+  display: grid;
+  place-items: center;
+  width: 31px;
+  height: 31px;
+  flex: 0 0 31px;
+  border-radius: 8px;
+  background: var(--ls-brand-navy);
+  color: white;
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.ls-account-identity {
+  min-width: 0;
+  max-width: 122px;
+  line-height: 1.3;
+}
+
+.ls-account-identity strong {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+}
+
+.ls-account-identity small {
+  display: block;
+  font-size: 10px;
+  color: var(--ls-muted);
+}
+
+.ls-account-chevron {
+  color: var(--ls-muted);
+  font-size: 17px;
+}
+
+.ls-account-dropdown {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 30;
+  width: min(318px, calc(100vw - 26px));
+  padding: 18px;
+  background: var(--ls-paper);
+  border: 1px solid var(--ls-border);
+  border-radius: 14px;
+  box-shadow: 0 16px 38px var(--ls-shadow);
+  color: var(--ls-navy);
+}
+
+.ls-account-kicker {
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--ls-blue);
+  margin: 0 0 8px;
+  font-weight: 700;
+}
+
+.ls-account-email {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.ls-account-connected {
+  display: block;
+  margin: 15px 0;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid var(--ls-border);
+  color: var(--ls-success);
+  font-weight: 700;
+  font-size: 12px;
+  background: var(--ls-elevated);
+}
+
+.ls-account-link {
+  margin-top: 15px;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--ls-border);
+}
+
+.ls-account-link p {
+  font-size: 12px;
+  color: var(--ls-muted);
+  margin: 0 0 10px;
+  line-height: 1.5;
+}
+
+.ls-account-link .google-auth-button {
+  border-color: var(--ls-border);
+  background: var(--ls-elevated);
+  color: var(--ls-navy);
+}
+
+.ls-account-logout {
+  display: block;
+  width: 100%;
+  margin-top: 14px;
+  text-align: left;
+  padding: 11px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--ls-border);
+  background: transparent;
+  color: var(--ls-navy);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ls-account-logout:hover {
+  background: var(--ls-elevated);
+}
+
+.ls-account-logout:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
+@media(max-width:700px) {
+  .ls-account-identity,
+  .ls-account-chevron {
+    display: none;
+  }
+
+  .ls-account-trigger {
+    padding: 5px;
+    min-height: 40px;
+  }
+}

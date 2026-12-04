@@ -1,0 +1,33 @@
+.catalog-section { padding:48px 0 48px; }
+.catalog-topline { display:flex;justify-content:space-between;align-items:end;gap:28px;padding-bottom:28px; }
+.catalog-eyebrow { color:var(--ls-blue);font-size:10px;font-weight:750;letter-spacing:.16em; }
+.catalog-topline h1 { font:400 clamp(36px,4.4vw,58px)/1.07 "Instrument Serif",Georgia,serif;letter-spacing:-.035em;color:var(--ls-navy);margin:11px 0 11px; }
+.catalog-topline p { color:var(--ls-muted);font-size:13px;line-height:1.65;margin:0;max-width:660px; }
+.catalog-search-wrap { display:flex;align-items:center;gap:10px;min-width:308px;width:min(32%,370px);height:46px;padding:0 13px;background:var(--ls-paper);color:var(--ls-muted);border:1px solid var(--ls-border);border-radius:4px; }
+.catalog-search-wrap:focus-within {outline:2px solid var(--ls-blue);outline-offset:2px;}
+.catalog-search-wrap svg { flex:none; }
+.catalog-search-wrap input { min-width:0;width:100%;border:0;background:transparent;font-size:12px;color:var(--ls-navy);outline:0; }
+.catalog-search-wrap input::placeholder { color:var(--ls-muted); }
+.catalog-toolbar { border-top:1px solid var(--ls-border);border-bottom:1px solid var(--ls-border); }
+.catalog-tabs { display:flex;gap:26px;align-items:center;white-space:nowrap;overflow-x:auto;scrollbar-width:thin; }
+.catalog-tab { flex:none;background:none;border:none;border-bottom:2px solid transparent;color:var(--ls-muted);font-size:12px;font-weight:500;padding:17px 1px 16px; }
+.catalog-tab:hover {color:var(--ls-navy)}
+.catalog-tab.active { border-bottom-color:var(--ls-blue);color:var(--ls-navy);font-weight:750; }
+.catalog-tab:focus-visible { outline:2px solid var(--ls-blue);outline-offset:3px; }
+.catalog-controls { display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;padding:18px 0 25px; }
+.catalog-count { margin:0;font-size:11px;color:var(--ls-muted); }
+.catalog-control-group {display:flex;align-items:center;flex-wrap:wrap;gap:22px;font-size:11px;color:var(--ls-muted);}
+.catalog-available {display:flex;align-items:center;gap:7px;cursor:pointer;}
+.catalog-available input {width:15px;height:15px;accent-color:var(--ls-blue);cursor:pointer;}
+.catalog-sort {display:flex;align-items:center;gap:8px;}
+.catalog-sort select {max-width:155px;border:1px solid var(--ls-border);padding:7px 24px 7px 9px;background:var(--ls-paper);color:var(--ls-navy);border-radius:4px;font-size:11px;}
+.catalog-grid {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:38px 19px;}
+.catalog-empty {background:var(--ls-paper);padding:64px 24px;margin:8px 0 24px;text-align:center;border:1px solid var(--ls-border);}
+.catalog-empty h2 {margin:0 0 9px;font:400 34px "Instrument Serif",Georgia,serif;color:var(--ls-navy);}
+.catalog-empty p {font-size:13px;color:var(--ls-muted);}
+.catalog-clear {border:0;border-bottom:1px solid var(--ls-blue);color:var(--ls-blue);background:transparent;padding:9px 0;font-size:12px;font-weight:700;}
+.catalog-outro {display:flex;justify-content:space-between;gap:20px;border-top:1px solid var(--ls-border);padding-top:19px;margin-top:54px;color:var(--ls-muted);font-size:10px;letter-spacing:.05em;}
+@media(max-width:1120px){.catalog-grid{grid-template-columns:repeat(4,minmax(0,1fr));}}
+@media(max-width:850px){.catalog-grid{grid-template-columns:repeat(3,minmax(0,1fr));}.catalog-topline{align-items:stretch;flex-direction:column;}.catalog-search-wrap{width:100%;max-width:460px}.catalog-section{padding-top:32px}}
+@media(max-width:610px){.catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 12px}.catalog-topline h1{font-size:40px}.catalog-tabs{gap:19px}.catalog-sort select{width:123px}.catalog-control-group{gap:12px}.catalog-outro{flex-direction:column;gap:8px;margin-top:34px}.catalog-section{padding-top:27px}.catalog-controls{padding:13px 0 20px}}
+@media(max-width:340px){.catalog-grid{gap:26px 10px}.catalog-topline h1{font-size:35px}}

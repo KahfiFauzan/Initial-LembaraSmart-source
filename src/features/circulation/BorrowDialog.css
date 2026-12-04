@@ -1,0 +1,16 @@
+.borrow-backdrop{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:20px;background:rgba(10,30,45,.54);backdrop-filter:blur(4px)}
+.borrow-dialog{width:min(450px,100%);max-height:90vh;overflow:auto;background:var(--ls-paper);color:var(--ls-navy);border:1px solid var(--ls-border);padding:30px;box-shadow:0 26px 70px rgba(14,36,51,.22)}
+.borrow-dialog-heading{display:flex;align-items:start;justify-content:space-between;gap:20px;margin-bottom:22px}
+.borrow-dialog-heading small{font-size:10px;letter-spacing:.14em;color:var(--ls-blue);font-weight:700}
+.borrow-dialog-heading h2{font:normal 34px/1.15 "Instrument Serif",Georgia,serif;margin:8px 0 0}
+.borrow-dialog-close{font:normal 27px/1 Georgia,serif;background:transparent;color:var(--ls-muted);border:0;padding:0 4px;cursor:pointer}
+.borrow-dialog-book{border-top:1px solid var(--ls-border);border-bottom:1px solid var(--ls-border);padding:15px 0;margin:0 0 22px;font-weight:700;font-size:15px}
+.borrow-dialog-book span{display:block;margin-top:6px;font-size:12px;color:var(--ls-muted);font-weight:400}
+.borrow-dialog form label{display:block;font-size:12px;font-weight:700;margin-bottom:9px}
+.borrow-dialog form select{width:100%;padding:12px;border:1px solid var(--ls-border);color:var(--ls-navy);background:var(--ls-paper);border-radius:4px}
+.borrow-dialog-policy{padding:15px;background:var(--ls-elevated);border-left:3px solid var(--ls-blue);margin:20px 0}
+.borrow-dialog-policy strong{font-size:12px}
+.borrow-dialog-policy p{font-size:12px;margin:7px 0;color:var(--ls-navy);line-height:1.6}
+.borrow-dialog-policy small{font-size:11px;color:var(--ls-muted);line-height:1.55;display:block}
+.borrow-dialog-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:24px}
+@media(max-width:520px){.borrow-dialog{padding:22px}.borrow-dialog-heading h2{font-size:30px}}

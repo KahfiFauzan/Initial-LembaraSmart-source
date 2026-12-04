@@ -1,0 +1,38 @@
+.google-auth-button {
+  display: inline-flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  padding: 10px 16px;
+  border: 1px solid #C6D5DF;
+  border-radius: 8px;
+  color: #112D46;
+  background: #fff;
+  font: 600 13px/1.3 "DM Sans", Arial, sans-serif;
+  transition: border-color .15s ease, background .15s ease;
+}
+.google-auth-button:hover:not(:disabled) {
+  border-color: #3B779A;
+  background: #F3F8FA;
+}
+.google-auth-button:focus-visible {
+  outline: 3px solid #6CA9C2;
+  outline-offset: 3px;
+}
+.google-auth-button:disabled { opacity: .65; cursor: wait; }
+.google-auth-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  font: 800 19px/1 Arial, sans-serif;
+  background: conic-gradient(#4285F4 0deg 100deg,#34A853 100deg 170deg,#FBBC05 170deg 240deg,#EA4335 240deg 285deg,#4285F4 285deg);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.google-auth-button.compact {width:auto;min-height:36px;padding:7px 10px;font-size:11px;}
+.google-auth-button.compact .google-auth-mark {font-size:16px;width:17px;height:17px;}
+@media(max-width:690px){.google-auth-button.compact{font-size:10px;padding:6px}}

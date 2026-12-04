@@ -1,0 +1,51 @@
+import BookCover from "./BookCover";
+import type { Book } from "../../shared/types";
+import "./BookCard.css";
+
+type Props = {
+  book: Book;
+  saved: boolean;
+  busy: boolean;
+  onSave: (book: Book) => Promise<void>;
+  onBorrow?: (book: Book) => void;
+  compact?: boolean;
+};
+
+export default function BookCard({ book, saved, busy, onSave, onBorrow, compact = false }: Props) {
+  return (
+    <article className={`ls-book-card${compact ? " ls-book-card--compact" : ""}`}>
+      <div className="ls-book-art">
+        <BookCover book={book} />
+        <button
+          className={`ls-book-save${saved ? " is-saved" : ""}`}
+          type="button"
+          disabled={busy}
+          aria-pressed={saved}
+          aria-label={saved ? `Hapus ${book.title} dari rak tersimpan` : `Simpan ${book.title} ke rak tersimpan`}
+          title={saved ? "Hapus dari rak" : "Simpan ke rak"}
+          onClick={() => void onSave(book)}
+        >
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill={saved ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M6.5 3.75h11a1 1 0 0 1 1 1V21L12 16.75 5.5 21V4.75a1 1 0 0 1 1-1Z" />
+          </svg>
+        </button>
+      </div>
+      <div className="ls-book-info">
+        <span className="ls-book-category">{book.category}</span>
+        <h3 title={book.title}>{book.title}</h3>
+        <p>{book.author}</p>
+        <div className="ls-book-bottom">
+          <span className={book.stock > 0 ? "ls-book-stock" : "ls-book-stock unavailable"}>
+            <span className="ls-stock-dot" aria-hidden="true" />
+            {book.stock > 0 ? `${book.stock} tersedia` : "Sedang dipinjam"}
+          </span>
+        </div>
+        {onBorrow && !compact && (
+          <button className="ls-book-borrow" type="button" onClick={() => onBorrow(book)} disabled={book.stock < 1 || busy}>
+            Ajukan peminjaman <span aria-hidden="true">→</span>
+          </button>
+        )}
+      </div>
+    </article>
+  );
+}

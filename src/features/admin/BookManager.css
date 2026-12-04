@@ -1,0 +1,162 @@
+/* FORM ADMIN */
+
+.book-form {
+  grid-template-columns:
+    repeat(2, minmax(0, 1fr));
+  padding: 25px;
+  border: 1px solid #dfe7ef;
+  border-radius: 12px;
+  margin-bottom: 24px;
+  background: white;
+}
+
+.form-title {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.form-title h3 {
+  margin: 0;
+  font: 400 24px Georgia, serif;
+}
+
+.book-form input[type="file"] {
+  padding: 10px;
+  border-style: dashed;
+  background: #f8fbfd;
+}
+
+.preview {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border: 1px solid #dce5ed;
+  padding: 14px;
+  border-radius: 8px;
+  background: #f4f8fa;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.preview img {
+  max-width: 100px;
+  max-height: 120px;
+  object-fit: contain;
+}
+
+.form-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* DAFTAR BUKU ADMIN */
+
+.admin-list {
+  display: grid;
+  gap: 10px;
+}
+
+.admin-row {
+  display: grid;
+  grid-template-columns:
+    75px minmax(170px, 1fr) auto auto;
+  gap: 15px;
+  align-items: center;
+  padding: 15px;
+  border: 1px solid #dfe7ee;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.mini-cover .book-cover {
+  height: 92px;
+  padding: 5px;
+  border-radius: 5px;
+}
+
+.mini-cover .cover-fallback {
+  width: 53px;
+  height: 76px;
+  padding: 7px 4px;
+}
+
+.mini-cover .cover-fallback small {
+  font-size: 4px;
+}
+
+.mini-cover .cover-fallback strong {
+  font-size: 9px;
+}
+
+.admin-details {
+  min-width: 0;
+}
+
+.admin-details h3 {
+  font-size: 15px;
+  margin: 0 0 5px;
+}
+
+.admin-details p,
+.admin-details small {
+  font-size: 12px;
+  color: #73899b;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.admin-details p {
+  margin: 0;
+}
+
+.status {
+  padding: 7px 10px;
+  border-radius: 100px;
+  font-size: 11px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.status.active {
+  background: #e8f6ee;
+  color: #307551;
+}
+
+.status.archived {
+  background: #f2f0ea;
+  color: #87714b;
+}
+
+.admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 7px;
+}
+
+.admin-actions .button {
+  font-size: 12px;
+  padding: 8px 10px;
+}
+
+.file-action {
+  position: relative;
+  cursor: pointer;
+}
+
+.file-action input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  overflow: hidden;
+}
+
+
+.section:has(.admin-list){margin-top:26px}.admin-list{gap:12px}.admin-row{border-radius:5px;border-color:var(--ls-border)}

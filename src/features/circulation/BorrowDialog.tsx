@@ -1,0 +1,61 @@
+import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
+import type { Book } from "../../shared/types";
+import "./BorrowDialog.css";
+
+type Props = {
+  book: Book;
+  busy: boolean;
+  onClose: () => void;
+  onConfirm: (duration: number) => Promise<void>;
+};
+
+export default function BorrowDialog({ book, busy, onClose, onConfirm }: Props) {
+  const [days, setDays] = useState(7);
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape" && !busy) onClose();
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [busy, onClose]);
+
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!busy) void onConfirm(days);
+  };
+
+  return (
+    <div className="borrow-backdrop" onMouseDown={(event) => {
+      if (event.target === event.currentTarget && !busy) onClose();
+    }}>
+      <section className="borrow-dialog" role="dialog" aria-modal="true" aria-labelledby="borrow-dialog-heading">
+        <header className="borrow-dialog-heading">
+          <div>
+            <small>LEMBARASMART / PEMINJAMAN</small>
+            <h2 id="borrow-dialog-heading">Ajukan peminjaman</h2>
+          </div>
+          <button className="borrow-dialog-close" type="button" onClick={onClose} disabled={busy} aria-label="Tutup">×</button>
+        </header>
+        <form onSubmit={submit}>
+          <p className="borrow-dialog-book">{book.title}<span>{book.author}</span></p>
+          <label htmlFor="borrow-days">Lama peminjaman</label>
+          <select id="borrow-days" value={days} onChange={(event) => setDays(Number(event.target.value))}>
+            {Array.from({ length: 7 }, (_, index) => index + 1).map((n) => (
+              <option key={n} value={n}>{n} hari</option>
+            ))}
+          </select>
+          <div className="borrow-dialog-policy">
+            <strong>Aturan pengingat</strong>
+            <p>{days >= 5 ? "Pengingat dikirim 3 hari sebelum tenggat (H-3)." : days === 4 ? "Pengingat dikirim 2 hari sebelum tenggat (H-2)." : days === 1 ? "Pengingat diberikan saat buku diserahkan (H-1)." : "Pengingat dikirim 1 hari sebelum tenggat (H-1)."}</p>
+            <small>Durasi dihitung setelah petugas menyerahkan buku dan memindai QR, bukan saat pengajuan.</small>
+          </div>
+          <div className="borrow-dialog-actions">
+            <button type="button" className="button button-ghost" onClick={onClose} disabled={busy}>Batal</button>
+            <button type="submit" className="button button-primary" disabled={busy}>{busy ? "Mengirim…" : "Ajukan buku"}</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  );
+}

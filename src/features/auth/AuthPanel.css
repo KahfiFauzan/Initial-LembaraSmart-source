@@ -1,0 +1,70 @@
+/* LOGIN & REGISTER */
+
+.auth-panel {
+  max-width: 620px;
+  margin-top: 26px;
+  padding: 26px;
+  border: 1px solid #dfe8ef;
+  border-radius: 13px;
+  background: white;
+}
+
+.auth-form,
+.book-form {
+  display: grid;
+  gap: 16px;
+}
+
+.auth-form label,
+.book-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.auth-form input,
+.book-form input,
+.book-form select {
+  width: 100%;
+  border: 1px solid #d7e1e9;
+  border-radius: 8px;
+  padding: 12px 13px;
+  color: #163149;
+  background: #fff;
+}
+
+.auth-form input:focus,
+.book-form input:focus,
+.book-form select:focus,
+.search:focus {
+  outline: 2px solid #8bb6d0;
+  outline-offset: 1px;
+}
+
+.auth-form .button {
+  margin-top: 4px;
+}
+
+.form-switch {
+  margin-bottom: 0;
+  font-size: 13px;
+  color: #708598;
+}
+
+.form-switch button {
+  border: 0;
+  background: transparent;
+  color: #2a6f98;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+
+.auth-panel{margin:28px auto;max-width:520px;padding:32px;border-color:var(--ls-border);border-radius:14px;box-shadow:0 16px 40px #112D460A}
+.auth-panel h2{font-family:"Instrument Serif",Georgia,serif;font-size:37px;letter-spacing:-.02em}
+.auth-form input{border-radius:6px;padding:14px 13px}
+
+.google-auth-separator { display:flex; align-items:center; gap:12px; margin:18px 0 13px; color:#708698; font-size:12px; }
+.google-auth-separator::before,.google-auth-separator::after { content:""; flex:1; height:1px; background:#dce5e9; }

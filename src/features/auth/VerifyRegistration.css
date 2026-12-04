@@ -1,0 +1,12 @@
+.verify-panel{width:min(100%,490px);background:white;margin:32px auto;padding:38px;border:1px solid var(--ls-border);border-radius:10px}
+.verify-panel h2{font:400 41px/1.1 "Instrument Serif",Georgia,serif;margin:14px 0;color:var(--ls-navy)}
+.verify-panel p{font-size:13px;color:#657B88;line-height:1.8}
+.verify-panel form{display:grid;gap:12px;margin-top:24px}
+.verify-panel label{font-weight:700;font-size:13px}
+.verify-panel input{background:#F8FAFA;width:100%;padding:13px 15px;border:1px solid #D4DFE2;border-radius:5px;font-size:26px;letter-spacing:9px;text-align:center;color:var(--ls-navy)}
+.verify-panel button{cursor:pointer}
+.verify-panel button:disabled{opacity:.5;cursor:not-allowed}
+.verify-panel .verify-notice{background:#F2F6F8;padding:12px;border-radius:5px}
+.verify-panel .verify-error{background:#FFF1EF;color:#8F3026;padding:12px;border-radius:5px}
+.verify-actions{display:flex;justify-content:space-between;gap:8px;margin-top:22px}
+.verify-actions button{background:transparent;border:0;color:var(--ls-blue);font-weight:700;font-size:12px}

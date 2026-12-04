@@ -1,0 +1,116 @@
+/* Light remains faithful to the original Figma v5 editorial catalog. */
+html, body, #root { min-height: 100%; }
+body { color: var(--ls-navy); background: var(--ls-cream); }
+.site, .main, .footer { background: var(--ls-cream); color: var(--ls-navy); }
+.header { background: var(--ls-head-bg); border-color: var(--ls-border); }
+:root[data-theme="dark"] .footer { border-color: var(--ls-border); color: var(--ls-muted); }
+:root[data-theme="dark"] .header .nav button { color: var(--ls-muted); }
+:root[data-theme="dark"] .header .nav button:hover,
+:root[data-theme="dark"] .header .nav .nav-active { color: var(--ls-navy); border-bottom-color: var(--ls-blue); }
+:root[data-theme="dark"] .user-name small { color: var(--ls-muted); }
+:root[data-theme="dark"] .brand-logo--light { display: none; }
+:root[data-theme="light"] .brand-logo--dark { display: none; }
+:root:not([data-theme]) .brand-logo--dark { display: none; }
+:root[data-theme="dark"] .hero { background: var(--ls-cream); border-color: var(--ls-border); color: var(--ls-navy); }
+:root[data-theme="dark"] .hero p,
+:root[data-theme="dark"] .hero-stat small,
+:root[data-theme="dark"] .hero-stat span { color: var(--ls-muted); }
+:root[data-theme="dark"] .section-head p { color: var(--ls-muted); }
+:root[data-theme="dark"] .search,
+:root[data-theme="dark"] .catalog-search,
+:root[data-theme="dark"] .auth-form input,
+:root[data-theme="dark"] .forgot-form input,
+:root[data-theme="dark"] .book-form input,
+:root[data-theme="dark"] .book-form select,
+:root[data-theme="dark"] .owner-table-head input,
+:root[data-theme="dark"] .circulation-box select,
+:root[data-theme="dark"] .circulation-box input {
+  background: var(--ls-input);
+  border-color: var(--ls-border);
+  color: var(--ls-navy);
+}
+:root[data-theme="dark"] input::placeholder { color: #93AEC1; }
+:root[data-theme="dark"] .catalog-tab,
+:root[data-theme="dark"] .catalog-count,
+:root[data-theme="dark"] .catalog-description p,
+:root[data-theme="dark"] .catalog-metadata,
+:root[data-theme="dark"] .admin-details p,
+:root[data-theme="dark"] .admin-details small,
+:root[data-theme="dark"] .forgot-lead,
+:root[data-theme="dark"] .owner-title-row p,
+:root[data-theme="dark"] .owner-member small,
+:root[data-theme="dark"] .owner-hint,
+:root[data-theme="dark"] .circulation-box p,
+:root[data-theme="dark"] .circulation-box small { color: var(--ls-muted); }
+:root[data-theme="dark"] .catalog-tab.active,
+:root[data-theme="dark"] .catalog-description h3,
+:root[data-theme="dark"] .catalog-borrow,
+:root[data-theme="dark"] .circulation-box h3,
+:root[data-theme="dark"] .circulation-heading h2,
+:root[data-theme="dark"] .owner-stats strong { color: var(--ls-navy); }
+:root[data-theme="dark"] .catalog-art { background: var(--ls-elevated); }
+:root[data-theme="dark"] .catalog-save { background: var(--ls-paper); color: var(--ls-blue); border-color: var(--ls-border); box-shadow: none; }
+:root[data-theme="dark"] .catalog-save.selected { color: #F0A0B4; }
+:root[data-theme="dark"] .catalog-borrow { border-color: var(--ls-blue); }
+:root[data-theme="dark"] .catalog-borrow:hover:not(:disabled) { background: var(--ls-blue); color: #102638; }
+:root[data-theme="dark"] .availability { color: var(--ls-success); }
+:root[data-theme="dark"] .availability.soldout { color: var(--ls-danger); }
+:root[data-theme="dark"] .button-ghost { background: var(--ls-paper); border-color: var(--ls-border); color: var(--ls-navy); }
+:root[data-theme="dark"] .button-ghost:hover { background: var(--ls-elevated); }
+:root[data-theme="dark"] .button-primary { background: #417C9F; color: #FFFFFF; }
+:root[data-theme="dark"] .button-primary:hover { background: #5A96B9; }
+:root[data-theme="dark"] .auth-panel,
+:root[data-theme="dark"] .forgot-panel,
+:root[data-theme="dark"] .book-form,
+:root[data-theme="dark"] .admin-row,
+:root[data-theme="dark"] .owner-stats > div,
+:root[data-theme="dark"] .owner-table-container,
+:root[data-theme="dark"] .circulation-box,
+:root[data-theme="dark"] .copy-label {
+  background: var(--ls-paper);
+  border-color: var(--ls-border);
+  color: var(--ls-navy);
+  box-shadow: none;
+}
+:root[data-theme="dark"] .owner-page,
+:root[data-theme="dark"] .forgot-panel,
+:root[data-theme="dark"] .owner-stats strong,
+:root[data-theme="dark"] .owner-table td,
+:root[data-theme="dark"] .owner-table-head strong { color: var(--ls-navy); }
+:root[data-theme="dark"] .owner-table th,
+:root[data-theme="dark"] .owner-table thead,
+:root[data-theme="dark"] .forgot-form input[readonly] { background: var(--ls-elevated); color: var(--ls-muted); }
+:root[data-theme="dark"] .owner-table td { border-color: var(--ls-border); }
+:root[data-theme="dark"] .admin-row .status,
+:root[data-theme="dark"] .loan-pill,
+:root[data-theme="dark"] .owner-role { color: #E4EFF6; background: #294D64; }
+:root[data-theme="dark"] .status.archived { color: #F3D9B8; background: #3C4452; }
+:root[data-theme="dark"] .status.active,
+:root[data-theme="dark"] .loan-pill.active,
+:root[data-theme="dark"] .owner-role-admin { color: #A9E7CD; background: #244C49; }
+:root[data-theme="dark"] .alert-success,
+:root[data-theme="dark"] .forgot-success,
+:root[data-theme="dark"] .circulation-notice,
+:root[data-theme="dark"] .owner-alert-success { color: #A8E4C6; background: #183F37; border-color: #35695A; }
+:root[data-theme="dark"] .alert-error,
+:root[data-theme="dark"] .forgot-error,
+:root[data-theme="dark"] .circulation-error,
+:root[data-theme="dark"] .owner-alert-error { color: #FFC4BF; background: #4A2C39; border-color: #804753; }
+:root[data-theme="dark"] .preview,
+:root[data-theme="dark"] .book-form input[type="file"] { background: var(--ls-elevated); border-color: var(--ls-border); }
+:root[data-theme="dark"] .circulation-table th,
+:root[data-theme="dark"] .circulation-table td { border-color: var(--ls-border); }
+:root[data-theme="dark"] .circulation-table th { color: var(--ls-muted); }
+:root[data-theme="dark"] .circulation-table td { color: var(--ls-navy); }
+:root[data-theme="dark"] .circulation-table td small { color: var(--ls-muted); }
+:root[data-theme="dark"] .form-switch,
+:root[data-theme="dark"] .google-auth-separator,
+:root[data-theme="dark"] .forgot-form label { color: var(--ls-muted); }
+:root[data-theme="dark"] .google-auth-separator::before,
+:root[data-theme="dark"] .google-auth-separator::after { background: var(--ls-border); }
+:root[data-theme="dark"] .qr-instruction { color: var(--ls-muted); }
+/* Book cover art keeps its original colors in both modes. */
+@media print {
+  :root[data-theme="dark"] .copy-label,
+  :root[data-theme="dark"] .copy-label * { background: white !important; color: #112D46 !important; }
+}

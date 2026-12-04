@@ -1,0 +1,112 @@
+import { addNotification, runDueReminders } from "./notifications";
+/** Library circulation for physical books, same Worker auth/roles as the main API. */
+type Db=D1Database;
+type Member={id:number;display_name:string;email:string;role:"user"|"admin"|"owner"};
+const success=(data:unknown,status=200)=>Response.json({success:true,...(typeof data==="object"&&data?data:{})},{status,headers:{"Cache-Control":"no-store"}});
+const fail=(message:string,status=400)=>Response.json({success:false,message},{status,headers:{"Cache-Control":"no-store"}});
+const number=(x:string):number=>/^\d+$/.test(x)?Number(x):NaN;
+const DAY=86_400_000;
+const staff=(u:Member)=>u.role==="admin"||u.role==="owner";
+const sqlList=`SELECT l.id,l.book_id,l.user_id,l.copy_id,l.status,l.duration_days,l.requested_at,l.issued_at,l.due_at,l.returned_at,l.fine_idr,
+ b.title,b.author,b.isbn,b.cover_url,b.category,u.display_name AS borrower,u.email AS borrower_email,
+ c.copy_code FROM loan_requests l JOIN books b ON b.id=l.book_id JOIN users u ON u.id=l.user_id
+ LEFT JOIN book_copies c ON c.id=l.copy_id`;
+export async function circulationRoute(req:Request,env:Env,user:Member,url:URL):Promise<Response|null>{
+ const db:Db=env.DB;
+ const path=url.pathname,method=req.method;
+ if(!path.startsWith("/api/loans") && path!=="/api/book-copies")return null;
+ const isStaff=staff(user);
+ if(method==="GET" && path==="/api/loans"){
+  const where=isStaff&&url.searchParams.get("scope")==="all"?"":"WHERE l.user_id=?";
+  const prepared=db.prepare(`${sqlList} ${where} ORDER BY l.requested_at DESC LIMIT 150`);
+  const result=await (where?prepared.bind(user.id):prepared).all();
+  return success({data:result.results});
+ }
+ if(method==="POST" && path==="/api/loans"){
+  const data=await req.json().catch(()=>null) as {book_id?:unknown;duration_days?:unknown}|null;
+  const bookId=Number(data?.book_id),duration=Number(data?.duration_days??2);
+  if(!Number.isInteger(bookId)||bookId<1)return fail("Pilih buku yang benar.");
+  if(!Number.isInteger(duration)||duration<1||duration>7)return fail("Durasi peminjaman harus 1 sampai 7 hari.");
+  const book=await db.prepare("SELECT stock,archived_at FROM books WHERE id=?").bind(bookId).first<{stock:number;archived_at:string|null}>();
+  if(!book||book.archived_at)return fail("Buku tidak tersedia.",404);
+  if(book.stock<1)return fail("Stok buku sedang habis.",409);
+  const active=await db.prepare("SELECT count(*) AS n FROM loan_requests WHERE user_id=? AND status IN ('pending','active')")
+   .bind(user.id).first<{n:number}>();
+  if((active?.n??0)>=3)return fail("Maksimal tiga pengajuan/pinjaman aktif per anggota.",409);
+  try{
+   const created=await db.prepare("INSERT INTO loan_requests(user_id,book_id,duration_days,requested_at) VALUES(?,?,?,?)")
+    .bind(user.id,bookId,duration,Date.now()).run();
+   try { await addNotification(db,user.id,Number(created.meta.last_row_id),"loan-requested",
+     "Pengajuan peminjaman diterima",`Pengajuan buku sudah tercatat. Tunggu konfirmasi petugas.`,Date.now()); }
+   catch { console.error("Gagal mencatat notifikasi pengajuan."); }
+   return success({message:"Pengajuan tercatat. Tunggu persetujuan dan pemindaian QR oleh petugas.",id:created.meta.last_row_id},201);
+  }catch(error){if(error instanceof Error&&/UNIQUE|constraint/i.test(error.message))return fail("Kamu sudah mengajukan atau meminjam judul buku ini.",409);throw error;}
+ }
+ const cancel=path.match(/^\/api\/loans\/(\d+)\/(cancel|reject)$/);
+ if(method==="POST"&&cancel){
+  const id=number(cancel[1]),reject=cancel[2]==="reject";
+  if(reject&&!isStaff)return fail("Hanya petugas dapat menolak pengajuan.",403);
+  const updated=await db.prepare(`UPDATE loan_requests SET status=? WHERE id=? AND status='pending' ${reject?"":"AND user_id=?"}`)
+   .bind(...(reject?["rejected",id]:["cancelled",id,user.id])).run();
+  if(!updated.meta.changes)return fail("Pengajuan tidak ditemukan atau sudah diproses.",409);
+  const recipient=await db.prepare("SELECT user_id FROM loan_requests WHERE id=?").bind(id).first<{user_id:number}>();
+  if(recipient){try{await addNotification(db,recipient.user_id,id,reject?"loan-rejected":"loan-cancelled",
+   reject?"Pengajuan peminjaman ditolak":"Pengajuan peminjaman dibatalkan",
+   reject?"Petugas telah menolak pengajuan bukumu.":"Pengajuan buku dibatalkan.");}catch{console.error("Gagal mencatat notifikasi pembatalan.");}}
+  return success({message:reject?"Pengajuan ditolak.":"Pengajuan dibatalkan."});
+ }
+ if(method==="GET"&&path==="/api/book-copies"){
+  if(!isStaff)return fail("Hanya petugas dapat melihat label QR buku.",403);
+  const bookId=number(url.searchParams.get("book_id")||"");
+  if(!Number.isInteger(bookId)||bookId<1)return fail("ID buku tidak valid.");
+  const rows=await db.prepare(`SELECT c.id,c.book_id,c.copy_code,c.copy_number,c.retired_at,
+   CASE WHEN EXISTS(SELECT 1 FROM loan_requests l WHERE l.copy_id=c.id AND l.status='active') THEN 1 ELSE 0 END AS borrowed
+   FROM book_copies c WHERE c.book_id=? ORDER BY c.copy_number LIMIT 300`).bind(bookId).all();
+  return success({data:rows.results});
+ }
+ const checkout=path.match(/^\/api\/loans\/(\d+)\/checkout$/);
+ if(method==="POST"&&checkout){
+  if(!isStaff)return fail("Hanya petugas dapat menyerahkan buku.",403);
+  const loanId=number(checkout[1]);
+  const raw=await req.json().catch(()=>null) as {copy_code?:unknown}|null;
+  const code=typeof raw?.copy_code==="string"?raw.copy_code.trim().toUpperCase():"";
+  if(!/^LSB-\d{6}-\d{4,5}$/.test(code))return fail("Kode eksemplar tidak valid.");
+  const copy=await db.prepare("SELECT id,book_id FROM book_copies WHERE copy_code=? AND retired_at IS NULL").bind(code).first<{id:number;book_id:number}>();
+  const loan=await db.prepare("SELECT id,book_id,duration_days,status FROM loan_requests WHERE id=?").bind(loanId)
+   .first<{id:number;book_id:number;duration_days:number;status:string}>();
+  if(!copy||!loan||copy.book_id!==loan.book_id||loan.status!=="pending")return fail("QR tidak sesuai buku atau pengajuan bukan pending.",409);
+  const now=Date.now();
+  try{
+   const updated=await db.prepare(`UPDATE loan_requests SET status='active',copy_id=?,issued_at=?,due_at=? WHERE id=? AND status='pending'`)
+    .bind(copy.id,now,now+loan.duration_days*DAY,loanId).run();
+   if(!updated.meta.changes)return fail("Pengajuan sudah diproses.",409);
+   const issued=await db.prepare("SELECT user_id FROM loan_requests WHERE id=?").bind(loanId).first<{user_id:number}>();
+   if(issued){try{await addNotification(db,issued.user_id,loanId,"loan-active",
+     "Peminjaman buku berhasil",`Buku telah diserahkan. Durasi pinjaman ${loan.duration_days} hari.`);
+     if(loan.duration_days===1)await runDueReminders(env,Date.now(),loanId,url.origin);
+   }catch{console.error("Gagal memproses notifikasi peminjaman.");}}
+   return success({message:"Buku fisik telah diserahkan. Stok otomatis berkurang.",due_at:now+loan.duration_days*DAY});
+  }catch(error){if(error instanceof Error&&/stock|copy|UNIQUE|constraint/i.test(error.message))return fail("Eksemplar sedang dipinjam atau stok tidak tersedia.",409);throw error;}
+ }
+ if(method==="POST"&&path==="/api/loans/return"){
+  if(!isStaff)return fail("Hanya petugas dapat mengonfirmasi pengembalian.",403);
+  const raw=await req.json().catch(()=>null) as {copy_code?:unknown}|null;
+  const code=typeof raw?.copy_code==="string"?raw.copy_code.trim().toUpperCase():"";
+  if(!/^LSB-\d{6}-\d{4,5}$/.test(code))return fail("Kode QR buku tidak valid.");
+  const active=await db.prepare(`SELECT l.id,l.due_at FROM loan_requests l JOIN book_copies c ON c.id=l.copy_id
+   WHERE c.copy_code=? AND l.status='active'`).bind(code).first<{id:number;due_at:number}>();
+  if(!active)return fail("Tidak ada pinjaman aktif untuk eksemplar ini.",404);
+  const now=Date.now();
+  const lateDays=Math.max(0,Math.ceil((now-active.due_at)/DAY));
+  const fine=Math.min(lateDays*50000,250000); // contoh kebijakan, bukan tagihan otomatis
+  const updated=await db.prepare("UPDATE loan_requests SET status='returned',returned_at=?,fine_idr=? WHERE id=? AND status='active'")
+   .bind(now,fine,active.id).run();
+  if(!updated.meta.changes)return fail("Buku sudah dikembalikan.",409);
+  const returned=await db.prepare("SELECT user_id FROM loan_requests WHERE id=?").bind(active.id).first<{user_id:number}>();
+  if(returned){try{await addNotification(db,returned.user_id,active.id,"loan-returned",
+    "Buku berhasil dikembalikan", "Pengembalian sudah dikonfirmasi petugas. Terima kasih!");}
+    catch{console.error("Gagal mencatat notifikasi pengembalian.");}}
+  return success({message:"Pengembalian tercatat. Stok tersedia otomatis bertambah.",late_days:lateDays,fine_idr:fine});
+ }
+ return fail("Endpoint sirkulasi tidak ditemukan.",404);
+}

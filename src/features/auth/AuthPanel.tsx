@@ -1,0 +1,162 @@
+import type {Dispatch,SetStateAction,FormEvent} from "react";
+import "./AuthPanel.css";
+import GoogleAuthButton from "./GoogleAuthButton";
+type Mode="login"|"register";
+type AuthForm={display_name:string;email:string;password:string};
+type Props={authMode:Mode;authForm:AuthForm;setAuthForm:Dispatch<SetStateAction<AuthForm>>;
+ busy:boolean;handleAuth:(event:FormEvent<HTMLFormElement>)=>Promise<void>;
+ setAuthMode:(mode:Mode|null)=>void; setForgotOpen:(value:boolean)=>void;resetMessages:()=>void;handleGoogle:()=>Promise<void>;};
+export default function AuthPanel({authMode,authForm,setAuthForm,busy,handleAuth,setAuthMode,setForgotOpen,resetMessages,handleGoogle}:Props){
+ return (
+<section className="auth-panel">
+            <div className="section-head">
+              <div>
+                <span className="eyebrow light">
+                  AKUN ANGGOTA
+                </span>
+
+                <h2>
+                  {authMode === "login"
+                    ? "Masuk ke akun"
+                    : "Daftar akun baru"}
+                </h2>
+              </div>
+
+              <button
+                className="button button-ghost"
+                onClick={() => {
+                  setAuthMode(null);
+                  resetMessages();
+                }}
+              >
+                Tutup
+              </button>
+            </div>
+
+            <form
+              className="auth-form"
+              onSubmit={(e) =>
+                void handleAuth(e)
+              }
+            >
+              {authMode === "register" && (
+                <label>
+                  Nama panggilan
+
+                  <input
+                    required
+                    minLength={2}
+                    maxLength={50}
+                    value={
+                      authForm.display_name
+                    }
+                    onChange={(e) =>
+                      setAuthForm({
+                        ...authForm,
+                        display_name:
+                          e.target.value,
+                      })
+                    }
+                    autoComplete="nickname"
+                  />
+                </label>
+              )}
+
+              <label>
+                Email
+
+                <input
+                  required
+                  type="email"
+                  value={authForm.email}
+                  onChange={(e) =>
+                    setAuthForm({
+                      ...authForm,
+                      email: e.target.value,
+                    })
+                  }
+                  autoComplete="email"
+                />
+              </label>
+
+              <label>
+                Kata sandi
+
+                <input
+                  required
+                  type="password"
+                  minLength={
+                    authMode === "register"
+                      ? 10
+                      : 1
+                  }
+                  value={authForm.password}
+                  onChange={(e) =>
+                    setAuthForm({
+                      ...authForm,
+                      password: e.target.value,
+                    })
+                  }
+                  autoComplete={
+                    authMode === "login"
+                      ? "current-password"
+                      : "new-password"
+                  }
+                />
+              </label>
+
+              <button
+                className="button button-primary"
+                disabled={busy}
+              >
+                {busy
+                  ? "Memproses..."
+                  : authMode === "login"
+                    ? "Masuk"
+                    : "Daftar & Kirim OTP"}
+              </button>
+            </form>
+
+            <div className="google-auth-separator" aria-hidden="true">atau</div>
+            <GoogleAuthButton busy={busy} onClick={handleGoogle} />
+
+            {authMode === "login" && (
+              <button
+                className="forgot-link"
+                type="button"
+                onClick={() => {
+                  resetMessages();
+                  setAuthMode(null);
+                  setForgotOpen(true);
+                }}
+              >
+                Lupa password?
+              </button>
+            )}
+
+            <p className="form-switch">
+              {authMode === "login"
+                ? "Belum punya akun?"
+                : "Sudah punya akun?"}
+
+              {" "}
+
+              <button
+                onClick={() => {
+                  resetMessages();
+
+                  setAuthMode(
+                    authMode === "login"
+                      ? "register"
+                      : "login"
+                  );
+                }}
+              >
+                {authMode === "login"
+                  ? "Daftar sekarang"
+                  : "Masuk di sini"}
+              </button>
+            </p>
+          </section>
+ );
+}

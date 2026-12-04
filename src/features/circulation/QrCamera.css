@@ -1,0 +1,5 @@
+.qr-scanner{display:grid;gap:10px;justify-items:start}
+.qr-video{width:min(100%,350px);overflow:hidden;display:none;border-radius:8px;background:#112D46}
+.qr-video.active{display:block;min-height:100px}
+.qr-error{color:#B14240;font-size:12px}
+.qr-instruction{margin:0;color:#7C91A0;font-size:11px;line-height:1.6}

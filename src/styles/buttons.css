@@ -1,0 +1,38 @@
+/* BUTTON */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 11px 15px;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.button-primary {
+  background: #173d5b;
+  color: white;
+}
+
+.button-primary:hover {
+  background: #285e80;
+}
+
+.button-ghost {
+  border-color: #d8e4ec;
+  background: #fff;
+  color: #254d68;
+}
+
+.button-ghost:hover {
+  background: #f0f5f9;
+}
+
+.button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}

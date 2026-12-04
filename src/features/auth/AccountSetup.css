@@ -1,0 +1,19 @@
+.ls-onboarding{max-width:590px;margin:54px auto 85px;padding:38px 42px 42px;border:1px solid var(--ls-border);background:var(--ls-paper);border-radius:12px;box-shadow:0 14px 32px rgba(17,45,70,.035);color:var(--ls-navy)}
+.ls-onboarding-brand img{width:177px;max-width:100%;height:auto;display:block}
+.ls-onboarding-kicker{font-size:11px;font-weight:700;letter-spacing:.17em;color:var(--ls-blue);margin:36px 0 10px}
+.ls-onboarding h1{font:normal 41px/1.12 'Instrument Serif',Georgia,serif;letter-spacing:-.025em;margin:0 0 16px}
+.ls-onboarding-intro{font-size:14px;color:var(--ls-muted);line-height:1.8;margin-bottom:24px}
+.ls-onboarding-intro strong{color:var(--ls-navy);overflow-wrap:anywhere}
+.ls-onboarding-steps{display:flex;gap:16px;border-bottom:1px solid var(--ls-border);padding-bottom:16px;margin-bottom:24px;font-size:12px;color:var(--ls-muted)}
+.ls-onboarding-steps span.active{color:var(--ls-navy);font-weight:700}
+.ls-onboarding-form{display:grid;gap:10px}
+.ls-onboarding-form label{font-size:12px;font-weight:700;margin-top:10px}
+.ls-onboarding-form input{border:1px solid var(--ls-border);background:var(--ls-cream);color:var(--ls-navy);border-radius:8px;padding:13px 14px;min-height:44px;outline:none}
+.ls-onboarding-form input:focus{border-color:var(--ls-blue);box-shadow:0 0 0 2px rgba(59,119,154,.14)}
+.ls-onboarding-form .button{margin-top:15px;min-height:45px}
+.ls-onboarding-notice{font-size:12px;background:#eaf2f5;color:#1d536b;border-left:3px solid var(--ls-blue);padding:12px 14px;line-height:1.5}
+.ls-onboarding-error{font-size:12px;background:#fff2ef;color:#9b3325;border-left:3px solid #c85c46;padding:12px 14px;line-height:1.5}
+.ls-onboarding-hint,.ls-onboarding-target{color:var(--ls-muted);font-size:12px;line-height:1.5;margin:2px 0}
+.ls-onboarding-back{border:0;background:transparent;text-decoration:underline;color:var(--ls-blue);font-size:12px;justify-self:start;padding:8px 0}
+.ls-onboarding-footer{font-size:11px;color:var(--ls-muted);line-height:1.6;margin:28px 0 0;border-top:1px solid var(--ls-border);padding-top:18px}
+@media(max-width:640px){.ls-onboarding{margin:22px 0 50px;padding:28px 20px}.ls-onboarding h1{font-size:34px}.ls-onboarding-steps{flex-direction:column;gap:8px}}

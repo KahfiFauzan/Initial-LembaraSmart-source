@@ -1,0 +1,16 @@
+.ls-admin-invites{margin:0 0 24px;padding:24px;background:#fff;border:1px solid #dce6ed;border-radius:12px;color:#17354d}
+.ls-admin-invite-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:20px}
+.ls-admin-invite-heading h3{font:400 26px Georgia,serif;margin:9px 0}
+.ls-admin-invite-heading p{color:#738a9a;line-height:1.65;font-size:13px;max-width:590px;margin:0}
+.ls-admin-invite-count{background:#eef3f7;color:#395b70;padding:9px 12px;font-size:12px;white-space:nowrap;border-radius:30px}
+.ls-admin-invite-form{display:flex;flex-direction:column;gap:9px;margin:22px 0}
+.ls-admin-invite-form label{font-size:13px;font-weight:700}
+.ls-admin-invite-form-row{display:flex;align-items:stretch;gap:10px}
+.ls-admin-invite-form input{min-height:44px;flex:1;min-width:0;border:1px solid #cbdce7;border-radius:7px;padding:10px 12px;background:#fff;color:#17354d}
+.ls-admin-invite-list{border-top:1px solid #e4ebf1}
+.ls-admin-invite-list>p{font-size:13px;color:#738a9a;margin:18px 0 4px}
+.ls-admin-invite-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid #e4ebf1}
+.ls-admin-invite-row strong,.ls-admin-invite-row small{display:block;overflow-wrap:anywhere}
+.ls-admin-invite-row strong{font-size:13px}
+.ls-admin-invite-row small{font-size:12px;color:#738a9a;margin-top:5px}
+@media(max-width:650px){.ls-admin-invite-heading,.ls-admin-invite-form-row,.ls-admin-invite-row{flex-direction:column;align-items:stretch}.ls-admin-invite-count{align-self:flex-start}.ls-admin-invites{padding:18px}}
