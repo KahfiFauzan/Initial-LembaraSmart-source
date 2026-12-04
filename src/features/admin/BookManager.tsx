@@ -162,6 +162,34 @@ export default function BookManager({adminBooks,busy,uploadingId,formOpen,setFor
                   </label>
 
                   <label>
+                    Jumlah Halaman (sesuai edisi fisik, opsional)
+                    <input
+                      type="number"
+                      min={1}
+                      max={10000}
+                      step={1}
+                      placeholder="Contoh: 320"
+                      value={bookForm.page_count ?? ""}
+                      onChange={(event) => setBookForm({
+                        ...bookForm,
+                        page_count: event.target.value === "" ? null : Number(event.target.value),
+                      })}
+                    />
+                  </label>
+
+                  <label className="ls-book-synopsis-field">
+                    Sinopsis Buku (opsional)
+                    <textarea
+                      rows={5}
+                      maxLength={3000}
+                      placeholder="Tulis gambaran isi buku tanpa menyalin bab atau isi lengkapnya..."
+                      value={bookForm.synopsis}
+                      onChange={(event) => setBookForm({ ...bookForm, synopsis: event.target.value })}
+                    />
+                    <small>{bookForm.synopsis.length}/3000 karakter</small>
+                  </label>
+
+                  <label>
                     Foto Sampul
                     (opsional, maks. 2 MB)
 
@@ -267,6 +295,8 @@ export default function BookManager({adminBooks,busy,uploadingId,formOpen,setFor
                         Stok {book.stock}
                         {" · "}
                         {book.category}
+                        {" · "}
+                        {book.page_count ? `${book.page_count} halaman` : "Halaman belum dicatat"}
                       </small>
                     </div>
 
