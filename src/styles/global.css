@@ -50,3 +50,9 @@ button {
 .main {max-width:1210px;padding:0 24px 75px;margin:auto;}
 .footer {background:var(--ls-cream);}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* Unified text rendering and comfortable mobile spacing */
+:root{text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font-family:"DM Sans","Segoe UI",Arial,sans-serif}
+.footer{color:var(--ls-muted);border-top-color:var(--ls-border);line-height:1.7}
+@media(max-width:700px){.main{padding:0 18px 50px}.footer{padding:22px 18px 32px;flex-direction:column;gap:5px}.footer>*{margin:0}}
