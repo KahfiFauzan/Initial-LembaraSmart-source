@@ -258,6 +258,35 @@ async function main(){
   wrangler(["d1","execute","lembarasmart-db","--local","--file",demoFile]);
   const demoOwner = cookie(mustStatus(await request("/api/auth/login",{method:"POST",body:{email:"owner@example.com",password:pwd}}),200,"local seeded Owner login"));
   assert.equal(mustStatus(await reqAs(demoOwner,"/api/auth/me","GET"),200,"demo Owner me").json.setup_required,true);
+
+  // A real localhost request through Vite/Cloudflare can carry loopback
+  // forwarding headers. Their presence alone must not block the dummy login.
+  const localProxyHeaders = {
+    "X-Forwarded-For": "127.0.0.1",
+    "X-Forwarded-Host": "127.0.0.1:8787",
+    "X-Forwarded-Proto": "http",
+  };
+  const proxiedOwner = cookie(mustStatus(await request("/api/auth/login",{
+    method:"POST",body:{email:"owner@example.com",password:pwd},
+    headers:localProxyHeaders
+  }),200,"local Vite proxy forwarded headers allow demo login"));
+  assert.equal(mustStatus(await reqAs(proxiedOwner,"/api/auth/me","GET",undefined,localProxyHeaders),200,
+    "local proxy session").json.user.role,"owner");
+  for(const headers of [
+    {"X-Forwarded-For":"127.0.0.1, 203.0.113.18"},
+    {"X-Forwarded-Host":"public-test.ngrok-free.dev"},
+    {"X-Original-Host":"public-test.ngrok-free.dev"},
+    {"CF-Connecting-IP":"203.0.113.18"},
+    {"Forwarded":"for=203.0.113.18;host=localhost:8787;proto=http"},
+    {"X-Forwarded-Proto":"https"}
+  ]){
+    mustStatus(await request("/api/auth/login",{method:"POST",body:{email:"owner@example.com",password:pwd},headers}),
+      403,"external proxy metadata cannot log in with demo Owner");
+    assert.equal(mustStatus(await reqAs(demoOwner,"/api/auth/me","GET",undefined,headers),200,
+      "external proxy metadata hides demo session").json.user,null);
+  }
+  report("Local Vite forwarding allowed, external forwarding denied for dummy sign-in and sessions");
+
   mustStatus(await reqAs(demoOwner,"/api/owner/users","GET"),403,"demo Owner blocked before private account creation");
   mustStatus(await request("/api/auth/login",{method:"POST",body:{email:"owner@example.com",password:pwd},headers:{"X-Forwarded-For":"203.0.113.1"}}),403,"deny demo login through forwarded tunnel");
   mustStatus(await reqAs(demoOwner,"/api/auth/me","GET",undefined,{"X-Forwarded-For":"203.0.113.1"}),200,"forwarded cookie masked").json.user === null || assert.fail("Forwarded demo session must be hidden");
@@ -268,7 +297,7 @@ async function main(){
   report("Demo Owner/Admin/User local-only, Owner privileged actions disabled before enrollment");
 
   const personalEmail = "personal-owner@example.invalid";
-  mustStatus(await reqAs(demoOwner,"/api/account/setup/request","POST",{email:personalEmail}),200,"request new personal Owner OTP");
+  mustStatus(await reqAs(demoOwner,"/api/account/setup/request","POST",{email:personalEmail},localProxyHeaders),200,"request new personal Owner OTP through Vite forwarded headers");
   let otpMatch;
   for(let n=0;n<30;n++){
     otpMatch=logs.match(/\[LEMBARASMART LOCAL\] OTP verifikasi email baru personal-owner@example\.invalid: ([0-9]{6})/);
