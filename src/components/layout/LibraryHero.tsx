@@ -9,7 +9,7 @@ export default function LibraryHero({view,count}:{view:View;count:number}){
             </span>
 
             <h1>
-              {view === "loans" ? "Peminjaman dan pengembalian." : view === "owner"
+              {view === "racks" ? "Rak dan lokasi buku." : view === "loans" ? "Peminjaman dan pengembalian." : view === "owner"
                 ? "Kelola pengguna."
                 : view === "admin"
                   ? "Kelola perpustakaan."
@@ -19,7 +19,7 @@ export default function LibraryHero({view,count}:{view:View;count:number}){
             </h1>
 
             <p>
-              {view === "loans" ? "Ajukan dan kelola pinjaman buku fisik melalui QR setiap eksemplar." : view === "owner"
+              {view === "racks" ? "Kelola lokasi setiap eksemplar, ruang penyimpanan, dan jumlah buku yang tersedia." : view === "loans" ? "Ajukan dan kelola pinjaman buku fisik melalui QR setiap eksemplar." : view === "owner"
                 ? "Kelola anggota dan tentukan siapa yang mendapat akses Admin."
                 : view === "admin"
                   ? "Tambah, edit, arsipkan, dan perbarui sampul buku."
