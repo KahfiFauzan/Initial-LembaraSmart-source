@@ -69,7 +69,17 @@ try {
   }));
   assert.ok(qrHtml.includes("<svg"),"QR SVG must be present in the printed label");
   assert.ok(qrHtml.includes("LSB-000001-0001"),"printed label displays the copy code");
-  assert.ok(qrHtml.includes("Barcode Code 128 LSB-000001-0001"),"print label supports a separate 1D laser barcode");
+  assert.ok(!qrHtml.includes("Barcode Code 128"),"physical label must show only QR by default");
+  const laserLabelHtml = renderToStaticMarkup(createElement(PrintedLabel,{
+    copy:{
+      id:6,book_id:1,copy_number:1,copy_code:"LSB-000001-0001",
+      title:"Sapiens",author:"Yuval Noah Harari",isbn:"9780306406157",
+      rack_code:"A-01",rack_name:"Shelf",rack_room:"Room",retired_at:null,borrowed:0
+    },
+    includeLaserBarcode:true
+  }));
+  assert.ok(laserLabelHtml.includes("Barcode Code 128 LSB-000001-0001"),
+    "optional printed Code128 remains supported for 1D laser scanners");
   assert.ok(qrHtml.includes("&lt;svg"),"hostile book title must be HTML-escaped");
   assert.ok(qrHtml.includes("&lt;script"),"hostile author must be escaped");
   assert.ok(!qrHtml.includes("<script>"),"no attacker-provided script tag in print template");
@@ -95,13 +105,16 @@ try {
     onClose:()=>{}
   }));
   assert.ok(loanPassHtml.includes("LSL-00000006"),"member loan QR ID must appear in the pass");
-  assert.ok(loanPassHtml.includes("Barcode Code 128 LSL-00000006"),"member pass supports a laser barcode");
+  assert.ok(!loanPassHtml.includes("Barcode Code 128 LSL-00000006"),
+    "member ticket must show only one QR by default");
+  assert.ok(loanPassHtml.includes("Punya scanner laser 1D? Tampilkan barcode garis"),
+    "member can optionally request a linear barcode");
   assert.match(loanPassHtml,/aria-label="QR pengajuan LSL-00000006"/);
   assert.ok(loanPassHtml.includes("<svg"),"LoanPass must actually render a QR SVG");
   assert.ok(loanPassHtml.includes("&lt;script"),"malicious title escaped");
   assert.ok(loanPassHtml.includes("&lt;img"),"malicious borrower escaped");
   assert.ok(!loanPassHtml.includes("<script>"),"no hostile raw script in loan pass");
-  console.log("PASS: Member loan pass has scannable QR SVG and escapes user/book metadata.");
+  console.log("PASS: QR-only member pass, optional physical-label Code128, and safe escaped metadata.");
 
   console.log("NOTE: A real browser print dialog remains a manual E2E check.");
   console.log("NOTE: Browser DOM execution and CSP remain separate tests.");
