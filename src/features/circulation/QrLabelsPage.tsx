@@ -25,7 +25,7 @@ function status(copy: CopyLabel) {
   return copy.retired_at ? "Ditarik dari koleksi" : copy.borrowed ? "Sedang dipinjam" : "Siap dipinjam";
 }
 
-function PrintedLabel({ copy }: { copy: CopyLabel }) {
+export function PrintedLabel({ copy }: { copy: CopyLabel }) {
   return (
     <div className="ls-label-print-card">
       <div className="ls-label-print-head">
