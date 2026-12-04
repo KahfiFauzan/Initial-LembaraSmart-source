@@ -6,5 +6,6 @@ interface Env {
   MAIL_FROM?: string;
   PASSWORD_RESET_SECRET?: string;
   FIREBASE_PROJECT_ID?: string;
+  LOGIN_EMAIL_OTP_ENABLED?: string;
   APP_BASE_URL?: string;
 }
