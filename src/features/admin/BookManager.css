@@ -160,3 +160,19 @@
 
 
 .section:has(.admin-list){margin-top:26px}.admin-list{gap:12px}.admin-row{border-radius:5px;border-color:var(--ls-border)}
+
+/* Book metadata editor: responsive and theme-aware. */
+.book-form{display:grid;gap:16px;background:var(--ls-paper);border-color:var(--ls-border);color:var(--ls-navy)}
+.book-form label{display:flex;flex-direction:column;gap:8px;font-size:12px;font-weight:700;color:var(--ls-navy)}
+.book-form input:not([type="file"]),.book-form select,.book-form textarea{
+  width:100%;padding:11px 12px;border:1px solid var(--ls-border);
+  background:var(--ls-input);color:var(--ls-navy);font-size:13px;
+  border-radius:4px;outline:none;
+}
+.book-form input:focus-visible,.book-form select:focus-visible,.book-form textarea:focus-visible{border-color:var(--ls-blue);outline:2px solid var(--ls-blue);outline-offset:2px}
+.book-form textarea{resize:vertical;min-height:120px;line-height:1.6}
+.book-form .ls-book-synopsis-field{grid-column:1/-1}
+.book-form .ls-book-synopsis-field small{font-size:10px;color:var(--ls-muted);align-self:flex-end;font-weight:400}
+.admin-row{background:var(--ls-paper);border-color:var(--ls-border);color:var(--ls-navy)}
+.admin-details p,.admin-details small{color:var(--ls-muted)}
+@media(max-width:650px){.book-form{grid-template-columns:1fr}.book-form .ls-book-synopsis-field{grid-column:1}}
