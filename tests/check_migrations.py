@@ -271,3 +271,62 @@ assert DB.execute("SELECT stock FROM books WHERE id=2").fetchone()[0] == old_sto
 assert DB.execute("SELECT condition_state,retired_at FROM book_copies WHERE id=?",
     (active_copy,)).fetchone() == ("damaged",now)
 print("OK: migration 0018 safely closes an active damaged loan without phantom stock")
+
+# Concurrency-safe DB guard: at most 3 open slots (pending + active)
+# per member. Completed/cancelled/declined applications free a slot.
+DB.execute("INSERT INTO users(display_name,email,password_hash,password_salt,role,must_complete_setup) VALUES(?,?,?,?,?,0)",
+    ("Quota reader","quota-reader@example.invalid","hash","salt","user"))
+quota_user = DB.execute("SELECT id FROM users WHERE email='quota-reader@example.invalid'").fetchone()[0]
+DB.execute("INSERT INTO books(title,author,isbn,category,stock) VALUES(?,?,?,?,?)",
+    ("Fourth Quota Book","Test author","9780000000041","Pendidikan",1))
+fourth_book = DB.execute("SELECT id FROM books WHERE isbn='9780000000041'").fetchone()[0]
+q_ids = []
+for book_id in [1,2,3]:
+    DB.execute("INSERT INTO loan_requests(user_id,book_id,duration_days,requested_at) VALUES(?,?,?,?)",
+        (quota_user,book_id,2,now))
+    q_ids.append(DB.execute("SELECT last_insert_rowid()").fetchone()[0])
+try:
+    DB.execute("INSERT INTO loan_requests(user_id,book_id,duration_days,requested_at) VALUES(?,?,?,?)",
+        (quota_user,fourth_book,2,now))
+    raise AssertionError("Fourth pending/active loan must be rejected by database")
+except sqlite3.IntegrityError:
+    pass
+assert DB.execute("SELECT COUNT(*) FROM loan_requests WHERE user_id=? AND status IN ('pending','active')",
+    (quota_user,)).fetchone()[0] == 3
+DB.execute("UPDATE loan_requests SET status='cancelled' WHERE id=?", (q_ids[0],))
+DB.execute("INSERT INTO loan_requests(user_id,book_id,duration_days,requested_at) VALUES(?,?,?,?)",
+    (quota_user,fourth_book,2,now))
+assert DB.execute("SELECT COUNT(*) FROM loan_requests WHERE user_id=? AND status IN ('pending','active')",
+    (quota_user,)).fetchone()[0] == 3
+print("OK: maximum 3 open loans, fourth blocked, cancellation frees capacity")
+
+# Verify loan reset SQL on a separate memory copy, preserving the parent
+# test fixture and the inventory audit. The actual CLI preflight prevents reset
+# whenever copy_incidents.loan_id is set.
+DB.commit()
+TEST_DB = sqlite3.connect(":memory:")
+TEST_DB.execute("PRAGMA foreign_keys=ON")
+DB.backup(TEST_DB)
+TEST_DB.execute("DELETE FROM copy_incidents")
+accounts_before = TEST_DB.execute("SELECT COUNT(*) FROM users").fetchone()[0]
+copies_before = TEST_DB.execute("SELECT copy_code FROM book_copies ORDER BY id").fetchall()
+books_before = TEST_DB.execute("SELECT id,isbn FROM books ORDER BY id").fetchall()
+TEST_DB.executescript((ROOT / "scripts" / "reset-local-loans.sql").read_text(encoding="utf-8"))
+assert TEST_DB.execute("SELECT COUNT(*) FROM loan_requests").fetchone()[0] == 0
+assert TEST_DB.execute("SELECT COUNT(*) FROM loan_reminders").fetchone()[0] == 0
+assert TEST_DB.execute("SELECT COUNT(*) FROM user_notifications WHERE loan_id IS NOT NULL").fetchone()[0] == 0
+assert TEST_DB.execute("SELECT COUNT(*) FROM users").fetchone()[0] == accounts_before
+assert TEST_DB.execute("SELECT copy_code FROM book_copies ORDER BY id").fetchall() == copies_before
+assert TEST_DB.execute("SELECT id,isbn FROM books ORDER BY id").fetchall() == books_before
+for book_id,stock,available in TEST_DB.execute("""
+    SELECT b.id,b.stock,
+      (SELECT COUNT(*) FROM book_copies c
+       WHERE c.book_id=b.id AND c.retired_at IS NULL)
+    FROM books b
+"""):
+    assert stock == available, (book_id,stock,available)
+TEST_DB.execute("INSERT INTO loan_requests(user_id,book_id,duration_days,requested_at) VALUES(?,?,?,?)",
+    (quota_user,fourth_book,3,now))
+assert TEST_DB.execute("SELECT id FROM loan_requests ORDER BY id LIMIT 1").fetchone()[0] == 1
+TEST_DB.close()
+print("OK: reset local loans returns stock and loan #1; accounts, ISBN and LSB codes untouched")
