@@ -24,8 +24,17 @@ Alat scanner barcode yang mendukung mode **HID/keyboard wedge** mengetik kode ke
 2. Coba scan ke **Notepad**. Scanner seharusnya mengetik `LSL-...` atau `LSB-...` dan (idealnya) mengirim **Enter** di akhir. Atur **suffix CR/Enter** menggunakan buku panduan scanner bila belum aktif.
 3. Di **Sirkulasi**, klik **Aktifkan input scanner USB / Bluetooth** di tahap yang tepat. Kolom mendapat fokus.
 4. Scan label. Pada tahap 01 transaksi dicari otomatis saat Enter; pada tahap 03 preview pengembalian muncul otomatis saat Enter; pada tahap 02 kode buku terisi dan petugas tetap menekan **Konfirmasi penyerahan**.
-5. Scanner **2D/QR imager** bisa membaca QR persegi. Scanner **1D/laser** tidak bisa membaca QR, jadi gunakan **barcode garis Code128** yang kini dicetak bersebelahan dengan QR dan memuat kode yang sama.
-6. Di **QR & Label**, cetak label **Sedang (92 × 64 mm)** bila memakai scanner laser 1D agar garis lebih mudah dibaca.
+5. Scanner **2D/QR imager** membaca QR kotak. Scanner **1D/laser** tidak bisa membaca QR kotak. Secara bawaan LembaraSmart hanya menampilkan satu QR. Bila kamu benar-benar memakai scanner 1D, klik **Punya scanner laser 1D? Tampilkan barcode garis** di kartu pengajuan, atau centang **Tambahkan barcode garis** pada halaman QR & Label Buku. Keduanya berisi kode yang sama dengan QR di sebelahnya.
+6. Pada **QR & Label**, label normal hanya berisi satu QR. Centang opsi barcode 1D hanya kalau diperlukan dan pilih label **Sedang (92 × 64 mm)** agar garis lebih mudah dibaca.
+
+## Kenapa ada QR pengajuan dan QR buku?
+
+Dua QR ini **berbeda fungsi**, bukan duplikasi:
+
+- QR anggota, awalan **`LSL-`**: untuk *mencari pengajuan dan ACC* pada langkah 01
+- QR buku, awalan **`LSB-`**: untuk *penyerahan dan pengembalian buku fisik* pada langkah 02–03
+
+Barcode garis hanya bentuk alternatif untuk alat scanner laser, **disembunyikan secara default**.
 
 ### Contoh
 
