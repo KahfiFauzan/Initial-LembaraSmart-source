@@ -1,4 +1,5 @@
 import { addNotification, runDueReminders } from "./notifications";
+import { calculateLateFine } from "./library-payments";
 /** Library circulation for physical books, same Worker auth/roles as the main API. */
 type Db=D1Database;
 type Member={id:number;display_name:string;email:string;role:"user"|"admin"|"owner"};
@@ -181,7 +182,7 @@ export async function circulationRoute(req:Request,env:Env,user:Member,url:URL):
     }>();
   if(!row)return fail("Tidak ada pinjaman aktif untuk label QR ini.",404);
   const lateDays=Math.max(0,Math.ceil((Date.now()-row.due_at)/DAY));
-  return success({data:{...row,late_days:lateDays,fine_idr_estimate:Math.min(lateDays*50000,250000)}});
+  return success({data:{...row,late_days:lateDays,fine_idr_estimate:calculateLateFine(row.due_at)}});
  }
  if(method==="POST"&&path==="/api/loans/return"){
   if(!isStaff)return fail("Hanya petugas dapat mengonfirmasi pengembalian.",403);
@@ -193,7 +194,7 @@ export async function circulationRoute(req:Request,env:Env,user:Member,url:URL):
   if(!active)return fail("Tidak ada pinjaman aktif untuk eksemplar ini.",404);
   const now=Date.now();
   const lateDays=Math.max(0,Math.ceil((now-active.due_at)/DAY));
-  const fine=Math.min(lateDays*50000,250000); // contoh kebijakan, bukan tagihan otomatis
+  const fine=calculateLateFine(active.due_at,now); // Rp50k setiap 2 hari telat, batas Rp250k
   const updated=await db.prepare("UPDATE loan_requests SET status='returned',returned_at=?,fine_idr=? WHERE id=? AND status='active'")
    .bind(now,fine,active.id).run();
   if(!updated.meta.changes)return fail("Buku sudah dikembalikan.",409);
