@@ -46,6 +46,8 @@
 .ls-qr-preview-head small{font-size:8px;letter-spacing:.09em;color:#748898}
 .ls-qr-preview-paper svg{max-width:100%;height:auto;flex-shrink:0}
 .ls-qr-preview-code{font-size:14px;letter-spacing:.08em;margin-top:16px;font-weight:800}
+.ls-qr-preview-linear{width:92%;max-width:290px;margin:13px 0 5px;display:flex;justify-content:center;overflow:hidden}
+.ls-qr-preview-linear svg.ls-code128{display:block;width:100%;height:45px;max-width:100%}
 .ls-qr-preview-book{font:400 26px/1.13 "Instrument Serif",Georgia,serif;margin:14px 0 3px;color:#112D46}
 .ls-qr-preview-author{font-size:11px;color:#607789;margin:0 0 15px}
 .ls-qr-preview-meta{border-top:1px solid #DCE5E7;padding-top:12px;display:flex;justify-content:space-between;gap:16px;width:100%;font-size:10px;color:#456176}
@@ -111,5 +113,8 @@
  #ls-qr-print-root .format-medium .ls-label-print-info span,
  #ls-qr-print-root .format-medium .ls-label-print-info small{font-size:7pt}
  #ls-qr-print-root .ls-label-print-code{font-size:7pt;text-align:center;font-weight:800;letter-spacing:.06em;border-top:.25mm solid #DFE5E9;padding-top:1.3mm;white-space:nowrap}
+ #ls-qr-print-root .ls-label-print-barcode{display:flex;width:100%;height:6mm;align-items:center;justify-content:center;overflow:hidden;flex:none;margin:0 auto}
+ #ls-qr-print-root .ls-label-print-barcode svg.ls-code128{display:block;width:95%!important;height:100%!important;max-width:100%!important}
+ #ls-qr-print-root .format-medium .ls-label-print-barcode{height:9mm}
  #ls-qr-print-root .format-medium .ls-label-print-code{font-size:9pt}
 }
