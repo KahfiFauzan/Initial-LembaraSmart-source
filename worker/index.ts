@@ -544,63 +544,43 @@ async function sendResetEmail(
   email: string,
   code: string,
   url: URL
-): Promise<boolean> {
-  const configuration = resetEnv(env);
+): Promise<"email" | "local" | false> {
+  const config = resetEnv(env);
   const local = isLocalRequest(url);
 
-  if (local) {
-    console.log(
-      "[LEMBARASMART LOCAL] Kode reset untuk " +
-      email + ": " + code
-    );
-  }
-
-  if (
-    !configuration.RESEND_API_KEY ||
-    !configuration.MAIL_FROM
-  ) {
-    return local;
+  // The development fallback is deliberately only used when NO mail provider
+  // is configured. Once Resend is configured, a delivery failure must not
+  // silently fall back to logging an OTP.
+  if (!config.RESEND_API_KEY || !config.MAIL_FROM) {
+    if (!local) return false;
+    console.log("[LEMBARASMART LOCAL] Kode reset untuk " + email + ": " + code);
+    return "local";
   }
 
   try {
-    const response = await fetch(
-      "https://api.resend.com/emails",
-      {
-        method: "POST",
-        headers: {
-          Authorization:
-            "Bearer " + configuration.RESEND_API_KEY,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          from: configuration.MAIL_FROM,
-          to: [email],
-          subject:
-            "Kode Reset Password LembaraSmart",
-          text:
-            "Kode reset password LembaraSmart: " +
-            code +
-            "\nBerlaku 5 menit. " +
-            "Jangan berikan kode ini kepada siapa pun.",
-        }),
-      }
-    );
-
-    if (!response.ok) {
-      console.error(
-        "Email provider error:",
-        response.status
-      );
+    const result = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + config.RESEND_API_KEY,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from: config.MAIL_FROM,
+        to: [email],
+        subject: "Kode pemulihan akun LembaraSmart",
+        text: "Halo,\n\nKode OTP untuk mengatur ulang password LembaraSmart: " +
+          code + "\n\nKode berlaku 5 menit. Jangan bagikan kepada siapa pun. " +
+          "Abaikan email ini jika kamu tidak meminta reset password.\n",
+      }),
+    });
+    if (!result.ok) {
+      console.error("Email reset ditolak oleh provider:", result.status);
+      return false;
     }
-
-    return response.ok || local;
+    return "email";
   } catch (error) {
-    console.error(
-      "Gagal mengirim email reset:",
-      error
-    );
-
-    return local;
+    console.error("Email reset gagal dikirim:", error);
+    return false;
   }
 }
 
@@ -844,12 +824,14 @@ export default {
           );
         }
 
-        const genericMessage =
-          local && !config.RESEND_API_KEY
-            ? "Mode lokal: jika email terdaftar, " +
-              "lihat kode di terminal npm run dev."
-            : "Jika email terdaftar, " +
-              "kode pemulihan akan dikirim.";
+        // Keep identical responses for known/unknown addresses to prevent
+        // revealing registered accounts. Delivery describes the configured
+        // channel, not whether a specific account exists.
+        const delivery = local && (!config.RESEND_API_KEY || !config.MAIL_FROM)
+          ? "local" : "email";
+        const genericMessage = delivery === "local"
+          ? "Mode pengujian: jika email terdaftar, kode OTP ada di terminal Worker (bukan Gmail)."
+          : "Jika email terdaftar, cek Inbox atau Spam untuk kode pemulihan dalam beberapa menit.";
 
         const account = await env.DB.prepare(
           "SELECT id FROM users WHERE email = ?"
@@ -861,6 +843,7 @@ export default {
           return json({
             success: true,
             message: genericMessage,
+            delivery,
           });
         }
 
@@ -881,6 +864,7 @@ export default {
           return json({
             success: true,
             message: genericMessage,
+            delivery,
           });
         }
 
@@ -918,6 +902,7 @@ export default {
         );
 
         if (!sent) {
+          // Do not disclose delivery failure for a specific known account.
           await env.DB.prepare(
             "DELETE FROM password_reset_codes " +
             "WHERE user_id = ? AND code_hash = ?"
@@ -929,6 +914,7 @@ export default {
         return json({
           success: true,
           message: genericMessage,
+          delivery,
         });
       }
 
