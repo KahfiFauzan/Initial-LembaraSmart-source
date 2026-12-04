@@ -5,6 +5,7 @@ import { adminInvitationsRoute } from "./admin-invitations";
 import { registrationRoute } from "./registration";
 import { circulationRoute } from "./circulation";
 import { rackRoute } from "./racks";
+import { inventoryIncidentRoute } from "./inventory-incidents";
 import { firebaseGoogleRoute } from "./firebase-auth";
 
 type Role = "user" | "admin" | "owner";
@@ -1224,6 +1225,9 @@ export default {
 
       const rackResponse = await rackRoute(request, env, user, url);
       if (rackResponse) return rackResponse;
+
+      const incidentResponse = await inventoryIncidentRoute(request, env, user, url);
+      if (incidentResponse) return incidentResponse;
 
       const circulation = await circulationRoute(request, env, user, url);
       if (circulation) return circulation;
