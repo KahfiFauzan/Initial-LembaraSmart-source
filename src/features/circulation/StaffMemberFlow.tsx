@@ -4,10 +4,10 @@ import { api, jsonRequest } from "../../shared/api";
 import QrCamera from "./QrCamera";
 import ScannerInput from "./ScannerInput";
 import { memberQrValue, parseMemberQr } from "./memberQr";
-import type { CopyOption, Loan, LossCase, MemberLookup } from "./memberTypes";
+import type { CopyOption, Loan, LossCase, DamageCase, MemberLookup } from "./memberTypes";
 import { idr, localDate, statusLabel } from "./memberTypes";
 
-type Workflow = "pinjam" | "kembali" | "hilang";
+type Workflow = "pinjam" | "kembali" | "hilang" | "rusak";
 type Props = {
   user: User;
   focusLoanId?: number | null;
@@ -23,6 +23,8 @@ export default function StaffMemberFlow({ user, focusLoanId, onRefresh }: Props)
   const [copyCode, setCopyCode] = useState("");
   const [recent, setRecent] = useState<Loan[]>([]);
   const [losses, setLosses] = useState<LossCase[]>([]);
+  const [damages, setDamages] = useState<DamageCase[]>([]);
+  const [damageNotes, setDamageNotes] = useState("");
   const [returnConfirmed, setReturnConfirmed] = useState(false);
   const [lossNotes, setLossNotes] = useState("");
   const [replacementIsbn, setReplacementIsbn] = useState("");
@@ -35,12 +37,14 @@ export default function StaffMemberFlow({ user, focusLoanId, onRefresh }: Props)
   const [recentlyIssued, setRecentlyIssued] = useState<{copy_code:string;due_at:number;title:string}|null>(null);
 
   const loadOverview = useCallback(async () => {
-    const [loans, cases] = await Promise.all([
+    const [loans, cases, damageCases] = await Promise.all([
       api<Loan[]>("/api/loans?scope=all"),
       api<LossCase[]>("/api/loss-cases?scope=all"),
+      api<DamageCase[]>("/api/damage-cases?scope=all"),
     ]);
     setRecent(loans.data ?? []);
     setLosses(cases.data ?? []);
+    setDamages(damageCases.data ?? []);
   }, []);
   useEffect(() => { void loadOverview().catch(() => setError("Tidak dapat memuat daftar sirkulasi.")); }, [loadOverview]);
 
@@ -135,6 +139,7 @@ export default function StaffMemberFlow({ user, focusLoanId, onRefresh }: Props)
   const active=lookup?.loans.filter(loan=>loan.status==="active")??[];
   const reported=losses.filter(item=>item.status==="reported" && item.user_id===lookup?.member.id);
   const history=losses.filter(item=>item.status==="replaced" && item.user_id===lookup?.member.id);
+  const memberDamages=damages.filter(item=>item.user_id===lookup?.member.id);
 
   return <section className="ls-flow">
     <header className="ls-flow-header">
@@ -175,6 +180,7 @@ export default function StaffMemberFlow({ user, focusLoanId, onRefresh }: Props)
       <div className="ls-flow-tabs" role="group" aria-label="Tindakan sirkulasi">
         <button type="button" aria-pressed={step==="pinjam"} onClick={()=>setStep("pinjam")}>Pinjam</button>
         <button type="button" aria-pressed={step==="kembali"} onClick={()=>setStep("kembali")}>Kembalikan</button>
+        <button type="button" aria-pressed={step==="rusak"} onClick={()=>setStep("rusak")}>Buku rusak</button>
         <button type="button" aria-pressed={step==="hilang"} onClick={()=>setStep("hilang")}>Buku hilang & pengganti</button>
       </div>
 
@@ -227,8 +233,8 @@ export default function StaffMemberFlow({ user, focusLoanId, onRefresh }: Props)
           active.map(loan=><article className="ls-flow-active" key={loan.id}>
             <strong>{loan.title}</strong>
             <p>Kode eksemplar: <b>{loan.copy_code}</b> · Jatuh tempo: {localDate(loan.due_at)}</p>
-            {loan.loss_status==="reported"?
-              <small className="ls-flow-warning">Buku dilaporkan hilang. Selesaikan lewat tab penggantian buku.</small> :
+            {loan.loss_status==="reported"||loan.damage_status==="reported"?
+              <small className="ls-flow-warning">Ada kasus buku hilang/rusak. Selesaikan pada tab kasus terkait.</small> :
               <div>
                 <label className="ls-flow-check"><input type="checkbox"
                   checked={returnConfirmed && selectedLoanId===loan.id}
@@ -247,7 +253,7 @@ export default function StaffMemberFlow({ user, focusLoanId, onRefresh }: Props)
       {step==="hilang" && <div className="ls-flow-action">
         <div className="ls-flow-action-top"><span>BUKU HILANG / PENGGANTIAN</span>
           <p>Pinjaman dan kode lama tetap tersimpan. Buku pengganti harus asli dan ISBN edisinya sama.</p></div>
-        {active.filter(loan=>!loan.loss_status).map(loan=><article className="ls-flow-active" key={loan.id}>
+        {active.filter(loan=>!loan.loss_status&&!loan.damage_status).map(loan=><article className="ls-flow-active" key={loan.id}>
           <strong>{loan.title}</strong>
           <p>Kode hilang: <b>{loan.copy_code}</b> · ISBN: <b>{loan.isbn}</b></p>
           <label htmlFor={"ls-loss-notes-"+loan.id}>Catatan kejadian (opsional)</label>
@@ -319,7 +325,7 @@ export default function StaffMemberFlow({ user, focusLoanId, onRefresh }: Props)
         </div>}
     </section>
     <footer className="ls-flow-footer">
-      Denda keterlambatan: {idr(50_000)} per hari, maksimal {idr(250_000)} sesuai pengaturan yang sekarang.
+      Denda keterlambatan: {idr(50_000)} setiap 2 hari telat, maksimal {idr(250_000)}. Biaya buku rusak sesuai harga penggantian yang dicatat petugas.
       QRIS statis dan verifikasi pembayaran tersedia pada bagian **Denda & QRIS**.
     </footer>
   </section>;
