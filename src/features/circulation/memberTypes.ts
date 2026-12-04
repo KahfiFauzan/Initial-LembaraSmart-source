@@ -4,7 +4,7 @@ export type Loan = {
  due_at:number|null;returned_at:number|null;fine_idr:number;
  title:string;author:string;isbn:string;copy_code:string|null;
  borrower?:string;borrower_email?:string;
- loss_id?:number|null;loss_status?:string|null;
+ loss_id?:number|null;loss_status?:string|null;damage_status?:string|null;
 };
 export type MemberLookup = {
  member:{id:number;display_name:string;email:string};
@@ -18,10 +18,15 @@ export type LossCase = {
  purchase_receipt_number:string|null;condition_note:string;resolved_at:number|null;
  original_verified_by:number|null;
 };
+export type DamageCase = {
+ id:number;loan_id:number;user_id:number;status:"reported"|"settled";
+ title:string;borrower:string;old_copy_code:string;amount_idr:number;
+ notes:string;late_idr:number;reported_at:number;settled_at:number|null;
+};
 export type FineSummary = {
  loan_id:number;book:string;copy_code:string|null;status:string;due_at:number|null;
  assessed_idr:number;verified_idr:number;pending_idr:number;balance_idr:number;
- per_day_idr:number;max_idr:number;
+ every_two_days_idr:number;late_idr:number;damage_idr:number;max_idr:number;
  claims:{id:number;claimed_idr:number;reference:string;status:string;submitted_at:number;reviewed_at:number|null;review_note:string}[];
 };
 export type QrisSettings = {configured:boolean;image_data_url:string|null;updated_at:number|null};
@@ -34,6 +39,7 @@ export const localDate=(time:number|null)=> time===null?"Belum ditentukan":
   new Intl.DateTimeFormat("id-ID",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Jakarta"}).format(new Date(time))+" WIB";
 export function statusLabel(loan:Loan):string {
  if(loan.loss_status==="reported")return "Buku hilang – menunggu pengganti";
+ if(loan.damage_status==="reported")return "Buku rusak – tunggu pembayaran";
  if(loan.status==="pending")return loan.approved_at?"Disetujui; menunggu buku":"Menunggu petugas";
  if(loan.status==="active")return "Sedang dipinjam";
  if(loan.status==="returned")return "Selesai / dikembalikan";
