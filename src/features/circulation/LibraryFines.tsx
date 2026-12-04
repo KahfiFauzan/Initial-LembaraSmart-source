@@ -136,6 +136,11 @@ export default function LibraryFines({user,loans}:Props) {
           <span>{fine.balance_idr===0?"Tidak ada denda tersisa":"Tagihan yang perlu diperiksa"}</span>
         </div>
         <div className="ls-fines-big">{idr(fine.balance_idr)}</div>
+        {fine.balance_idr>0&&<button type="button" className="ls-flow-secondary"
+          onClick={()=>void navigator.clipboard?.writeText(String(fine.balance_idr)).then(
+            ()=>setMessage("Nominal "+idr(fine.balance_idr)+" berhasil disalin."),
+            ()=>setError("Browser tidak mengizinkan salin otomatis; masukkan nominal yang terlihat di atas.")
+          )}>Salin nominal tagihan</button>}
         <dl>
           <div><dt>Jatuh tempo</dt><dd>{localDate(fine.due_at)}</dd></div>
           <div><dt>Denda keterlambatan</dt><dd>{idr(fine.late_idr)}</dd></div>
@@ -170,6 +175,17 @@ export default function LibraryFines({user,loans}:Props) {
       </div>}
     </>}
 
+    {staff&&<div className="ls-fines-owner-setting">
+      <h4>Perlu QRIS bernominal tetap, misalnya Rp120.000?</h4>
+      <p>QRIS di aplikasi ini saat ini <strong>statis</strong>, jadi pelanggan tetap harus mengisi nominal.
+        Untuk QRIS dinamis resmi dari akun GoPay Merchant, buka <strong>Tagih via QRIS</strong>,
+        masukkan nominal tagihan, kemudian <strong>Buat Tagihan QRIS</strong>.
+        Jangan mengubah gambar QRIS statis menjadi QR pembayaran sembarangan.</p>
+      <a href="https://gopay.co.id/bantuan-merchant/qris-merchant/cara-menampilkan-qris"
+        target="_blank" rel="noopener noreferrer">Panduan resmi membuat tagihan QRIS bernominal</a>
+      <p>Tagihan yang dibuat lewat aplikasi merchant tetap harus dicocokkan dengan mutasi dan
+        nomor referensi sebelum petugas menandai pembayaran terverifikasi.</p>
+    </div>}
     {staff&&<div className="ls-fines-review">
       <h4>Laporan pembayaran anggota</h4>
       {!claims.length?<p>Belum ada laporan pembayaran.</p>:
