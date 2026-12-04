@@ -88,3 +88,30 @@ except sqlite3.IntegrityError:
 DB.execute("UPDATE admin_invitations SET status='revoked' WHERE invited_email='staff@gmail.com' AND status='pending'")
 assert DB.execute("SELECT status FROM admin_invitations WHERE invited_email='staff@gmail.com'").fetchone()[0] == "revoked"
 print("OK: migrations 0011-0012, first-login setup, unique admin email invite, revoke")
+
+
+# Check new physical rack migration (0013) and SQL parameter binding.
+DB.executescript((MIGRATIONS / "0013_library_racks.sql").read_text(encoding="utf-8"))
+DB.execute("INSERT INTO library_racks(code,name,room,notes,created_at) VALUES(?,?,?,?,?)", ("A-01", "Rak Fiksi", "Lantai 1", "Utara", now))
+rack_id = DB.execute("SELECT id FROM library_racks WHERE code=?", ("A-01",)).fetchone()[0]
+DB.execute("UPDATE book_copies SET rack_id=? WHERE id=?", (rack_id, copy_one))
+assert DB.execute("SELECT rack_id FROM book_copies WHERE id=?", (copy_one,)).fetchone()[0] == rack_id
+
+try:
+    DB.execute("INSERT INTO library_racks(code,name,room,notes,created_at) VALUES(?,?,?,?,?)", ("a-01", "Duplikat", "", "", now))
+    raise AssertionError("Kode rak harus unik tanpa membedakan kapitalisasi")
+except sqlite3.IntegrityError:
+    pass
+
+try:
+    DB.execute("UPDATE book_copies SET rack_id=? WHERE id=?", (987654321, copy_one))
+    raise AssertionError("Lokasi rak harus memakai foreign key yang valid")
+except sqlite3.IntegrityError:
+    pass
+
+# A SQL-injection-looking payload passed via binding must remain ordinary text.
+payload = "catatan'); DROP TABLE library_racks; --"
+DB.execute("UPDATE library_racks SET notes=? WHERE id=?", (payload, rack_id))
+assert DB.execute("SELECT notes FROM library_racks WHERE id=?", (rack_id,)).fetchone()[0] == payload
+assert DB.execute("SELECT COUNT(*) FROM library_racks").fetchone()[0] == 1
+print("OK: migration 0013, physical rack placement, constraints, bound SQL values")
