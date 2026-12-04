@@ -2,7 +2,7 @@ name: LembaraSmart Quality & Security
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'security/**']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -31,6 +31,8 @@ jobs:
         run: npm run lint
       - name: Run isolated SQLite migration checks
         run: python3 tests/check_migrations.py
+      - name: Security API integration (isolated Worker and local D1)
+        run: node tests/security-api.mjs
       - name: Dependency vulnerability report
         id: audit
         continue-on-error: true
