@@ -28,13 +28,15 @@ type Book = {
   isbn: string;
   category: string;
   stock: number;
+  synopsis: string;
+  page_count: number | null;
   cover_url: string | null;
   archived_at: string | null;
 };
 
 type BookInput = Pick<
   Book,
-  "title" | "author" | "isbn" | "category" | "stock"
+  "title" | "author" | "isbn" | "category" | "stock" | "synopsis" | "page_count"
 >;
 
 const COOKIE = "ls_session";
@@ -317,6 +319,16 @@ function parseBook(
       : "";
 
   const stock = raw.stock;
+  const synopsis = typeof raw.synopsis === "string" ? raw.synopsis.trim() : "";
+  const pageCount = raw.page_count === undefined || raw.page_count === null || raw.page_count === ""
+    ? null : raw.page_count;
+
+  if (synopsis.length > 3000) return { message: "Sinopsis maksimal 3000 karakter." };
+  if (pageCount !== null &&
+    (typeof pageCount !== "number" || !Number.isInteger(pageCount) ||
+     pageCount < 1 || pageCount > 10000)) {
+    return { message: "Jumlah halaman harus angka bulat 1–10000 atau dikosongkan." };
+  }
 
   if (!title || title.length > 200) {
     return {
@@ -363,6 +375,8 @@ function parseBook(
       isbn,
       category,
       stock,
+      synopsis,
+      page_count: pageCount as number | null,
     },
   };
 }
@@ -1162,6 +1176,8 @@ export default {
               isbn,
               category,
               stock,
+              synopsis,
+              page_count,
               cover_url,
               archived_at
             FROM books
@@ -1331,6 +1347,8 @@ export default {
               b.isbn,
               b.category,
               b.stock,
+              b.synopsis,
+              b.page_count,
               b.cover_url,
               b.archived_at
             FROM favorites f
@@ -1446,6 +1464,8 @@ export default {
               isbn,
               category,
               stock,
+              synopsis,
+              page_count,
               cover_url,
               archived_at
             FROM books
@@ -1484,6 +1504,8 @@ export default {
           isbn,
           category,
           stock,
+          synopsis,
+          page_count,
         } = parsed.value;
 
         try {
@@ -1495,16 +1517,20 @@ export default {
                   author,
                   isbn,
                   category,
-                  stock
+                  stock,
+                  synopsis,
+                  page_count
                 )
-              VALUES (?, ?, ?, ?, ?)
+              VALUES (?, ?, ?, ?, ?, ?, ?)
             `)
               .bind(
                 title,
                 author,
                 isbn,
                 category,
-                stock
+                stock,
+                synopsis,
+                page_count
               )
               .run();
 
@@ -1568,6 +1594,8 @@ export default {
           isbn,
           category,
           stock,
+          synopsis,
+          page_count,
         } = parsed.value;
 
         try {
@@ -1580,6 +1608,8 @@ export default {
                 isbn = ?,
                 category = ?,
                 stock = ?,
+                synopsis = ?,
+                page_count = ?,
                 updated_at = CURRENT_TIMESTAMP
               WHERE id = ?
             `)
@@ -1589,6 +1619,8 @@ export default {
                 isbn,
                 category,
                 stock,
+                synopsis,
+                page_count,
                 bookId
               )
               .run();
