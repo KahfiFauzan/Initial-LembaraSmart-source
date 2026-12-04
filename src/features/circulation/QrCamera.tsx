@@ -1,8 +1,10 @@
-import {useEffect,useId,useState} from "react";
+import {useEffect,useId,useState,useRef} from "react";
 import "./QrCamera.css";
 type Props={onScan:(code:string)=>void};
 export default function QrCamera({onScan}:Props){
  const id="ls-qr-"+useId().replace(/[^a-zA-Z0-9_-]/g,"");
+ const callback = useRef(onScan);
+ callback.current = onScan;
  const [enabled,setEnabled]=useState(false);
  const [error,setError]=useState("");
  useEffect(()=>{
@@ -16,7 +18,7 @@ export default function QrCamera({onScan}:Props){
     scanner=new Html5Qrcode(id,{verbose:false});
     await scanner.start({facingMode:"environment"},{fps:8,qrbox:{width:220,height:220}},(text)=>{
      if(mounted && /^LSB-\d{6}-\d{4,5}$/.test(text.trim().toUpperCase())){
-       onScan(text.trim().toUpperCase());setEnabled(false);
+       callback.current(text.trim().toUpperCase());setEnabled(false);
      }
     },()=>{});
     started=true;
@@ -24,7 +26,7 @@ export default function QrCamera({onScan}:Props){
    }catch(cause){if(mounted){setError(cause instanceof Error?cause.message:"Gagal membuka kamera.");setEnabled(false);}}
   })();
   return ()=>{mounted=false;if(started && scanner){void scanner.stop().then(()=>scanner?.clear()).catch(()=>{});}};
- },[enabled,id,onScan]);
+ },[enabled,id]);
  return <div className="qr-scanner">
   <div id={id} className={enabled?"qr-video active":"qr-video"} />
   <button type="button" className="button button-ghost" onClick={()=>{setError("");setEnabled(!enabled);}}>{enabled?"Tutup kamera":"Scan QR melalui kamera"}</button>
