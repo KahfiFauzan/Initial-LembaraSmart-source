@@ -17,7 +17,7 @@ try {
   });
   const cameraPath = join(process.cwd(), ".scanner-smoke", "QrCamera.js");
   const inputPath = join(process.cwd(), ".scanner-smoke", "ScannerInput.js");
-  const { validScanCode, cameraErrorMessage } = await import(pathToFileURL(cameraPath).href);
+  const { validScanCode, cameraErrorMessage, wrongScanCodeMessage } = await import(pathToFileURL(cameraPath).href);
   const { default: ScannerInput } = await import(pathToFileURL(inputPath).href);
 
   assert.equal(validScanCode("LSL-00000001", "loan"), true);
@@ -25,6 +25,8 @@ try {
   assert.equal(validScanCode("LSB-000001-0001", "loan"), false);
   assert.equal(validScanCode("LSL-00000001", "copy"), false);
   assert.equal(validScanCode("LSL-1 OR 1=1", "loan"), false);
+  assert.match(wrongScanCodeMessage("LSL-00000001","copy"),/QR PENGAJUAN.*bukan QR BUKU/);
+  assert.match(wrongScanCodeMessage("LSB-000001-0001","loan"),/QR BUKU.*bukan QR PENGAJUAN/);
 
   const namedError = name => Object.assign(new Error("Camera error"), {name});
   assert.match(cameraErrorMessage(namedError("NotAllowedError")), /ditolak|Izinkan/);

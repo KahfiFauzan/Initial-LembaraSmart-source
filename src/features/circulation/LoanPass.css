@@ -21,3 +21,11 @@
 .ls-pass-barcode{display:flex;align-items:center;flex-direction:column;gap:4px;margin:1px auto 15px;max-width:300px}
 .ls-pass-barcode svg.ls-code128{display:block;width:min(100%,280px);height:52px;max-width:100%}
 .ls-pass-barcode small{font-size:9px;color:#698293;text-align:center;line-height:1.5}
+
+/* Keep member ticket QR-only unless a laser 1D scanner is explicitly used. */
+.ls-pass-scan-note{font-size:12px;line-height:1.7;color:#5E7889;text-align:center;margin:17px 4px 0}
+.ls-pass-qr{margin-top:18px}
+.ls-pass-laser-toggle{display:block;margin:4px auto 16px;padding:6px 2px;background:transparent;border:0;border-bottom:1px solid #B4CDD9;color:#386E8C;font-size:11px;font-weight:600;cursor:pointer;text-align:center;line-height:1.5}
+.ls-pass-laser-toggle:hover{color:#112D46;border-bottom-color:#112D46}
+.ls-pass-laser-toggle:focus-visible{outline:2px solid #3B83B0;outline-offset:3px}
+.ls-pass-barcode{padding:12px 0;border-top:1px solid #E2E9EE}

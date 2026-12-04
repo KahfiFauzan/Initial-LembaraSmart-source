@@ -181,8 +181,8 @@ export default function CirculationPage({ user, books, focusLoanId, refresh, onO
         <span className="eyebrow light">LEMBARASMART / ALUR PEMINJAMAN FISIK</span>
         <h2 id="ls-circulation-title">{staff ? "Sirkulasi perpustakaan" : "Pinjaman saya"}</h2>
         <p>{staff
-          ? "Persetujuan dilakukan oleh petugas. Scan QR hanya saat penyerahan dan pengembalian buku fisik."
-          : "Pantau status pengajuanmu. Durasi pinjaman mulai dihitung setelah buku diserahkan petugas."}</p>
+          ? "ACC bisa melalui tombol atau scan QR pengajuan (LSL-...). Saat buku diserahkan dan dikembalikan, scan QR label buku fisik (LSB-...)."
+          : "Pantau pengajuan dan tunjukkan QR pengajuan kepada petugas. Durasi pinjam dimulai setelah buku fisik diserahkan."}</p>
       </header>
       {message && <p className="circulation-notice" role="status">{message}</p>}
       {error && <p className="circulation-error" role="alert">{error}</p>}
@@ -201,8 +201,8 @@ export default function CirculationPage({ user, books, focusLoanId, refresh, onO
               <div><h3>Persetujuan pengajuan</h3><p>Periksa peminjam dan buku, lalu pilih ACC atau Tolak. Belum perlu scan QR.</p></div>
             </header>
             <div className="circulation-loan-scan">
-              <strong>Scan QR pengajuan dari anggota</strong>
-              <p>Anggota memperlihatkan QR di menu Pinjaman Saya. Scan untuk mencari transaksi, bukan untuk otomatis menyetujuinya.</p>
+              <strong>QR pengajuan (LSL-...) — untuk ACC</strong>
+              <p>Anggota memperlihatkan QR dari Pinjaman Saya. Scan hanya untuk mencari pengajuan sebelum petugas klik ACC.</p>
               <ScannerInput id="ls-member-loan-code" label="Nomor QR pengajuan"
                 kind="loan" placeholder="LSL-00000001" value={loanQrCode}
                 disabled={busy} onChange={setLoanQrCode}
@@ -247,7 +247,7 @@ export default function CirculationPage({ user, books, focusLoanId, refresh, onO
           <section className="circulation-box circulation-step">
             <header className="circulation-step-title">
               <span className="circulation-step-number">02</span>
-              <div><h3>Serahkan buku fisik</h3><p>Pilih pengajuan yang disetujui, lalu scan QR pada eksemplar yang benar-benar diserahkan.</p></div>
+              <div><h3>Serahkan buku fisik</h3><p>Pilih pengajuan yang sudah ACC, lalu scan QR BUKU (LSB-...) yang ada pada label buku fisik. Bukan QR pengajuan anggota.</p></div>
             </header>
             <label htmlFor="ls-approved-loan">Pengajuan sudah ACC</label>
             <select id="ls-approved-loan" value={loanId} onChange={event => { setLoanId(event.target.value); setCheckoutCode(""); }}>
@@ -270,13 +270,14 @@ export default function CirculationPage({ user, books, focusLoanId, refresh, onO
               onClick={() => void action("/api/loans/" + loanId + "/checkout", { copy_code: checkoutCode })}>
               Konfirmasi penyerahan
             </button>
-            <p className="circulation-step-hint">Stok dan tanggal jatuh tempo diperbarui saat buku diserahkan, bukan saat ACC.</p>
+            <p className="circulation-step-hint">Stok dan tanggal jatuh tempo berubah setelah penyerahan dikonfirmasi.</p>
+            <button type="button" className="circulation-book-qr-link" onClick={onOpenLabels}>Lihat / cetak QR BUKU fisik (LSB-...) →</button>
           </section>
 
           <section className="circulation-box circulation-step">
             <header className="circulation-step-title">
               <span className="circulation-step-number">03</span>
-              <div><h3>Pengembalian buku</h3><p>Scan label untuk melihat transaksi, lalu konfirmasi pengembalian secara terpisah.</p></div>
+              <div><h3>Pengembalian buku</h3><p>Scan QR pada buku fisik yang dikembalikan (LSB-...), lalu periksa transaksi sebelum konfirmasi.</p></div>
             </header>
             <ScannerInput id="ls-return-qr" label="Kode QR / barcode eksemplar"
               kind="copy" placeholder="LSB-000001-0001" value={returnCode}
@@ -319,7 +320,7 @@ export default function CirculationPage({ user, books, focusLoanId, refresh, onO
             <div>
               <span className="eyebrow light">KARTU PENGAJUAN</span>
               <h3 id="ls-member-qr-title">QR Peminjaman Saya</h3>
-              <p>Perlihatkan QR ini kepada petugas agar pengajuanmu mudah ditemukan. QR bukan bukti bahwa buku sudah diserahkan.</p>
+              <p>QR ini untuk mencari dan menyetujui pengajuan. Saat buku diambil, petugas akan memindai QR berbeda yang ditempel pada buku fisik.</p>
             </div>
           </div>
           <div className="circulation-member-qr-grid">

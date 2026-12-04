@@ -12,6 +12,19 @@ export function validScanCode(value: string, kind: ScanKind): boolean {
     : /^LSB-\d{6}-\d{4,5}$/.test(code);
 }
 
+export function wrongScanCodeMessage(value: string, kind: ScanKind): string {
+  const code = value.trim().toUpperCase();
+  if (kind === "copy" && validScanCode(code, "loan")) {
+    return "Ini QR PENGAJUAN anggota (LSL-...), bukan QR BUKU. Untuk serah terima / pengembalian, scan QR LSB-... dari menu QR & Label Buku.";
+  }
+  if (kind === "loan" && validScanCode(code, "copy")) {
+    return "Ini QR BUKU fisik (LSB-...), bukan QR PENGAJUAN. Untuk ACC di langkah 01, scan QR LSL-... dari menu Pinjaman Saya.";
+  }
+  return kind === "loan"
+    ? "Kode tidak sesuai. Pada langkah 01 gunakan QR PENGAJUAN (LSL-...) dari akun anggota."
+    : "Kode tidak sesuai. Pada langkah 02–03 gunakan QR BUKU FISIK (LSB-...) dari label buku.";
+}
+
 export function cameraErrorMessage(cause: unknown): string {
   const error = cause instanceof Error ? cause : new Error(String(cause));
   const detail = `${error.name} ${error.message}`.toLowerCase();
@@ -70,6 +83,7 @@ export default function QrCamera({ onScan, kind = "copy" }: Props) {
     let started = false;
     let scanner: import("html5-qrcode").Html5Qrcode | null = null;
     let recognized = false;
+    let reportedWrong = false;
     let closed = false;
 
     const finish = async () => {
@@ -98,10 +112,15 @@ export default function QrCamera({ onScan, kind = "copy" }: Props) {
           },
         }, (raw) => {
           const code = raw.trim().toUpperCase();
-          if (!disposed && !recognized && validScanCode(code, kind)) {
+          if (disposed || recognized) return;
+          if (validScanCode(code, kind)) {
             recognized = true;
+            setError("");
             callback.current(code);
             setEnabled(false);
+          } else if (!reportedWrong && validScanCode(code, kind === "loan" ? "copy" : "loan")) {
+            reportedWrong = true;
+            setError(wrongScanCodeMessage(code, kind));
           }
         }, () => { /* Unrecognized frame is normal. */ });
         started = true;
@@ -160,9 +179,7 @@ export default function QrCamera({ onScan, kind = "copy" }: Props) {
       const raw = await scanner.scanFile(file, true);
       const code = raw.trim().toUpperCase();
       if (!validScanCode(code, kind)) {
-        setError(kind === "loan"
-          ? "Kode yang terbaca bukan QR pengajuan LSL-. Gunakan QR dari Pinjaman Saya."
-          : "Kode yang terbaca bukan label buku LSB-. Gunakan label buku fisik.");
+        setError(wrongScanCodeMessage(code, kind));
         return;
       }
       callback.current(code);

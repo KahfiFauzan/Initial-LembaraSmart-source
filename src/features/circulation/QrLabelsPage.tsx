@@ -26,9 +26,9 @@ function status(copy: CopyLabel) {
   return copy.retired_at ? "Ditarik dari koleksi" : copy.borrowed ? "Sedang dipinjam" : "Siap dipinjam";
 }
 
-export function PrintedLabel({ copy }: { copy: CopyLabel }) {
+export function PrintedLabel({ copy, includeLaserBarcode = false }: { copy: CopyLabel; includeLaserBarcode?: boolean }) {
   return (
-    <div className="ls-label-print-card">
+    <div className={`ls-label-print-card${includeLaserBarcode ? " with-barcode" : ""}`}>
       <div className="ls-label-print-head">
         <span className="ls-label-brand">LEMBARA<strong>SMART</strong></span>
         <span>INVENTARIS BUKU</span>
@@ -42,7 +42,7 @@ export function PrintedLabel({ copy }: { copy: CopyLabel }) {
           <small>Rak: {copy.rack_code || "Belum ditetapkan"}</small>
         </div>
       </div>
-      <div className="ls-label-print-barcode"><Code128Barcode value={copy.copy_code} /></div>
+      {includeLaserBarcode && <div className="ls-label-print-barcode"><Code128Barcode value={copy.copy_code} /></div>}
       <div className="ls-label-print-code">{copy.copy_code}</div>
     </div>
   );
@@ -54,6 +54,7 @@ export default function QrLabelsPage() {
   const [availability, setAvailability] = useState("active");
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [layout, setLayout] = useState<Format>("compact");
+  const [includeLaserBarcode, setIncludeLaserBarcode] = useState(false);
   const [printing, setPrinting] = useState<CopyLabel[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -193,15 +194,15 @@ export default function QrLabelsPage() {
           <header className="ls-qr-panel-title"><h2>Pratinjau label</h2><span>Siap dicetak</span></header>
           {active ? <>
             <div className="ls-qr-preview-paper">
-              <div className="ls-qr-preview-head"><span>LEMBARA<strong>SMART</strong></span><small>IDENTITAS EKSEMPLAR</small></div>
+              <div className="ls-qr-preview-head"><span>LEMBARA<strong>SMART</strong></span><small>QR BUKU FISIK</small></div>
               <QRCodeSVG value={active.copy_code} level="Q" marginSize={3} size={234} bgColor="#FFFFFF" fgColor="#112D46"/>
               <strong className="ls-qr-preview-code">{active.copy_code}</strong>
-              <div className="ls-qr-preview-linear"><Code128Barcode value={active.copy_code}/></div>
+              {includeLaserBarcode && <div className="ls-qr-preview-linear"><Code128Barcode value={active.copy_code}/></div>}
               <p className="ls-qr-preview-book">{active.title}</p>
               <p className="ls-qr-preview-author">{active.author}</p>
               <div className="ls-qr-preview-meta"><span>Eksemplar {active.copy_number}</span><span>{active.rack_code ? "Rak " + active.rack_code : "Rak belum diatur"}</span></div>
             </div>
-            <p className="ls-qr-note">QR dan barcode garis Code128 berisi kode eksemplar yang sama, bukan password. Scanner QR/2D membaca QR, sementara scanner laser 1D membaca barcode garis.</p>
+            <p className="ls-qr-note">QR ini adalah identitas buku fisik (LSB-...), untuk scan ketika buku diserahkan dan dikembalikan. Tidak dipakai untuk ACC pengajuan anggota.</p>
           </> : <p className="ls-qr-placeholder">Pilih eksemplar untuk melihat QR ukuran besar.</p>}
           <div className="ls-qr-print-actions">
             <label>Ukuran kertas label
@@ -209,6 +210,11 @@ export default function QrLabelsPage() {
                 <option value="compact">Kecil (62 × 46 mm)</option>
                 <option value="medium">Sedang (92 × 64 mm)</option>
               </select>
+            </label>
+            <label className="ls-qr-label-extra-option">
+              <input type="checkbox" checked={includeLaserBarcode}
+                onChange={event => setIncludeLaserBarcode(event.target.checked)} />
+              Tambahkan barcode garis (opsional, hanya untuk scanner laser 1D)
             </label>
             <button className="ls-qr-print-primary" type="button" disabled={!active}
               onClick={() => active && startPrint([active])}>Cetak label ini</button>
@@ -221,7 +227,7 @@ export default function QrLabelsPage() {
 
       {createPortal(
         <div className={"ls-label-print-grid format-" + layout} aria-hidden="true">
-          {printing.map(copy => <PrintedLabel key={copy.id} copy={copy}/>)}
+          {printing.map(copy => <PrintedLabel key={copy.id} copy={copy} includeLaserBarcode={includeLaserBarcode}/>)}
         </div>,
         printRoot
       )}
