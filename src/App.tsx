@@ -44,6 +44,7 @@ const BLANK_BOOK: BookForm = {
   stock: 1,
   synopsis: "",
   page_count: null,
+  replacement_price_idr: null,
 };
 
 export default function App() {
@@ -431,6 +432,7 @@ export default function App() {
       stock: book.stock,
       synopsis: book.synopsis ?? "",
       page_count: book.page_count ?? null,
+      replacement_price_idr: book.replacement_price_idr ?? null,
     });
 
     setNewCover(null);
