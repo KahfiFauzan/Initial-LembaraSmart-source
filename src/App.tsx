@@ -52,7 +52,7 @@ export default function App() {
   const [registerEmail, setRegisterEmail] = useState("");
   const [user, setUser] =
     useState<User | null>(null);
-  const [googleLinked, setGoogleLinked] = useState(false);
+  const [, setGoogleLinked] = useState(false);
   const [setupRequired, setSetupRequired] = useState(false);
   const [adminInviteToken, setAdminInviteToken] = useState("");
 
@@ -788,7 +788,7 @@ export default function App() {
 
   return (
     <div className="site">
-      <SiteHeader user={user} googleLinked={googleLinked} setupRequired={setupRequired} view={view} busy={busy} setView={setView} setFormOpen={setFormOpen} onLogin={() => {resetMessages();setAuthMode("login");setForgotOpen(false);}} onLogout={() => void logout()} onLinkGoogle={() => handleGoogle(true)} onViewLoan={(id) => { setSelectedLoanId(id); setView("loans"); }} />
+      <SiteHeader user={user} setupRequired={setupRequired} view={view} busy={busy} setView={setView} setFormOpen={setFormOpen} onLogin={() => {resetMessages();setAuthMode("login");setForgotOpen(false);}} onLogout={() => void logout()} onViewLoan={(id) => { setSelectedLoanId(id); setView("loans"); }} />
 
       <main className="main">
         {setupRequired && user ? (
