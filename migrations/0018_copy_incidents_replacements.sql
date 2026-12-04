@@ -35,6 +35,26 @@ CREATE INDEX idx_incident_status ON copy_incidents(status,reported_at DESC);
 CREATE UNIQUE INDEX idx_one_open_incident_per_copy ON copy_incidents(copy_id)
   WHERE status IN ('pending','confirmed');
 
+-- A reader may hold at most three simultaneous applications/loans
+-- (pending + active). Old returned/rejected/cancelled rows do not count.
+CREATE TRIGGER trg_max_three_open_loans_insert
+BEFORE INSERT ON loan_requests
+WHEN NEW.status IN ('pending','active')
+BEGIN
+ SELECT RAISE(ABORT,'maximum three open loans')
+ WHERE (SELECT COUNT(*) FROM loan_requests
+   WHERE user_id=NEW.user_id AND status IN ('pending','active'))>=3;
+END;
+CREATE TRIGGER trg_max_three_open_loans_update
+BEFORE UPDATE OF status,user_id ON loan_requests
+WHEN NEW.status IN ('pending','active')
+ AND (OLD.status NOT IN ('pending','active') OR NEW.user_id!=OLD.user_id)
+BEGIN
+ SELECT RAISE(ABORT,'maximum three open loans')
+ WHERE (SELECT COUNT(*) FROM loan_requests
+   WHERE user_id=NEW.user_id AND status IN ('pending','active') AND id!=OLD.id)>=3;
+END;
+
 -- The application checks ownership, but SQL also rejects stale or impossible
 -- incident records if the copy was retired or the loan changed concurrently.
 CREATE TRIGGER trg_copy_incident_report_validate
