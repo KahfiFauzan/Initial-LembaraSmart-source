@@ -43,6 +43,7 @@ export default function BookCard({ book, saved, busy, onSave, onDetails, onBorro
           </button>
         </h3>
         <p>{book.author}</p>
+        {book.page_count != null && <p className="ls-book-pages" title="Jumlah halaman sesuai edisi buku yang tercatat">{book.page_count.toLocaleString("id-ID")} halaman</p>}
         <div className="ls-book-bottom">
           <span className={book.stock > 0 ? "ls-book-stock" : "ls-book-stock unavailable"}>
             <span className="ls-stock-dot" aria-hidden="true" />
