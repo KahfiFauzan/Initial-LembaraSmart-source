@@ -11,6 +11,7 @@ type Props = {
 type ApiMessage = {
   success: boolean;
   message?: string;
+  delivery?: "email" | "local";
 };
 
 async function requestReset(
@@ -52,6 +53,7 @@ export default function ForgotPassword({
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+  const [delivery, setDelivery] = useState<"email" | "local" | null>(null);
 
   async function send(
     event?: FormEvent<HTMLFormElement>
@@ -70,11 +72,8 @@ export default function ForgotPassword({
         { email }
       );
 
-      setNotice(
-        result.message ||
-        "Periksa email untuk mendapatkan kode."
-      );
-
+      setDelivery(result.delivery || null);
+      setNotice(result.message || "Jika email terdaftar, periksa Inbox atau Spam untuk kode pemulihan.");
       setStage("code");
     } catch (cause) {
       setError(
@@ -147,7 +146,7 @@ export default function ForgotPassword({
         {stage === "email"
           ? "Masukkan email akun LembaraSmart untuk meminta kode pemulihan."
           : stage === "code"
-            ? "Masukkan kode 6 digit dan buat password baru."
+            ? "Masukkan kode 6 digit dari email akunmu, lalu buat password baru."
             : "Password baru sudah tersimpan."}
       </p>
 
@@ -197,6 +196,20 @@ export default function ForgotPassword({
               : "Minta Kode Reset"}
           </button>
         </form>
+      )}
+
+      {stage === "code" && delivery === "local" && (
+        <p className="forgot-delivery-note" role="status">
+          Mode pengujian lokal: kode OTP tidak dikirim ke inbox Gmail.
+          Kode hanya ada pada terminal Worker sampai pengiriman email dikonfigurasi.
+        </p>
+      )}
+
+      {stage === "code" && delivery === "email" && (
+        <p className="forgot-delivery-note" role="status">
+          Buka aplikasi Gmail di HP, lalu periksa Inbox atau Spam untuk
+          kode pemulihan LembaraSmart. Kode berlaku selama 5 menit.
+        </p>
       )}
 
       {stage === "code" && (
