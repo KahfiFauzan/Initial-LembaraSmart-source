@@ -110,6 +110,11 @@ export default function CirculationPage({ user, books, focusLoanId, refresh, onO
     try {
       const result = await api(url, jsonRequest("POST", payload));
       setMessage(result.message || "Berhasil diproses.");
+      if (url.endsWith("/approve") && scannedLoan) {
+        setScannedLoan(null);
+        setLoanQrCode("");
+        setLoanId(String(scannedLoan.id));
+      }
       if (url.endsWith("/checkout")) { setLoanId(""); setCheckoutCode(""); }
       if (url.endsWith("/return")) { setReturnCode(""); setReturnPreview(null); }
       await reload();
