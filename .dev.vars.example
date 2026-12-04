@@ -1,0 +1,9 @@
+# Cloudflare Worker LOCAL settings. Copy to .dev.vars (gitignored).
+# Do not overwrite an existing .dev.vars containing a real OTP secret.
+# Firebase Project ID MUST equal VITE_FIREBASE_PROJECT_ID in .env.local.
+FIREBASE_PROJECT_ID="your-firebase-project"
+# Replace with your own random string of 32+ characters.
+PASSWORD_RESET_SECRET="REPLACE_WITH_UNIQUE_RANDOM_SECRET_AT_LEAST_32_CHARS"
+# Email OTP delivery is optional in LOCAL mode; see docs/FIREBASE-GOOGLE-AUTH.md.
+# RESEND_API_KEY=""
+# MAIL_FROM=""
