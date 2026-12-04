@@ -149,10 +149,10 @@ export async function circulationRoute(req:Request,env:Env,user:Member,url:URL):
   const raw=await req.json().catch(()=>null) as {copy_code?:unknown}|null;
   const code=typeof raw?.copy_code==="string"?raw.copy_code.trim().toUpperCase():"";
   if(!/^LSB-\d{6}-\d{4,5}$/.test(code))return fail("Kode eksemplar tidak valid.");
-  const copy=await db.prepare("SELECT id,book_id FROM book_copies WHERE copy_code=? AND retired_at IS NULL
+  const copy=await db.prepare(`SELECT id,book_id FROM book_copies WHERE copy_code=? AND retired_at IS NULL
     AND condition_state='good'
     AND NOT EXISTS(SELECT 1 FROM copy_incidents WHERE copy_id=book_copies.id
-      AND status IN ('pending','confirmed'))").bind(code).first<{id:number;book_id:number}>();
+      AND status IN ('pending','confirmed'))`).bind(code).first<{id:number;book_id:number}>();
   const loan=await db.prepare("SELECT id,book_id,duration_days,status,approved_at FROM loan_requests WHERE id=?").bind(loanId)
    .first<{id:number;book_id:number;duration_days:number;status:string;approved_at:number|null}>();
   if(!copy||!loan||copy.book_id!==loan.book_id||loan.status!=="pending")
