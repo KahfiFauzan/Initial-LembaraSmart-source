@@ -199,3 +199,5 @@
 .account>.button-primary{padding:8px 10px;font-size:11px}
 .nav{gap:17px}
 }
+
+@media(max-width:700px){.header-inner>.brand{grid-row:1;grid-column:1}.header-inner>.account{grid-row:1;grid-column:2}.header-inner>.nav{grid-row:2;grid-column:1/-1}}
