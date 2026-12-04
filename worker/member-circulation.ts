@@ -121,7 +121,8 @@ export async function memberCirculationRoute(
       "SELECT l.user_id,l.due_at,c.copy_code FROM loan_requests l " +
       "JOIN book_copies c ON c.id=l.copy_id " +
       "WHERE l.id=? AND l.status='active' " +
-      "AND NOT EXISTS (SELECT 1 FROM book_loss_cases i WHERE i.loan_id=l.id AND i.status='reported')"
+      "AND NOT EXISTS (SELECT 1 FROM book_loss_cases i WHERE i.loan_id=l.id AND i.status='reported') " +
+      "AND NOT EXISTS (SELECT 1 FROM book_damage_cases d WHERE d.loan_id=l.id AND d.status='reported')"
     ).bind(loanId).first<{ user_id:number;due_at:number;copy_code:string }>();
     if (!loan || memberId !== loan.user_id) return err("Pinjaman tidak aktif atau masih tercatat hilang.", 409);
     const now = Date.now();
@@ -129,7 +130,8 @@ export async function memberCirculationRoute(
     const update = await db.prepare(
       "UPDATE loan_requests SET status='returned',returned_at=?,fine_idr=? " +
       "WHERE id=? AND user_id=? AND status='active' " +
-      "AND NOT EXISTS(SELECT 1 FROM book_loss_cases i WHERE i.loan_id=loan_requests.id AND i.status='reported')"
+      "AND NOT EXISTS(SELECT 1 FROM book_loss_cases i WHERE i.loan_id=loan_requests.id AND i.status='reported') " +
+      "AND NOT EXISTS(SELECT 1 FROM book_damage_cases d WHERE d.loan_id=loan_requests.id AND d.status='reported')"
     ).bind(now,fine,loanId,memberId).run();
     if (!update.meta.changes) return err("Pengembalian sudah diproses.", 409);
     try { await addNotification(db, memberId, loanId, "loan-returned",
@@ -155,6 +157,8 @@ export async function memberCirculationRoute(
     ).bind(loanId).first<{id:number;book_id:number;copy_id:number;user_id:number;status:string;
       copy_code:string;isbn:string;title:string}>();
     if (!loan || loan.status !== "active") return err("Hanya pinjaman aktif yang bisa dilaporkan hilang.",409);
+    const damaged=await db.prepare("SELECT id FROM book_damage_cases WHERE loan_id=?").bind(loanId).first();
+    if(damaged)return err("Buku sudah dilaporkan rusak dan tidak boleh dilaporkan hilang.",409);
     try {
       await db.prepare(
         "INSERT INTO book_loss_cases(loan_id,book_id,old_copy_id,old_copy_code,old_isbn," +
@@ -227,6 +231,11 @@ export async function memberCirculationRoute(
           "UPDATE loan_requests SET status='returned',returned_at=?,fine_idr=? " +
           "WHERE id=? AND status='active'"
         ).bind(now,fine,loanId),
+        // Old copy was retired. New original book has been physically received,
+        // so this explicitly restores available stock. Updated return trigger
+        // intentionally skips retired copies to prevent phantom inventory.
+        db.prepare("UPDATE books SET stock=stock+1,updated_at=CURRENT_TIMESTAMP WHERE id=?")
+          .bind(row.book_id),
       ]);
       if (results.some(x => x.meta.changes !== 1)) {
         // Every branch is expected to mutate exactly one row. This should
@@ -247,6 +256,110 @@ export async function memberCirculationRoute(
     return ok({message:"Penggantian buku asli berhasil dicatat.",
       old_copy_code:row.old_copy_code,new_copy_code:newCode,
       replacement_isbn:isbn,fine_idr:fine});
+  }
+
+
+  // 50,000 IDR late fine (once per two days overdue) is assessed separately.
+  // Staff physically inspects a damaged book and sets a real price in Kelola Buku.
+  const damaged = path.match(/^\/api\/loans\/(\d+)\/damage-report$/);
+  if(method==="POST"&&damaged){
+    if(!isStaff(user))return err("Hanya petugas dapat mencatat kerusakan.",403);
+    const loanId=idFrom(damaged[1]);
+    if(!goodId(loanId))return err("Nomor pinjaman tidak valid.");
+    const body=await request.json().catch(()=>null) as {notes?:unknown;physically_received?:unknown}|null;
+    const notes=typeof body?.notes==="string"?body.notes.trim():"";
+    if(body?.physically_received!==true||notes.length<5||notes.length>500)
+      return err("Petugas harus memeriksa buku fisik dan menulis kondisi kerusakan (5–500 karakter).");
+    const row=await db.prepare(
+      "SELECT l.id,l.user_id,l.book_id,l.copy_id,l.status,l.due_at,"+
+      "c.copy_code,b.title,b.replacement_price_idr "+
+      "FROM loan_requests l JOIN books b ON b.id=l.book_id "+
+      "JOIN book_copies c ON c.id=l.copy_id "+
+      "WHERE l.id=? AND l.status='active'"
+    ).bind(loanId).first<{id:number;user_id:number;book_id:number;copy_id:number;
+      due_at:number;status:string;copy_code:string;title:string;replacement_price_idr:number|null}>();
+    if(!row)return err("Hanya buku yang sedang dipinjam dapat dilaporkan rusak.",409);
+    if(!row.replacement_price_idr)return err("Atur harga penggantian buku di Kelola Buku dahulu.",409);
+    const previous=await db.prepare(
+      "SELECT (SELECT COUNT(*) FROM book_loss_cases WHERE loan_id=?) AS lost,"+
+      "(SELECT COUNT(*) FROM book_damage_cases WHERE loan_id=?) AS damaged"
+    ).bind(loanId,loanId).first<{lost:number;damaged:number}>();
+    if((previous?.lost??0)>0||(previous?.damaged??0)>0)
+      return err("Buku sudah mempunyai laporan kehilangan atau kerusakan.",409);
+    const now=Date.now(), lateFine=calculateLateFine(row.due_at,now);
+    try {
+      await db.batch([
+        db.prepare("INSERT INTO book_damage_cases("+
+          "loan_id,book_id,old_copy_id,old_copy_code,amount_idr,notes,reported_at,reported_by) "+
+          "VALUES(?,?,?,?,?,?,?,?)")
+          .bind(row.id,row.book_id,row.copy_id,row.copy_code,row.replacement_price_idr,notes,now,user.id),
+        db.prepare("UPDATE loan_requests SET fine_idr=? WHERE id=? AND status='active'")
+          .bind(lateFine,row.id),
+      ]);
+    }catch(cause){
+      if(cause instanceof Error&&/UNIQUE|constraint/i.test(cause.message))
+        return err("Laporan kerusakan sudah ada.",409);
+      throw cause;
+    }
+    try{await addNotification(db,row.user_id,loanId,"book-damaged",
+      "Kerusakan buku tercatat",
+      "Kode "+row.copy_code+". Biaya penggantian "+row.replacement_price_idr+
+      " rupiah. Denda telat "+lateFine+" rupiah. Periksa tagihan QRIS.");}
+    catch{console.error("Gagal mencatat notifikasi kerusakan.");}
+    return ok({message:"Buku rusak tercatat. Denda telat dibekukan pada tanggal pemeriksaan. Menunggu pembayaran dan penyelesaian petugas.",
+      copy_code:row.copy_code,damage_idr:row.replacement_price_idr,late_idr:lateFine},201);
+  }
+
+  const settleDamage=path.match(/^\/api\/loans\/(\d+)\/damage-settle$/);
+  if(method==="POST"&&settleDamage){
+    if(!isStaff(user))return err("Hanya petugas dapat menyelesaikan kasus kerusakan.",403);
+    const loanId=idFrom(settleDamage[1]);
+    const body=await request.json().catch(()=>null) as {confirmed?:unknown}|null;
+    if(!goodId(loanId)||body?.confirmed!==true)return err("Konfirmasikan kerusakan dan kondisi eksemplar.");
+    const row=await db.prepare(
+      "SELECT d.id,d.amount_idr,d.old_copy_id,l.user_id,l.book_id,l.fine_idr,l.status AS loan_status "+
+      "FROM book_damage_cases d JOIN loan_requests l ON l.id=d.loan_id "+
+      "WHERE d.loan_id=? AND d.status='reported'"
+    ).bind(loanId).first<{id:number;amount_idr:number;old_copy_id:number;
+      user_id:number;book_id:number;fine_idr:number;loan_status:string}>();
+    if(!row||row.loan_status!=="active")return err("Laporan kerusakan sudah selesai atau tidak ditemukan.",409);
+    const totals=await db.prepare(
+      "SELECT COALESCE(SUM(claimed_idr),0) AS paid FROM fine_payment_claims "+
+      "WHERE loan_id=? AND status='verified'"
+    ).bind(loanId).first<{paid:number}>();
+    if((totals?.paid??0)<row.amount_idr+row.fine_idr)
+      return err("Pembayaran harga penggantian dan denda telat belum terverifikasi seluruhnya.",409);
+    const now=Date.now();
+    // Physical copy is retired first; updated return trigger then leaves the
+    // available stock unchanged. Replacement may be bought later as new stock.
+    const results=await db.batch([
+      db.prepare("UPDATE book_copies SET retired_at=? WHERE id=? AND retired_at IS NULL")
+        .bind(now,row.old_copy_id),
+      db.prepare("UPDATE book_damage_cases SET status='settled',settled_at=?,settled_by=? "+
+        "WHERE id=? AND status='reported'").bind(now,user.id,row.id),
+      db.prepare("UPDATE loan_requests SET status='returned',returned_at=? "+
+        "WHERE id=? AND status='active'").bind(now,loanId),
+    ]);
+    if(results.some(result=>result.meta.changes!==1))
+      return err("Catatan kerusakan tidak konsisten; jangan ulangi sebelum diperiksa.",409);
+    try{await addNotification(db,row.user_id,loanId,"book-damage-settled",
+      "Kerusakan buku selesai","Pembayaran diverifikasi; buku lama dikeluarkan dari inventaris peminjaman.");}
+    catch{console.error("Gagal mencatat notifikasi penyelesaian kerusakan.");}
+    return ok({message:"Kerusakan selesai. Kode eksemplar lama ditarik, stok tidak bertambah hingga buku pengganti dibeli."});
+  }
+
+  if(method==="GET"&&path==="/api/damage-cases"){
+    const all=isStaff(user)&&url.searchParams.get("scope")==="all";
+    const query=db.prepare(
+      "SELECT d.id,d.loan_id,d.status,d.old_copy_code,d.amount_idr,d.notes,d.reported_at,"+
+      "d.settled_at,d.settled_by,l.user_id,l.fine_idr AS late_idr,"+
+      "b.title,u.display_name AS borrower FROM book_damage_cases d "+
+      "JOIN loan_requests l ON l.id=d.loan_id "+
+      "JOIN books b ON b.id=d.book_id JOIN users u ON u.id=l.user_id "+
+      (all?"":"WHERE l.user_id=? ")+ "ORDER BY d.reported_at DESC LIMIT 150"
+    );
+    const rows=await(all?query:query.bind(user.id)).all();
+    return ok({data:rows.results});
   }
 
   const listLoss = path === "/api/loss-cases";
