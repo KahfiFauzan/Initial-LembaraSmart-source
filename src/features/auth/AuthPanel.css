@@ -68,3 +68,18 @@
 
 .google-auth-separator { display:flex; align-items:center; gap:12px; margin:18px 0 13px; color:#708698; font-size:12px; }
 .google-auth-separator::before,.google-auth-separator::after { content:""; flex:1; height:1px; background:#dce5e9; }
+
+/* Auth layout uses semantic theme colors and mobile-size inputs */
+.auth-panel{background:var(--ls-paper);border-color:var(--ls-border);color:var(--ls-navy);box-shadow:0 12px 30px var(--ls-shadow)}
+.auth-form input{background:var(--ls-input);border:1px solid var(--ls-border);color:var(--ls-navy);font-size:14px;min-height:46px}
+.auth-form label{color:var(--ls-navy);font-size:13px}
+.form-switch{color:var(--ls-muted)}.form-switch button{color:var(--ls-blue)}
+.google-auth-separator{color:var(--ls-muted)}
+.google-auth-separator::before,.google-auth-separator::after{background:var(--ls-border)}
+@media(max-width:610px){
+.auth-panel{margin:22px auto;padding:22px 18px;border-radius:10px}
+.auth-panel h2{font-size:clamp(31px,8vw,37px)}
+.auth-panel .section-head{gap:12px}
+.auth-form{gap:14px}
+.auth-form input{font-size:16px}
+}
