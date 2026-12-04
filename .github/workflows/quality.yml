@@ -31,6 +31,8 @@ jobs:
         run: npm run lint
       - name: Run isolated SQLite migration checks
         run: python3 tests/check_migrations.py
+      - name: React XSS encoding regression (server-rendered component)
+        run: node tests/xss-render.mjs
       - name: Security API integration (isolated Worker and local D1)
         timeout-minutes: 5
         run: node tests/security-api.mjs
