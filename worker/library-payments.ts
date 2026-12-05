@@ -102,7 +102,7 @@ export async function libraryPaymentsRoute(request:Request,env:Env,user:User,url
     const inputs=url.searchParams.getAll("amount_idr");
     const raw=inputs.length?inputs[0]:null;
     const amount=raw===null?150000:
-      (/^[1-9]\\d{0,8}$/.test(raw)?Number(raw):NaN);
+      (/^[1-9]\d{0,8}$/.test(raw)?Number(raw):NaN);
     if(inputs.length>1||!Number.isSafeInteger(amount)||amount<1000||amount>100_000_000)
       return fail("Nominal uji harus bilangan bulat Rp1.000 sampai Rp100.000.000.",400);
     const merchant=await effectiveMerchantQris(db);
