@@ -3,6 +3,7 @@ import { isDemoEmail, isDirectLocalRequest } from "./local-access";
 import { accountSetupRequired, accountSetupRoute } from "./account-setup";
 import { adminInvitationsRoute } from "./admin-invitations";
 import { ownerTeamRoute } from "./owner-team";
+import { ownerAnalyticsRoute } from "./owner-analytics";
 import { registrationRoute } from "./registration";
 import { circulationRoute } from "./circulation";
 import { memberCirculationRoute } from "./member-circulation";
@@ -1307,6 +1308,9 @@ export default {
       if (await accountSetupRequired(env.DB, user.id)) {
         return fail("Selesaikan aktivasi akun: verifikasi email baru dan ganti password dahulu.", 403);
       }
+
+      const ownerAnalytics = await ownerAnalyticsRoute(request, env, user);
+      if (ownerAnalytics) return ownerAnalytics;
 
       const ownerTeam = await ownerTeamRoute(request, env, user, url);
       if (ownerTeam) return ownerTeam;
