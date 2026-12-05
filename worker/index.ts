@@ -11,6 +11,7 @@ import { bookApprovalsRoute } from "./book-approvals";
 import { registrationRoute } from "./registration";
 import { circulationRoute } from "./circulation";
 import { memberCirculationRoute } from "./member-circulation";
+import { devLoanTimeRoute } from "./dev-loan-time";
 import { libraryPaymentsRoute } from "./library-payments";
 import { rackRoute } from "./racks";
 import { firebaseGoogleRoute } from "./firebase-auth";
@@ -1199,6 +1200,11 @@ export default {
       if (await accountSetupRequired(env.DB, user.id)) {
         return fail("Selesaikan aktivasi akun: verifikasi email baru dan ganti password dahulu.", 403);
       }
+
+      // Dev-only loan due-date sandbox is gated by direct loopback + staff role.
+      // It never runs on public hosts, even when the repository is deployed.
+      const devTime = await devLoanTimeRoute(request, env, user, url);
+      if (devTime) return devTime;
 
       const ownerAnalytics = await ownerAnalyticsRoute(request, env, user);
       if (ownerAnalytics) return ownerAnalytics;
