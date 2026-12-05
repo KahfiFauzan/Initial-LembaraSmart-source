@@ -43,13 +43,18 @@ export function createPeminjamanBukuActions(state: AppState) {
   }
 
   async function submitLoan(durationDays: number) {
-    if (!borrowBook || busy || durationDays < 1 || durationDays > 7) return;
+    const local=typeof window!=="undefined"&&
+      ["localhost","127.0.0.1","[::1]"].includes(window.location.hostname.toLowerCase());
+    const trial=durationDays===0&&local;
+    if (!borrowBook || busy || (!trial&&(durationDays<1||durationDays>7))) return;
     setBusy(true);
     resetMessages();
     try {
       const result = await api("/api/loans", jsonRequest("POST", {
         book_id: borrowBook.id,
-        duration_days: durationDays,
+        // The test flag never changes the persisted CHECK(1..7) schema.
+        duration_days: trial ? 1 : durationDays,
+        ...(trial ? {test_duration_minutes:2} : {}),
       }));
       setBorrowBook(null);
       setSelectedLoanId(Number(result.id) || null);
