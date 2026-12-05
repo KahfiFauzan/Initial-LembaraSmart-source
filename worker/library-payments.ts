@@ -1,5 +1,6 @@
 import {parseMerchantStaticQris,previewQrisWithAmount,QrisPayloadError} from "./qris-amount-preview";
 import {DEFAULT_MERCHANT_QRIS} from "../src/shared/defaultMerchantQris";
+import {QRIS_FINE_PRESETS} from "../src/features/Pembayaran/qrisFineCategories";
 /** Late fines are examples of library policy, not automatic merchant charges. */
 const DAY = 86_400_000;
 export const LATE_FINE_PER_2_DAYS = 50_000;
@@ -93,6 +94,31 @@ async function sums(db:D1Database, loanId:number){
 }
 export async function libraryPaymentsRoute(request:Request,env:Env,user:User,url:URL):Promise<Response|null>{
   const db=env.DB,path=url.pathname,method=request.method;
+  // Fixed QRIS preview templates are deterministic: staff can select
+  // categories already available on both operational dashboards without
+  // repeatedly generating values in Owner settings or persisting QR images.
+  // These are NOT invoices; an actual member's fee must come from D1.
+  if(method==="GET"&&path==="/api/library-qris/staff-presets"){
+    if(!staff(user))return fail("Hanya Admin dan Owner boleh membuka katalog QRIS uji.",403);
+    const merchant=await effectiveMerchantQris(db);
+    const staticPayload=merchant.payload;
+    if(!staticPayload)
+      return fail("QRIS pilihan Owner belum dapat dibaca. Minta Owner memperbarui QRIS statis.",409);
+    try{
+      const data=QRIS_FINE_PRESETS.map(preset=>{
+        const generated=previewQrisWithAmount(staticPayload,preset.amountIdr);
+        return {
+          id:preset.id,category:preset.category,title:preset.title,
+          description:preset.description,amount_idr:generated.amountIdr,
+          qris_payload:generated.payload,merchant_name:generated.merchantName,
+          experimental:true,auto_settled:false
+        };
+      });
+      return ok({data,using_default:merchant.usingDefault,
+        warning:"Katalog ini hanya uji pemindaian, bukan tagihan anggota atau QRIS dinamis resmi."});
+    }catch(cause){if(cause instanceof QrisPayloadError)return fail(cause.message,409);throw cause;}
+  }
+
   // Owner-only merchant compatibility sandbox. An optional amount_idr allows
   // testing arbitrary amounts without changing an actual loan or payment claim.
   // No query parameter on /api/loans/:id/qris-preview may override its D1 bill.

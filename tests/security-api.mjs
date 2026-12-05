@@ -451,6 +451,41 @@ async function main(){
     "non-Owner cannot generate arbitrary merchant QR previews");
   report("Owner can test 50k-300k or custom merchant QRIS amount without changing member bills");
 
+  // All fixed QRIS category previews are available immediately to Admin and
+  // Owner, including without clicking Generate in Owner settings.
+  mustStatus(await reqAs(reader,"/api/library-qris/staff-presets","GET"),403,
+    "regular members cannot fetch staff-wide QRIS tariff catalog");
+  const readyOwner=mustStatus(await reqAs(owner,
+    "/api/library-qris/staff-presets","GET"),200,
+    "Owner accesses prefilled QRIS presets from real merchant").json;
+  const readyAdmin=mustStatus(await reqAs(admin,
+    "/api/library-qris/staff-presets","GET"),200,
+    "Admin has same ready-to-display QRIS catalog as Owner").json;
+  assert.equal(readyOwner.data.length,12);
+  assert.deepEqual(readyAdmin.data,readyOwner.data);
+  for(const [id,amount,kind] of [
+    ["late-1-2",50000,"overdue"],["late-3-4",100000,"overdue"],
+    ["late-5-6",150000,"overdue"],["late-7-8",200000,"overdue"],
+    ["late-9plus",250000,"overdue"],
+    ["damaged",150000,"incident"],["lost",150000,"incident"],
+    ["damage-late-3-4",250000,"damage-overdue"],
+    ["damage-late-9plus",400000,"damage-overdue"]
+  ]){
+    const item=readyAdmin.data.find(p=>p.id===id);
+    assert.ok(item,"preset should exist "+id);
+    assert.equal(item.category,kind);
+    assert.equal(item.amount_idr,amount);
+    assert.equal(item.merchant_name,"Rexxaz Store");
+    assert.equal(item.experimental,true);
+    assert.equal(item.auto_settled,false);
+    assert.ok(item.qris_payload.includes("54"+
+      String(String(amount).length).padStart(2,"0")+amount));
+    assert.ok(item.qris_payload.endsWith(qrisCrc(item.qris_payload.slice(0,-4))));
+  }
+  assert.ok(!("loan_id" in readyAdmin.data[0]),
+    "preset is not an invoice or specific user's payment order");
+  report("Admin and Owner both have ready QRIS code options by overdue, damaged and lost category");
+
   report("Original owner QRIS available by default without seeding; Owner can replace it");
 
   // Experimental amount from the merchant's original QRIS is Owner-only setup
@@ -470,6 +505,15 @@ async function main(){
     "member can see trusted merchant settings").json;
   assert.equal(publicSettings.experimental_amount_ready,true);
   assert.equal(publicSettings.merchant_name,"TEST MERCHANT");
+  const replacedCatalog=mustStatus(await reqAs(admin,
+    "/api/library-qris/staff-presets","GET"),200,
+    "staff QRIS catalog must use newly uploaded Owner merchant").json;
+  assert.equal(replacedCatalog.data.length,12);
+  assert.ok(replacedCatalog.data.every(entry=>entry.merchant_name==="TEST MERCHANT"),
+    "staff catalog must not keep codes of old merchant after an Owner replacement");
+  assert.notEqual(replacedCatalog.data[0].qris_payload,readyAdmin.data[0].qris_payload,
+    "replaced merchant changes QR payload of every preset");
+
   assert.equal(publicSettings.using_default,false,
     "Owner-uploaded merchant must override builtin REXXAZ STORE, including future QR previews");
   assert.ok(!("static_qris_payload" in publicSettings),
