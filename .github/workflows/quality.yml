@@ -87,6 +87,8 @@ jobs:
         run: node tests/check-two-minute-borrow.mjs
       - name: Validate separate fines and Owner QRIS pages and browser URLs
         run: node tests/check-payment-feature-pages.mjs
+      - name: Verify dedicated login, dashboard, loans, book and billing URLs
+        run: node tests/check-page-routes.mjs
       - name: React XSS encoding regression (server-rendered component)
         run: node tests/xss-render.mjs
       - name: Test library fine policy (Rp50,000 every two overdue days)
