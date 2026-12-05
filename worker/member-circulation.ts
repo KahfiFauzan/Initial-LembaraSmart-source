@@ -45,7 +45,7 @@ export async function memberCirculationRoute(
       "LEFT JOIN book_damage_cases d ON d.loan_id=l.id " +
       "WHERE l.user_id=? AND l.status IN ('pending','active') " +
       "ORDER BY l.requested_at DESC LIMIT 100"
-    ).bind(memberId).all();
+    ).bind(memberId).all<Loan>();
     return ok({ member, data: await annotateLocalBorrowMinutes(db,request,url,loans.results) });
   }
 
