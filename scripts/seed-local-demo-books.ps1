@@ -1,6 +1,6 @@
 <#
 Add demo books to the LOCAL Cloudflare D1 database only.
-Requires migrations through 0021 to be applied. Existing users, loans,
+Requires migrations through 0020 to be applied. Existing users, loans,
 book metadata, and real remote/production D1 are not deleted or changed.
 This adds fictional test inventory; DO NOT run against a real library catalog.
 #>
@@ -30,7 +30,7 @@ if (-not (Test-Path $backupPath) -or (Get-Item $backupPath).Length -lt 100) {
   throw "Backup belum valid. Seed dibatalkan."
 }
 
-Write-Host "Menambahkan 9 judul demo, metadata halaman, dan stok contoh ke LOCAL D1..."
+Write-Host "Menambahkan 57 judul demo (9 contoh + 48 fiksi original), halaman, stok, dan harga TEST ke D1 lokal..."
 & npx wrangler d1 execute lembarasmart-db --local --file $sqlFile
 if ($LASTEXITCODE -ne 0) {
   throw "Seed gagal. Cadangan tersimpan di: $backupPath"
