@@ -1,5 +1,6 @@
 import { addNotification, runDueReminders } from "./notifications";
 import { calculateLateFine } from "./library-payments";
+import {annotateLocalBorrowMinutes,checkoutBorrowDuration} from "./local-two-minute-borrow";
 
 /** Staff-scanned member QR. Never trust a QR as authorization on its own. */
 type Person = { id: number; display_name: string; email: string; role: "owner" | "admin" | "user" };
@@ -46,7 +47,7 @@ export async function memberCirculationRoute(
       "WHERE l.user_id=? AND l.status IN ('pending','active') " +
       "ORDER BY l.requested_at DESC LIMIT 100"
     ).bind(memberId).all();
-    return ok({ member, data: loans.results });
+    return ok({ member, data: await annotateLocalBorrowMinutes(db,request,url,loans.results) });
   }
 
   const copies = path.match(/^\/api\/loans\/(\d+)\/issue-copies$/);
@@ -90,13 +91,14 @@ export async function memberCirculationRoute(
     ).bind(code).first<Copy>();
     if (!copy || copy.book_id !== loan.book_id) return err("Kode buku tidak sesuai judul yang diajukan.", 409);
     const now = Date.now();
+    const timing = await checkoutBorrowDuration(db,request,url,loan.id,loan.duration_days,now);
     try {
       const result = await db.prepare(
         "UPDATE loan_requests SET status='active',copy_id=?,issued_at=?,due_at=?," +
         "approved_at=COALESCE(approved_at,?),approved_by=COALESCE(approved_by,?) " +
         "WHERE id=? AND user_id=? AND status='pending' " +
         "AND NOT EXISTS(SELECT 1 FROM book_loss_cases i WHERE i.loan_id=loan_requests.id)"
-      ).bind(copy.id,now,now+loan.duration_days*DAY,now,user.id,loan.id,memberId).run();
+      ).bind(copy.id,now,timing.dueAt,now,user.id,loan.id,memberId).run();
       if (!result.meta.changes) return err("Peminjaman sudah diproses. Muat ulang data.", 409);
     } catch (cause) {
       if (cause instanceof Error && /stock|copy|constraint|UNIQUE|FOREIGN KEY/i.test(cause.message))
@@ -107,11 +109,13 @@ export async function memberCirculationRoute(
       await addNotification(db, memberId, loan.id, "loan-active",
         "Buku berhasil dipinjam", 
         "Buku " + loan.title + " sudah dipinjam. Kode eksemplar: " + code +
-        ". Batas pengembalian " + loan.duration_days + " hari sejak penyerahan.");
-      if (loan.duration_days === 1) await runDueReminders(env, now, loan.id, url.origin);
+        ". Batas pengembalian " + timing.display + " sejak penyerahan.");
+      if (loan.duration_days === 1 && !timing.testTwoMinutes)
+        await runDueReminders(env, now, loan.id, url.origin);
     } catch { console.error("Gagal mengirim notifikasi penyerahan."); }
     return ok({ message: "Peminjaman berhasil dicatat. Tidak perlu scan QR buku kedua.", id:loan.id,
-      copy_code:code, issued_at:now, due_at:now+loan.duration_days*DAY });
+      copy_code:code, issued_at:now, due_at:timing.dueAt,
+      test_duration_minutes:timing.testTwoMinutes?2:null });
   }
 
   // Staff's read-only return estimate: no file upload, no transaction
