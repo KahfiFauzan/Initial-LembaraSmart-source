@@ -3,6 +3,7 @@ import { api } from "../../shared/api";
 import type { Book, View } from "../../shared/types";
 import type { Loan } from "../PeminjamanBuku/memberTypes";
 import AdminBookProposals from "./AdminBookProposals";
+import LibraryWorkflowGuide from "../LibraryWorkflow/LibraryWorkflowGuide";
 import "./AdminDashboardPage.css";
 
 /**
@@ -41,13 +42,18 @@ export default function AdminDashboardPage({ onGo }: { onGo: (view: View) => voi
   const overdue = active.filter(loan => loan.due_at !== null && loan.due_at < Date.now());
   const queue = [...pending, ...overdue.filter(loan => !pending.some(item => item.id === loan.id))].slice(0, 7);
 
+  const openBookRequest = () => {
+    window.dispatchEvent(new Event("ls-admin-proposal-add"));
+    document.getElementById("admin-proposals-heading")?.scrollIntoView({behavior:"smooth",block:"start"});
+  };
+
   return (
     <section className="admin-dashboard" aria-label="Dashboard Admin">
       <header className="admin-dashboard-header">
         <div>
           <span className="admin-dashboard-overline">LEMBARASMART / ADMIN</span>
           <h1>Aktivitas perpustakaan.</h1>
-          <p>Proses peminjaman, cek stok, dan tangani pengembalian dari satu halaman kerja.</p>
+          <p>Ajukan judul baru untuk disetujui Owner, tempatkan buku di rak, lalu proses peminjaman dan pengembalian.</p>
         </div>
         <button type="button" className="admin-dashboard-reload" onClick={() => void refresh()} disabled={loading}>
           {loading ? "Memuat..." : "Perbarui data"}
@@ -55,6 +61,8 @@ export default function AdminDashboardPage({ onGo }: { onGo: (view: View) => voi
       </header>
 
       {error && <p role="alert" className="admin-dashboard-error">{error}</p>}
+
+      <LibraryWorkflowGuide role="admin" onGo={onGo} onAddBook={openBookRequest} />
 
       <div className="admin-dashboard-metrics" aria-label="Ringkasan peminjaman">
         <article className="admin-dashboard-highlight">

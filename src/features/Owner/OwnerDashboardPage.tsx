@@ -3,6 +3,7 @@ import { api } from "../../shared/api";
 import type { View } from "../../shared/types";
 import type { Loan } from "../PeminjamanBuku/memberTypes";
 import OwnerAnalyticsPanel from "./OwnerAnalyticsPanel";
+import LibraryWorkflowGuide from "../LibraryWorkflow/LibraryWorkflowGuide";
 import OwnerBookApprovals from "./OwnerBookApprovals";
 import "./OwnerDashboardPage.css";
 
@@ -19,7 +20,7 @@ type TeamMember = {
 };
 type OwnerSnapshot = { members: TeamMember[]; loans: Loan[] };
 
-export default function OwnerDashboardPage({ onGo }: { onGo: (view: View) => void }) {
+export default function OwnerDashboardPage({ onGo, onAddBook }: { onGo: (view: View) => void; onAddBook: () => void }) {
   const [data, setData] = useState<OwnerSnapshot>({ members: [], loans: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -54,7 +55,7 @@ export default function OwnerDashboardPage({ onGo }: { onGo: (view: View) => voi
         <div>
           <span className="owner-dashboard-overline">LEMBARASMART / OWNER</span>
           <h1>Pengelolaan perpustakaan.</h1>
-          <p>Kelola akses petugas, periksa anggota, dan pantau aktivitas tanpa membuka database secara manual.</p>
+          <p>Atur koleksi dan lokasi buku, kelola tim, lalu pantau peminjaman lewat grafik Harian, Mingguan, Bulanan, dan Tahunan.</p>
         </div>
         <div className="owner-dashboard-header-actions">
           <button type="button" className="owner-dashboard-reload" onClick={() => void refresh()} disabled={loading}>
@@ -67,6 +68,8 @@ export default function OwnerDashboardPage({ onGo }: { onGo: (view: View) => voi
       </header>
 
       {error && <p className="owner-dashboard-error" role="alert">{error}</p>}
+
+      <LibraryWorkflowGuide role="owner" onGo={onGo} onAddBook={onAddBook} />
 
       <div className="owner-dashboard-stat-grid" aria-label="Ringkasan akses pengguna">
         <article><span>Total pengguna</span><strong>{loading ? "—" : data.members.length}</strong><small>Seluruh akun terdaftar</small></article>

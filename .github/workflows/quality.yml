@@ -53,6 +53,8 @@ jobs:
         run: node tests/check-role-dashboards.mjs
       - name: Validate Owner private borrowing analytics and role separation
         run: node tests/check-owner-analytics.mjs
+      - name: Validate book-to-shelf workflow and Owner report navigation
+        run: node tests/check-book-rack-workflow.mjs
       - name: Validate member loan QR tickets
         run: node tests/check-loan-qr.mjs
       - name: Camera/USB scanner smoke tests

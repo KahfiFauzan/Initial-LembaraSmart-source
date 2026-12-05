@@ -41,6 +41,12 @@ export default function AdminBookProposals() {
     finally{setLoading(false);}
   },[]);
   useEffect(()=>{void load();},[load]);
+  // Dashboard quick action always opens the correct new-book form, not edit.
+  useEffect(()=>{
+    const onNewBook=()=>{setMode("add");setBookId(null);setForm(empty);setError("");setMessage("");};
+    window.addEventListener("ls-admin-proposal-add",onNewBook);
+    return ()=>window.removeEventListener("ls-admin-proposal-add",onNewBook);
+  },[]);
 
   function chooseEdit(id:number) {
     const book=books.find(item=>item.id===id);
@@ -71,8 +77,7 @@ export default function AdminBookProposals() {
   return <section className="admin-proposals" aria-labelledby="admin-proposals-heading">
     <header className="admin-proposals-heading">
       <div><span>PERMINTAAN PERUBAHAN</span><h2 id="admin-proposals-heading">Pengajuan data buku</h2>
-        <p>Admin mengajukan buku baru atau perubahan data. Koleksi hanya berubah setelah Owner menyetujui. 
-          Laporan buku rusak diajukan dari menu Sirkulasi.</p></div>
+        <p>Admin mengajukan judul atau perubahan buku di sini, bukan lewat Rak Fisik. Setelah Owner menyetujui, buku tampil di katalog. Lalu pilih lokasi setiap eksemplar di Rak Fisik. Laporan kerusakan diajukan lewat Sirkulasi.</p></div>
       <button type="button" onClick={()=>void load()} disabled={loading}>Perbarui</button>
     </header>
     {error&&<p role="alert" className="admin-proposals-error">{error}</p>}

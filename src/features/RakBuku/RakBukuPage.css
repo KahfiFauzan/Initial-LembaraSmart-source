@@ -37,3 +37,17 @@
 .rack-demo-actions button:focus-visible{outline:2px solid var(--ls-blue);outline-offset:2px}
 @media(max-width:720px){.rack-demo-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:430px){.rack-demo-grid{grid-template-columns:1fr}}
+
+/* Explain shelf assignment without confusing a new title with a new rack. */
+.rack-get-started{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;padding:17px 20px;margin:15px 0 18px;border:1px solid var(--ls-border);background:var(--ls-paper);border-radius:9px}
+.rack-get-started>div:first-child{max-width:590px;min-width:0}
+.rack-get-started strong{font-size:13px;color:var(--ls-navy)}
+.rack-get-started p{font-size:11px;line-height:1.7;color:var(--ls-muted);margin:6px 0 0}
+.rack-get-started-actions{display:flex;flex-wrap:wrap;gap:8px}
+.rack-get-started-actions button{border:1px solid var(--ls-border);padding:10px 12px;border-radius:7px;background:var(--ls-elevated);color:var(--ls-navy);font-size:11px;font-weight:750}
+.rack-get-started-actions button:first-child{background:var(--ls-brand-navy);color:#fff;border-color:var(--ls-brand-navy)}
+.rack-get-started-actions button:focus-visible{outline:2px solid var(--ls-blue);outline-offset:2px}
+.rack-assignment{scroll-margin-top:90px}
+.rack-assign-hint{margin:12px 0;padding:11px 13px;border-left:3px solid var(--ls-blue);background:var(--ls-elevated);border-radius:4px;font-size:11px;line-height:1.7;color:var(--ls-navy)}
+.rack-assign-hint button{border:0;padding:0;background:none;text-decoration:underline;color:var(--ls-blue);cursor:pointer;font-weight:750}
+@media(max-width:580px){.rack-get-started{padding:14px}.rack-get-started-actions{width:100%}.rack-get-started-actions button{flex:1}}

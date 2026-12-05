@@ -1,5 +1,5 @@
 /** Local-first explanation: example cards are illustrated scenarios, not live DB rows. */
-export default function RackGuide({onCatalog,onDigital}:{onCatalog:()=>void;onDigital:()=>void}) {
+export default function RackGuide({onCatalog,onDigital,onAddBook,isOwner}:{onCatalog:()=>void;onDigital:()=>void;onAddBook:()=>void;isOwner:boolean}) {
   return <section className="rack-guide" aria-label="Panduan memahami rak fisik dan rak digital">
     <div className="rack-guide-intro">
       <div><span className="rack-guide-label">PANDUAN RAK / MULAI DARI SINI</span>
@@ -8,8 +8,9 @@ export default function RackGuide({onCatalog,onDigital}:{onCatalog:()=>void;onDi
           Rak Digital hanya menyimpan judul favorit seseorang di akunnya, bukan file PDF atau e-book.</p>
       </div>
       <div className="rack-guide-links">
-        <button type="button" onClick={onCatalog}>Buka katalog buku</button>
-        <button type="button" onClick={onDigital}>Lihat Rak Digital Saya</button>
+        <button type="button" onClick={onAddBook}>{isOwner?"Tambah Buku · Kelola Koleksi":"Ajukan Buku · Dashboard Admin"}</button>
+        <button type="button" onClick={onCatalog}>Lihat Katalog (daftar judul)</button>
+        <button type="button" onClick={onDigital}>Rak Digital Saya (favorit)</button>
       </div>
     </div>
     <details className="rack-guide-details">
@@ -40,9 +41,9 @@ export default function RackGuide({onCatalog,onDigital}:{onCatalog:()=>void;onDi
     </div>
     <div className="rack-guide-roadmap" aria-label="Alur pengelolaan buku">
       {[
-        ["01","Buku masuk","Judul dan eksemplar dicatat"],
+        ["01","Tambah buku","Owner menyimpan atau menyetujui judul baru"],
         ["02","Tempatkan","Petugas memilih Rak Fisik"],
-        ["03","Simpan & ajukan","Anggota menggunakan Rak Digital dan peminjaman"],
+        ["03","Tampil di katalog","Anggota memilih dan mengajukan pinjaman"],
         ["04","Serahkan","Admin memindai kartu dan kode buku"],
         ["05","Kembalikan","Kondisi dicatat; rak dan stok diperbarui"],
       ].map(([number,title,detail])=><div key={number}>
@@ -50,7 +51,7 @@ export default function RackGuide({onCatalog,onDigital}:{onCatalog:()=>void;onDi
       </div>)}
     </div>
       <p className="rack-guide-warning">Semua kotak contoh di atas adalah <strong>ilustrasi</strong>.
-        Untuk mengisi database lokal dengan data tester, jalankan script seed rak demo setelah menarik kode terbaru. Jangan jalankan pada database remote.</p>
+        Jika rak masih kosong, Owner di localhost bisa mengisi enam rak contoh melalui tombol di bawah. Di website online, tambahkan rak fisik sebenarnya secara manual.</p>
     </details>
   </section>;
 }
