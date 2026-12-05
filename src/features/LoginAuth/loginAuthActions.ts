@@ -7,6 +7,7 @@ import { auth as firebaseAuth } from "../../firebase";
 import { isStaff, staffDashboardView } from "../../shared/types";
 import { api, jsonRequest } from "../../shared/api";
 import type { useAppState } from "../../app/useAppState";
+import { canOpenPaymentView, paymentViewFromPath } from "../../app/paymentRoutes";
 
 type AppState = ReturnType<typeof useAppState>;
 
@@ -85,7 +86,8 @@ export function createLoginAuthActions(state: AppState) {
       }
 
       setUser(result.user);
-      setView(staffDashboardView(result.user.role));
+      setView((paymentViewFromPath(window.location.pathname) && canOpenPaymentView(paymentViewFromPath(window.location.pathname)!, result.user.role))
+          ? paymentViewFromPath(window.location.pathname)! : staffDashboardView(result.user.role));
       setSetupRequired(Boolean(result.setup_required));
       setGoogleLinked(Boolean(result.google_linked));
       setAuthMode(null);
@@ -142,7 +144,8 @@ export function createLoginAuthActions(state: AppState) {
       } else {
         if (!result.user) throw new Error("Akun dari backend belum diterima.");
         setUser(result.user);
-        setView(staffDashboardView(result.user.role));
+        setView((paymentViewFromPath(window.location.pathname) && canOpenPaymentView(paymentViewFromPath(window.location.pathname)!, result.user.role))
+          ? paymentViewFromPath(window.location.pathname)! : staffDashboardView(result.user.role));
         setWelcomeMember(result.new_account ? result.user : null);
         const me = await api("/api/auth/me");
         setSetupRequired(Boolean(me.setup_required));
