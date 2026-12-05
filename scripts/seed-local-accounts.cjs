@@ -9,8 +9,8 @@ const path = require('node:path');
 const readline = require('node:readline/promises');
 const sqlQuote = (text) => "'" + String(text).replaceAll("'", "''") + "'";
 const accounts = [
-  { display_name: 'LembaraSmart Owner', email: 'owner@example.com', role: 'user', first_login: 1 },
-  { display_name: 'LembaraSmart Admin', email: 'admin@example.com', role: 'admin', first_login: 1 },
+  { display_name: 'LembaraSmart Owner', email: 'owner@example.com', role: 'user', first_login: 0 },
+  { display_name: 'LembaraSmart Admin', email: 'admin@example.com', role: 'admin', first_login: 0 },
   { display_name: 'rexxazstore', email: 'rexxazstore@example.com', role: 'user', first_login: 0 },
 ];
 (async () => {
@@ -19,6 +19,7 @@ const accounts = [
   try {
     console.log('SEED DEMO LOKAL SAJA. Jangan dipakai pada D1 --remote / produksi.');
     console.log('Akun lama dan data buku tetap dipertahankan; Owner lokal akan dipindahkan ke owner@example.com.');
+    console.log('Semua akun demo langsung siap login di localhost tanpa aktivasi email atau setup tambahan.');
     password = await io.question('Password sementara untuk 3 akun (minimal 10 karakter): ');
   } finally {
     io.close();

@@ -35,6 +35,8 @@ jobs:
         run: npm run lint
       - name: Run isolated SQLite migration checks
         run: python3 tests/check_migrations.py
+      - name: Validate direct-login local demo seed without activation
+        run: node tests/check-demo-accounts.mjs
       - name: Validate 60-title local demo catalog without modifying user data
         run: python3 tests/check_demo_books.py
       - name: Validate member loan QR tickets
