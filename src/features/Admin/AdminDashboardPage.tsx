@@ -103,6 +103,7 @@ export default function AdminDashboardPage({ onGo }: { onGo: (view: View) => voi
           </header>
           <button type="button" onClick={() => onGo("loans")}><strong>Scan kartu & proses pinjam</strong><small>Konfirmasi pengajuan dan penyerahan buku</small></button>
           <button type="button" onClick={() => onGo("catalog")}><strong>Lihat koleksi</strong><small>Periksa judul dan ketersediaan tanpa mengubah data induk</small></button>
+          <button type="button" onClick={() => onGo("fines")}><strong>Denda & Pembayaran</strong><small>Periksa laporan pembayaran dan cocokkan dengan mutasi merchant</small></button>
           <button type="button" onClick={() => onGo("racks")}><strong>Rak & eksemplar</strong><small>Lokasi penyimpanan fisik</small></button>
           <button type="button" onClick={() => onGo("labels")}><strong>QR & label</strong><small>Label buku dan kode pemindaian</small></button>
         </aside>
