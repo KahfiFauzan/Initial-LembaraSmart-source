@@ -6,6 +6,8 @@ import "./ForgotPassword.css";
 
 type Props = {
   onBack: () => void;
+  initialEmail?: string;
+  onComplete?: () => void;
 };
 
 type ApiMessage = {
@@ -41,11 +43,13 @@ async function requestReset(
 
 export default function ForgotPassword({
   onBack,
+  initialEmail = "",
+  onComplete,
 }: Props) {
   const [stage, setStage] =
     useState<"email" | "code" | "done">("email");
 
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(initialEmail);
   const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -123,6 +127,9 @@ export default function ForgotPassword({
       setPassword("");
       setConfirm("");
       setCode("");
+      // A password reset revokes existing sessions, including the one used
+      // to open the profile. Parent handles return to login immediately.
+      if (onComplete) onComplete();
     } catch (cause) {
       setError(
         cause instanceof Error
@@ -149,6 +156,8 @@ export default function ForgotPassword({
             ? "Masukkan kode 6 digit dari email akunmu, lalu buat password baru."
             : "Password baru sudah tersimpan."}
       </p>
+
+      <p className="forgot-account-note">Kode ini mengatur ulang <strong>password LembaraSmart</strong>, bukan password Google. Bila akunmu dibuat menggunakan Google, verifikasi email OTP bisa digunakan untuk membuat password LembaraSmart terpisah.</p>
 
       {notice && (
         <p
