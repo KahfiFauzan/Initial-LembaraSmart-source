@@ -7,6 +7,8 @@
 	"name": "lembarasmart",
 	"main": "worker/index.ts",
 	"compatibility_date": "2026-11-27",
+	// Check pending checkout receipts and approaching due dates every hour (UTC).
+	"triggers": { "crons": ["0 * * * *"] },
 	"assets": {
 		"not_found_handling": "single-page-application",
 		"run_worker_first": [
