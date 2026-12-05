@@ -1,1 +1,22 @@
 .rack-page{padding:30px 0 64px;color:var(--ls-navy)}.rack-intro h2{font:400 clamp(29px,3.3vw,42px) "Instrument Serif",Georgia,serif;margin:8px 0}.rack-intro p,.rack-muted{color:var(--ls-muted);line-height:1.65}.rack-layout{display:grid;grid-template-columns:minmax(280px,0.9fr) minmax(0,1.5fr);gap:18px;margin:26px 0}.rack-panel{background:var(--ls-paper);border:1px solid var(--ls-border);border-radius:10px;padding:25px;min-width:0}.rack-panel h3{font-size:20px;margin:0 0 18px}.rack-form label,.rack-assign>label{display:grid;gap:7px;margin:14px 0;font-size:13px;font-weight:700}.rack-form input,.rack-form textarea,.rack-assign select,.rack-copy select{width:100%;border:1px solid var(--ls-border);border-radius:6px;padding:12px;background:var(--ls-input);color:var(--ls-navy);font:inherit}.rack-form textarea{resize:vertical}.rack-actions,.rack-card-actions{display:flex;gap:9px;flex-wrap:wrap}.rack-card-list,.rack-copy-list{display:grid;gap:10px}.rack-card,.rack-copy{display:flex;align-items:center;justify-content:space-between;gap:16px;border:1px solid var(--ls-border);border-radius:7px;padding:15px;background:var(--ls-panel)}.rack-card strong,.rack-copy strong{display:block;font-size:14px}.rack-card small,.rack-card span,.rack-copy small{display:block;font-size:12px;color:var(--ls-muted);margin-top:6px}.rack-card-actions button{background:transparent;color:var(--ls-blue);border:0;text-decoration:underline;padding:6px}.rack-card-actions button:disabled{opacity:.4;cursor:not-allowed}.rack-count{font-size:13px;color:var(--ls-muted)}.rack-copy label{display:grid;gap:6px;min-width:200px;font-size:12px}.rack-alert,.rack-success{padding:12px;border-radius:6px}.rack-alert{border:1px solid var(--ls-danger);color:var(--ls-danger)}.rack-success{border:1px solid var(--ls-success);color:var(--ls-success)}.rack-assign{margin-top:16px}.rack-assign>select{max-width:540px;margin-bottom:18px}@media(max-width:800px){.rack-layout{grid-template-columns:1fr}.rack-card,.rack-copy{align-items:flex-start;flex-direction:column}.rack-copy label{width:100%;min-width:0}}
+/* Compact workspace: filters and a focused edit drawer instead of two permanent panels. */
+.rack-layout{grid-template-columns:minmax(0,1fr);align-items:start}
+.rack-layout.has-form{grid-template-columns:minmax(0,1.3fr) minmax(300px,.85fr)}
+.rack-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0 0}
+.rack-overview article{display:flex;flex-direction:column;gap:7px;background:var(--ls-paper);border:1px solid var(--ls-border);border-radius:9px;padding:18px;min-width:0}
+.rack-overview small{color:var(--ls-muted);font-size:11px}
+.rack-overview strong{font:400 35px/1 "Instrument Serif",Georgia,serif;color:var(--ls-navy)}
+.rack-overview span{color:var(--ls-muted);font-size:10px}
+.rack-list-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}
+.rack-list-heading h3{margin:0}
+.rack-list-heading .button{flex:none}
+.rack-search{display:grid;gap:7px;margin-bottom:18px;color:var(--ls-muted);font-size:11px;font-weight:700}
+.rack-search input{width:100%;min-width:0;max-width:440px;border:1px solid var(--ls-border);border-radius:7px;padding:11px 12px;background:var(--ls-input);color:var(--ls-navy);font:inherit;font-size:13px}
+.rack-empty{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:20px;border:1px dashed var(--ls-border);border-radius:8px;background:var(--ls-panel)}
+.rack-empty p{font-size:12px;color:var(--ls-muted);line-height:1.6;margin:0}
+.rack-empty code{display:block;max-width:100%;overflow-wrap:anywhere;font-size:11px;color:var(--ls-navy);padding:9px;background:var(--ls-elevated);border-radius:6px}
+.rack-empty small{font-size:11px;color:var(--ls-muted);line-height:1.6}
+.rack-close-form{background:transparent;border:1px solid var(--ls-border);border-radius:6px;padding:8px 11px;color:var(--ls-muted);cursor:pointer}
+.rack-list-heading button:focus-visible,.rack-card-actions button:focus-visible{outline:2px solid var(--ls-blue);outline-offset:2px}
+@media(max-width:960px){.rack-layout.has-form{grid-template-columns:1fr}}
+@media(max-width:580px){.rack-overview{grid-template-columns:1fr 1fr}.rack-overview article:last-child{grid-column:1/-1}.rack-list-heading{align-items:flex-start}.rack-list-heading h3{font-size:18px}.rack-list-heading .button{font-size:11px}}
