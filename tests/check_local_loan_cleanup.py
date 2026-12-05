@@ -31,6 +31,15 @@ with tempfile.TemporaryDirectory() as temp:
     subprocess.run(["node",str(ROOT / "scripts/build-local-loan-testcases-cleanup.cjs"),
                     "--output",str(cleanup_file)],
                    cwd=ROOT,check=True,capture_output=True,text=True)
+    def run_cleanup(source):
+        for step, statement in enumerate(source.split(";")):
+            if not statement.strip():
+                continue
+            try:
+                DB.execute(statement)
+            except sqlite3.Error as cause:
+                print("Cleanup SQL failed at statement", step, statement[-400:])
+                raise
     seed_sql=seed_file.read_text(encoding="utf-8")
     clean_sql=cleanup_file.read_text(encoding="utf-8")
     assert "DELETE FROM" in clean_sql
@@ -52,7 +61,7 @@ with tempfile.TemporaryDirectory() as temp:
                (tester_b,))
     extra_loan=DB.execute("SELECT last_insert_rowid()").fetchone()[0]
     try:
-        DB.executescript(clean_sql)
+        run_cleanup(clean_sql)
         raise AssertionError("Cleanup must reject the tester's real-book loan")
     except sqlite3.IntegrityError:
         pass
@@ -66,7 +75,7 @@ with tempfile.TemporaryDirectory() as temp:
                (real_user, fixture_book))
     cross_loan=DB.execute("SELECT last_insert_rowid()").fetchone()[0]
     try:
-        DB.executescript(clean_sql)
+        run_cleanup(clean_sql)
         raise AssertionError("Cleanup must not delete real user's [TEST] book loan")
     except sqlite3.IntegrityError:
         pass
@@ -75,7 +84,7 @@ with tempfile.TemporaryDirectory() as temp:
 
     # Safe cleanup: removes simulated pending, active and returned cases,
     # notifications, fines/claims, physical copy labels, TEST accounts.
-    DB.executescript(clean_sql)
+    run_cleanup(clean_sql)
     assert DB.execute("SELECT COUNT(*) FROM local_loan_test_scenarios").fetchone()[0] == 0
     assert DB.execute("SELECT COUNT(*) FROM users WHERE email LIKE '%@demo.invalid'").fetchone()[0] == 0
     assert DB.execute("SELECT COUNT(*) FROM books").fetchone()[0] == original_books
@@ -92,7 +101,7 @@ with tempfile.TemporaryDirectory() as temp:
     assert DB.execute("SELECT COUNT(*) FROM sqlite_master WHERE name='local_loan_cleanup_guard'").fetchone()[0] == 0
 
     # Repeat cleanup succeeds, nothing is recreated.
-    DB.executescript(clean_sql)
+    run_cleanup(clean_sql)
     assert DB.execute("SELECT COUNT(*) FROM local_loan_test_scenarios").fetchone()[0] == 0
     assert DB.execute("SELECT COUNT(*) FROM books").fetchone()[0] == original_books
 
