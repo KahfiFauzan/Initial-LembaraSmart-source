@@ -12,7 +12,7 @@ export type ReturnResult={
 type ReturnQuote={
  loan_id:number;late_idr:number;normal_total_idr:number;
  damage_flat_idr:number;damage_total_idr:number;loss_flat_idr:number;
- loss_total_idr:number;damage_approval_required:boolean;incident_exists:boolean;
+ loss_total_idr:number;damage_approval_required:boolean;approval_pending:boolean;incident_exists:boolean;
 };
 type Props={
  loan:Loan;memberId:number;role:User["role"];busy:boolean;
@@ -79,7 +79,7 @@ export default function ReturnConditionDesk({
         onClick={()=>onViewBill({
           loanId:loan.id,title:loan.title,
           condition:loan.loss_status==="reported"?"loss":"damage",
-          pendingOwner:false
+          pendingOwner:quote?.approval_pending??false
         })}>Lihat tagihan / QRIS</button>}
     </div>
     {error&&<p className="ls-flow-error" role="alert">{error}</p>}
