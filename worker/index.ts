@@ -806,7 +806,7 @@ export default {
           (!config.RESEND_API_KEY || !config.MAIL_FROM)
         ) {
           return fail(
-            "Pengiriman email belum dikonfigurasi.",
+            "Pengiriman OTP belum aktif. Periksa RESEND_API_KEY dan MAIL_FROM di .dev.vars folder LembaraSmart yang sedang berjalan, lalu restart npm run dev.",
             503
           );
         }
