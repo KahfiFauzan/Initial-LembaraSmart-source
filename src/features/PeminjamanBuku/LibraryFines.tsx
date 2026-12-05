@@ -48,7 +48,7 @@ export default function LibraryFines({user,loans}:Props) {
   },[selectedId]);
 
   useEffect(()=>{
-    if(!fine || fine.balance_idr<=0 || !qris?.experimental_amount_ready){
+    if(!fine || fine.balance_idr<=0 || fine.damage_review_pending || !qris?.experimental_amount_ready){
       setAutoQr(null);setQrisMessage("");return;
     }
     let alive=true;
@@ -56,7 +56,7 @@ export default function LibraryFines({user,loans}:Props) {
       .then(result=>{if(alive){setAutoQr(result.data??null);setQrisMessage("");}})
       .catch(cause=>{if(alive){setAutoQr(null);setQrisMessage(cause instanceof Error?cause.message:"Pratinjau QRIS tidak dapat dibuat.");}});
     return ()=>{alive=false;};
-  },[fine?.loan_id,fine?.balance_idr,fine?.pending_idr,qris?.experimental_amount_ready]);
+  },[fine?.loan_id,fine?.balance_idr,fine?.pending_idr,qris?.experimental_amount_ready,fine?.damage_review_pending]);
 
   async function submitClaim() {
     if(!fine||!reference.trim()||fine.balance_idr<=0)return;
@@ -132,7 +132,11 @@ export default function LibraryFines({user,loans}:Props) {
         </dl>
         <p>Tarif yang sedang digunakan: {idr(fine.every_two_days_idr)} setiap 2 hari keterlambatan,
           maksimal {idr(fine.max_idr)}. Untuk pinjaman aktif, jumlahnya dapat bertambah hingga batas tersebut.</p>
-        {fine.balance_idr>0&&<>
+        {fine.damage_review_pending&&<p className="ls-flow-warning">
+          Laporan buku rusak masih menunggu persetujuan Owner. QRIS dan laporan pembayaran
+          untuk kasus ini belum dapat digunakan sampai Owner menyetujuinya.
+        </p>}
+        {fine.balance_idr>0&&!fine.damage_review_pending&&<>
           {qris?.configured?
             <div className="ls-fines-pay-image">
               {autoQr&&<div className="ls-qris-test-preview">
