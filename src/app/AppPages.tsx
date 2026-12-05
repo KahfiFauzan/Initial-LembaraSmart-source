@@ -16,6 +16,9 @@ import AdminDashboardPage from "../features/Admin/AdminDashboardPage";
 import VerifyRegistration from "../features/LoginAuth/VerifyRegistration";
 import VerifyEmailLogin from "../features/LoginAuth/VerifyEmailLogin";
 import PeminjamanBukuPage from "../features/PeminjamanBuku/PeminjamanBukuPage";
+import FinesPage from "../features/Pembayaran/FinesPage";
+import QrisSettingsPage from "../features/Pembayaran/QrisSettingsPage";
+import {canOpenPaymentView,paymentViewFromPath} from "./paymentRoutes";
 import QrLabelsPage from "../features/PeminjamanBuku/QrLabelsPage";
 import BorrowDialog from "../features/PeminjamanBuku/BorrowDialog";
 import RakBukuPage from "../features/RakBuku/RakBukuPage";
@@ -188,7 +191,8 @@ export default function AppPages({ state, loginAuthActions, manajemenBukuActions
             }}
             onVerified={async (account, setup, linked) => {
               setUser(account);
-              setView(staffDashboardView(account.role));
+              setView((paymentViewFromPath(window.location.pathname) && canOpenPaymentView(paymentViewFromPath(window.location.pathname)!,account.role))
+                ? paymentViewFromPath(window.location.pathname)! : staffDashboardView(account.role));
               setSetupRequired(setup);
               setGoogleLinked(linked);
               setPendingLoginEmail(null);
@@ -280,10 +284,34 @@ export default function AppPages({ state, loginAuthActions, manajemenBukuActions
         )}
 
         {view === "loans" && user && (
-          <PeminjamanBukuPage user={user} focusLoanId={selectedLoanId} refresh={async () => {
+          <PeminjamanBukuPage user={user} focusLoanId={selectedLoanId} onOpenFines={() => setView("fines")} refresh={async () => {
             await loadCatalog();
             if (isStaff(user.role)) await loadAdmin();
           }} />
+        )}
+
+        {/* Billing and merchant setup have separate views AND browser URLs. */}
+        {view === "fines" && user && !setupRequired && (
+          <FinesPage user={user} onCirculation={() => setView("loans")}
+            onQrisSettings={() => setView("qris-settings")}/>
+        )}
+        {view === "qris-settings" && user?.role === "owner" && !setupRequired && (
+          <QrisSettingsPage onFines={() => setView("fines")}/>
+        )}
+        {(view === "fines" || view === "qris-settings") && !user && !authMode && !pendingLoginEmail && !registerEmail && (
+          <section className="ls-feature-login-notice">
+            <h2>{view === "fines" ? "Masuk untuk melihat tagihan" : "Pengaturan QRIS khusus Owner"}</h2>
+            <p>Silakan login menggunakan akun LembaraSmart. Tagihan hanya bisa dibuka peminjamnya
+              dan petugas, sedangkan pengaturan QRIS merchant hanya bisa diubah Owner.</p>
+            <button className="button button-primary" type="button" onClick={() => setAuthMode("login")}>Masuk</button>
+          </section>
+        )}
+        {view === "qris-settings" && user && user.role !== "owner" && !setupRequired && (
+          <section className="ls-feature-login-notice" role="alert">
+            <h2>Akses Owner diperlukan</h2><p>Hanya Owner yang boleh mengatur QRIS merchant.
+              Kamu tetap bisa melihat tagihanmu di halaman Denda.</p>
+            <button className="button button-primary" type="button" onClick={() => setView("fines")}>Buka Denda</button>
+          </section>
         )}
 
         {view === "racks" && isStaff(user?.role) && (
