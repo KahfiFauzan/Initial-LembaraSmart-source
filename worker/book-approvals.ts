@@ -47,7 +47,7 @@ async function stageDamage(request:Request,env:Env,user:Actor,loanId:number):Pro
     "JOIN books b ON b.id=l.book_id WHERE l.id=?"
   ).bind(loanId).first<{status:string;replacement_price_idr:number|null}>();
   if(!loan||loan.status!=="active")return fail("Laporan kerusakan hanya untuk peminjaman aktif.",409);
-  // Admin may report damage before the replacement price is set by Owner.
+  // Admin may report damage at inspection; fixed Rp150.000 billing begins only after Owner approves.
   const other=await env.DB.prepare("SELECT "+
     "(SELECT COUNT(*) FROM book_loss_cases WHERE loan_id=?) loss,"+
     "(SELECT COUNT(*) FROM book_damage_cases WHERE loan_id=?) damage")
