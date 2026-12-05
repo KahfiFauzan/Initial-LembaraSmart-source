@@ -11,6 +11,7 @@ import ManajemenBukuPage from "../features/ManajemenBuku/ManajemenBukuPage";
 import ForgotPassword from "../features/LoginAuth/ForgotPassword";
 import ManajemenPenggunaPage from "../features/ManajemenPengguna/ManajemenPenggunaPage";
 import OwnerDashboardPage from "../features/Owner/OwnerDashboardPage";
+import OwnerReportsPage from "../features/Owner/OwnerReportsPage";
 import AdminDashboardPage from "../features/Admin/AdminDashboardPage";
 import VerifyRegistration from "../features/LoginAuth/VerifyRegistration";
 import VerifyEmailLogin from "../features/LoginAuth/VerifyEmailLogin";
@@ -257,6 +258,9 @@ export default function AppPages({ state, loginAuthActions, manajemenBukuActions
         {/* Separate pages, with independent layouts, loading and role guards. */}
         {view === "owner-dashboard" && user?.role === "owner" && !setupRequired && (
           <OwnerDashboardPage onGo={setView} />
+        )}
+        {view === "owner-reports" && user?.role === "owner" && !setupRequired && (
+          <OwnerReportsPage onBack={() => setView("owner-dashboard")} />
         )}
         {view === "admin-dashboard" && user?.role === "admin" && !setupRequired && (
           <AdminDashboardPage onGo={setView} />
