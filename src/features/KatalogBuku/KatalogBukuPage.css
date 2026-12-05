@@ -49,3 +49,12 @@
 .catalog-control-group{gap:11px}
 .catalog-outro{font-size:10px;line-height:1.7}
 }
+
+.catalog-digital-how{display:flex;align-items:center;gap:12px 17px;flex-wrap:wrap;margin:18px 0 21px;padding:15px 18px;
+  border:1px solid var(--ls-border);background:var(--ls-paper);border-radius:8px;color:var(--ls-navy)}
+.catalog-digital-how>strong{font-size:12px}
+.catalog-digital-how>span{font-size:11px;color:var(--ls-muted)}
+.catalog-digital-how>button{background:var(--ls-elevated);color:var(--ls-navy);border:1px solid var(--ls-border);
+  font-size:11px;padding:9px 12px;border-radius:6px;font-weight:750;margin-left:auto}
+.catalog-digital-how>button:hover{border-color:var(--ls-blue)}
+@media(max-width:650px){.catalog-digital-how{align-items:flex-start;flex-direction:column}.catalog-digital-how>button{margin-left:0}}

@@ -252,7 +252,8 @@ export default function AppPages({ state, loginAuthActions, manajemenBukuActions
 
         {/* KATALOG DAN FAVORIT */}
         {(view === "catalog" || view === "favorites") && (
-          <KatalogBukuPage mode={view} books={view === "favorites" ? favorites : catalog} category={category} setCategory={setCategory} query={query} setQuery={setQuery} busy={busy} loading={loading} favoritesSet={favoritesSet} toggleFavorite={toggleFavorite} onDetails={openBookDetail} onBorrow={requestLoan} />
+          <KatalogBukuPage mode={view} books={view === "favorites" ? favorites : catalog} category={category} setCategory={setCategory} query={query} setQuery={setQuery} busy={busy} loading={loading} favoritesSet={favoritesSet} toggleFavorite={toggleFavorite} onDetails={openBookDetail} onBorrow={requestLoan}
+          onBrowseCatalog={() => {setQuery("");setCategory("Semua");setView("catalog");}} />
         )}
 
         {view === "detail" && currentDetail && (
@@ -270,7 +271,7 @@ export default function AppPages({ state, loginAuthActions, manajemenBukuActions
         )}
 
         {view === "racks" && isStaff(user?.role) && (
-          <RakBukuPage books={catalog} />
+          <RakBukuPage books={catalog} onOpenCatalog={() => setView("catalog")} onOpenDigital={() => setView("favorites")} />
         )}
         {view === "labels" && isStaff(user?.role) && (
           <QrLabelsPage />

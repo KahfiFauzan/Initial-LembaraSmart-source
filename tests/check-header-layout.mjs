@@ -9,7 +9,7 @@ assert.match(header, /"Dashboard Owner"/);
 assert.match(header, /"Dashboard Admin"/);
 assert.match(header, /label: "Beranda"/);
 assert.match(header, /label: "Buku"/);
-assert.match(header, /"Rak Tersimpan"/);
+assert.match(header, /"Rak Digital Saya"/);
 assert.match(header, /"Rak Fisik"/);
 assert.match(header, /"QR & Label"/);
 assert.match(header, /"Kelola Koleksi"/);

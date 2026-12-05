@@ -39,7 +39,7 @@ export default function SiteHeader({
       view: "loans", login: true },
   ];
   const more: NavItem[] = [
-    { label: "Rak Tersimpan", view: "favorites", login: true },
+    { label: "Rak Digital Saya", view: "favorites", login: true },
     ...(staff ? [
       { label: "Rak Fisik", view: "racks" as View },
       { label: "QR & Label", view: "labels" as View },

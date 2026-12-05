@@ -18,11 +18,12 @@ type Props = {
   toggleFavorite: (book: Book) => Promise<void>;
   onDetails: (book: Book) => void;
   onBorrow?: (book: Book) => void;
+  onBrowseCatalog?: () => void;
 };
 
 type SortOption = "default" | "title" | "stock";
 
-export default function KatalogBukuPage({ mode, books, favoritesSet, category, setCategory, query, setQuery, busy, loading, toggleFavorite, onDetails, onBorrow }: Props) {
+export default function KatalogBukuPage({ mode, books, favoritesSet, category, setCategory, query, setQuery, busy, loading, toggleFavorite, onDetails, onBorrow, onBrowseCatalog }: Props) {
   const [availability, setAvailability] = useState<"all" | "available">("all");
   const [sort, setSort] = useState<SortOption>("default");
   const normalizedQuery = query.trim().toLocaleLowerCase("id-ID");
@@ -43,9 +44,9 @@ export default function KatalogBukuPage({ mode, books, favoritesSet, category, s
     <section className="catalog-section" aria-labelledby="catalog-heading">
       <div className="catalog-topline">
         <div>
-          <span className="catalog-eyebrow">{catalogMode ? "KOLEKSI / BUKU FISIK" : "RAK PRIBADI / BACA NANTI"}</span>
-          <h1 id="catalog-heading">{catalogMode ? "Semua cerita ada di sini." : "Rak buku favoritmu."}</h1>
-          <p>{catalogMode ? "Jelajahi koleksi, cari bacaanmu, dan cek ketersediaan buku sebelum meminjam." : "Buku-buku yang sudah kamu simpan, semuanya dalam satu rak."}</p>
+          <span className="catalog-eyebrow">{catalogMode ? "KOLEKSI / BUKU FISIK" : "RAK DIGITAL / FAVORIT PRIBADI"}</span>
+          <h1 id="catalog-heading">{catalogMode ? "Semua cerita ada di sini." : "Rak Digital Saya."}</h1>
+          <p>{catalogMode ? "Jelajahi koleksi, cari bacaanmu, dan cek ketersediaan buku sebelum meminjam." : "Daftar buku yang kamu simpan untuk dipinjam nanti. Ini bukan e-book; setiap judul masih berupa buku fisik di perpustakaan."}</p>
         </div>
         <label className="catalog-search-wrap">
           <span className="sr-only">Cari judul, penulis, atau ISBN</span>
@@ -53,6 +54,13 @@ export default function KatalogBukuPage({ mode, books, favoritesSet, category, s
           <input value={query} onChange={event => setQuery(event.target.value)} type="search" placeholder="Cari buku, penulis, atau ISBN..." autoComplete="off" />
         </label>
       </div>
+      {!catalogMode && <div className="catalog-digital-how">
+        <strong>Cara memakai Rak Digital</strong>
+        <span>01 Buka katalog buku</span>
+        <span>02 Tekan ikon simpan pada buku</span>
+        <span>03 Buku muncul di rak pribadi</span>
+        <button type="button" onClick={onBrowseCatalog}>Jelajahi katalog</button>
+      </div>}
       <div className="catalog-toolbar">
         <div className="catalog-tabs" role="group" aria-label="Pilih kategori buku">
           {CATEGORIES.map(c => (
@@ -70,7 +78,11 @@ export default function KatalogBukuPage({ mode, books, favoritesSet, category, s
       {loading ? (
         <div className="catalog-empty" role="status"><h2>Sedang menyiapkan koleksi...</h2><p>Data buku sedang diambil dari perpustakaan.</p></div>
       ) : filtered.length === 0 ? (
-        <div className="catalog-empty"><h2>{catalogMode && books.length === 0 ? "Katalog belum tersedia." : "Buku belum ditemukan."}</h2><p>{catalogMode && books.length === 0 ? "Petugas belum menambahkan buku ke katalog." : "Coba kata kunci lain atau lihat semua kategori."}</p><button type="button" className="catalog-clear" onClick={clearFilters}>Tampilkan semua buku <ArrowIcon direction="right" size={16} /></button></div>
+        <div className="catalog-empty"><h2>{!catalogMode && books.length === 0 ? "Rak Digital masih kosong." : catalogMode && books.length === 0 ? "Katalog belum tersedia." : "Buku belum ditemukan."}</h2>
+        <p>{!catalogMode && books.length === 0 ? "Simpan buku dari katalog dengan ikon bookmark. Setelah disimpan, bukunya tampil di sini." : catalogMode && books.length === 0 ? "Petugas belum menambahkan buku ke katalog." : "Coba kata kunci lain atau lihat semua kategori."}</p>
+        <button type="button" className="catalog-clear" onClick={!catalogMode && books.length === 0 ? onBrowseCatalog : clearFilters}>
+          {!catalogMode && books.length === 0 ? "Jelajahi katalog buku" : "Tampilkan semua buku"} <ArrowIcon direction="right" size={16} />
+        </button></div>
       ) : (
         <div className="catalog-grid">
           {filtered.map(book => <BookCard key={book.id} book={book} saved={favoritesSet.has(book.id)} busy={busy} onSave={toggleFavorite} onDetails={onDetails} onBorrow={catalogMode ? onBorrow : undefined} />)}

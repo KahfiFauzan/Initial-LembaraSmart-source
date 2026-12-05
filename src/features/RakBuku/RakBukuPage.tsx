@@ -2,13 +2,15 @@ import {useCallback,useEffect,useState} from "react";
 import type {FormEvent} from "react";
 import type {Book} from "../../shared/types";
 import {api,jsonRequest} from "../../shared/api";
+import RackGuide from "./RackGuide";
+import "./RackGuide.css";
 import "./RakBukuPage.css";
 
 type Rack={id:number;code:string;name:string;room:string;notes:string;total_copies:number;available_copies:number};
 type Copy={id:number;book_id:number;copy_code:string;copy_number:number;rack_id:number|null;rack_code:string|null;rack_name:string|null;borrowed:number;retired_at:number|null};
 type RackForm={code:string;name:string;room:string;notes:string};
 const empty:RackForm={code:"",name:"",room:"",notes:""};
-export default function RakBukuPage({books}:{books:Book[]}){
+export default function RakBukuPage({books,onOpenCatalog,onOpenDigital}:{books:Book[];onOpenCatalog:()=>void;onOpenDigital:()=>void}){
  const [racks,setRacks]=useState<Rack[]>([]);
  const [copies,setCopies]=useState<Copy[]>([]);
  const [bookId,setBookId]=useState("");
@@ -48,7 +50,8 @@ export default function RakBukuPage({books}:{books:Book[]}){
   finally{setBusy(false);}
  }
  return <section className="rack-page" aria-labelledby="rack-title">
-  <div className="rack-intro"><span className="eyebrow light">INVENTARIS / LOKASI FISIK</span><h2 id="rack-title">Rak dan lokasi buku</h2><p>Atur ruang penyimpanan dan tempat setiap eksemplar. Rak favorit anggota tetap dikelola secara terpisah.</p></div>
+  <div className="rack-intro"><span className="eyebrow light">INVENTARIS / LOKASI FISIK</span><h2 id="rack-title">Rak dan lokasi buku</h2><p>Atur ruang penyimpanan dan tempat setiap eksemplar. Rak Digital (favorit anggota) dikelola secara terpisah.</p></div>
+  <RackGuide onCatalog={onOpenCatalog} onDigital={onOpenDigital} />
   {error&&<p role="alert" className="rack-alert">{error}</p>}
   {notice&&<p role="status" className="rack-success">{notice}</p>}
   <div className="rack-layout">
@@ -61,7 +64,7 @@ export default function RakBukuPage({books}:{books:Book[]}){
     <div className="rack-actions"><button className="button button-primary" type="submit" disabled={busy}>{busy?"Memproses...":editing?"Simpan perubahan":"Tambah rak"}</button>{editing&&<button className="button button-ghost" type="button" onClick={reset}>Batal</button>}</div>
    </form>
    <div className="rack-panel"><h3>Daftar rak <span className="rack-count">{racks.length}</span></h3>
-    {racks.length===0?<p className="rack-muted">Belum ada rak. Tambahkan lokasi terlebih dahulu.</p>:<div className="rack-card-list">{racks.map(r=><article className="rack-card" key={r.id}>
+    {racks.length===0?<p className="rack-muted">Belum ada rak fisik. Kamu bisa membuatnya di sini, atau mengisi 6 rak dummy melalui script tester lokal.</p>:<div className="rack-card-list">{racks.map(r=><article className="rack-card" key={r.id}>
      <div><strong>{r.code} — {r.name}</strong><small>{r.room||"Lokasi belum ditentukan"}</small><span>{r.available_copies} tersedia dari {r.total_copies} eksemplar</span>{r.notes&&<small>{r.notes}</small>}</div>
      <div className="rack-card-actions"><button type="button" disabled={busy} onClick={()=>edit(r)}>Edit</button><button type="button" disabled={busy||r.total_copies>0} title={r.total_copies>0?"Pindahkan semua buku terlebih dahulu":"Arsipkan rak"} onClick={()=>void archive(r)}>Arsipkan</button></div>
     </article>)}</div>}

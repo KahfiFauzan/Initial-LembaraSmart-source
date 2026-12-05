@@ -26,8 +26,8 @@ export default function BookCard({ book, saved, busy, onSave, onDetails, onBorro
           type="button"
           disabled={busy}
           aria-pressed={saved}
-          aria-label={saved ? `Hapus ${book.title} dari rak tersimpan` : `Simpan ${book.title} ke rak tersimpan`}
-          title={saved ? "Hapus dari rak" : "Simpan ke rak"}
+          aria-label={saved ? `Hapus ${book.title} dari Rak Digital` : `Simpan ${book.title} ke rak tersimpan`}
+          title={saved ? "Hapus dari Rak Digital" : "Simpan ke Rak Digital"}
           onClick={() => void onSave(book)}
         >
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill={saved ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
