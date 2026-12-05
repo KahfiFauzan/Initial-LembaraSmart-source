@@ -6,8 +6,7 @@
 | Ajukan buku | Belum, pengajuan menunggu Admin | Ya |
 | Disetujui petugas (ACC) | Belum, buku belum diserahkan | Ya |
 | Admin scan QR dan benar-benar menyerahkan buku | Bukti peminjaman ke email anggota | Ya |
-| 4–7 hari pinjam: 48 jam sebelum jatuh tempo | Pengingat pengembalian H-2 | Ya |
-| 2–3 hari pinjam: 24 jam sebelum jatuh tempo | Pengingat pengembalian H-1 | Ya |
+| 2–7 hari pinjam: 24 jam sebelum jatuh tempo | **Satu** email pengingat H-1 | Ya |
 | 1 hari pinjam: 6 jam sebelum jatuh tempo | Pengingat pengembalian 6 jam | Ya |
 | Buku sudah dikembalikan | Tidak dikirimi pengingat berikutnya | Riwayat tetap ada |
 
@@ -21,9 +20,13 @@ waktu serah-terima, lama pinjaman, dan batas pengembalian dalam WIB.
 - Setelah serah-terima buku berhasil, Worker membuat satu baris
   `loan_checkout_emails` yang unik per peminjaman. EmailJS dicoba segera.
   Jika gagal, penanda tetap tersimpan agar Cron mencoba lagi.
-- Cron `0 * * * *` menjalankan pekerjaan **setiap jam** untuk email yang
-  gagal sebelumnya dan untuk pengingat yang mendekati jatuh tempo.
-- `loan_reminders` mencegah pengingat ganda untuk transaksi yang sama.
+- Cron `0 * * * *` **mengecek setiap jam**, tetapi tidak mengirim email setiap jam.
+  Email pengingat dikirim **hanya sekali untuk setiap pinjaman** ketika mulai
+  memasuki waktu H-1 (pinjaman 2–7 hari) atau sisa 6 jam (pinjaman 1 hari).
+  Karena pengecekan berkala, waktu pengiriman bisa bergeser hingga sekitar 1 jam.
+- `loan_reminders` mencegah pengingat ganda setelah pengiriman berhasil.
+  Jika EmailJS gagal menerima permintaan, sistem akan mencoba lagi ketika
+  jadwal berikutnya tiba dan pinjaman belum jatuh tempo.
 - Email tidak dikirim untuk pengajuan belum aktif dan berhenti setelah buku
   berstatus returned. Akun demo `@example.com` tidak dipakai untuk pengiriman
   email sungguhan.
@@ -64,7 +67,7 @@ Simulasi ini hanya memproses transaksi yang sudah masuk jendela pengingat.
 2. Anggota mengajukan buku 2 hari, Admin menyetujui, lalu scan QR buku untuk
    menyerahkan fisiknya. Email bukti peminjaman mulai dicoba pada serah-terima,
    bukan saat pengajuan.
-3. Untuk pengingat, cek kembali ketika waktunya H-1/H-2 atau pada simulasi lokal
+3. Untuk pengingat, cek kembali ketika waktunya H-1 atau sisa 6 jam, atau pada simulasi lokal
    sesudah jam yang semestinya. Cek email, folder Spam, serta EmailJS Email History.
 4. Menekan proses serah-terima dua kali tidak membuat dua email bukti.
    Memicu Cron dua kali tidak membuat dua email pengingat yang telah berhasil dikirim.
