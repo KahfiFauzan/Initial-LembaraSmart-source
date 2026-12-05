@@ -257,7 +257,7 @@ export default function AppPages({ state, loginAuthActions, manajemenBukuActions
 
         {/* Separate pages, with independent layouts, loading and role guards. */}
         {view === "owner-dashboard" && user?.role === "owner" && !setupRequired && (
-          <OwnerDashboardPage onGo={setView} />
+          <OwnerDashboardPage onGo={setView} onAddBook={() => {startAdd();setView("admin");}} />
         )}
         {view === "owner-reports" && user?.role === "owner" && !setupRequired && (
           <OwnerReportsPage onBack={() => setView("owner-dashboard")} />
@@ -287,7 +287,7 @@ export default function AppPages({ state, loginAuthActions, manajemenBukuActions
         )}
 
         {view === "racks" && isStaff(user?.role) && (
-          <RakBukuPage books={catalog} onOpenCatalog={() => setView("catalog")} onOpenDigital={() => setView("favorites")} canSeedDemo={user?.role === "owner"} />
+          <RakBukuPage books={catalog} onOpenCatalog={() => setView("catalog")} onOpenDigital={() => setView("favorites")} onAddBook={() => {if(user?.role === "owner"){startAdd();setView("admin");}else{setView("admin-dashboard");}}} canSeedDemo={user?.role === "owner"} />
         )}
         {view === "labels" && isStaff(user?.role) && (
           <QrLabelsPage />
@@ -296,7 +296,7 @@ export default function AppPages({ state, loginAuthActions, manajemenBukuActions
         {/* HALAMAN KHUSUS ADMIN */}
         {view === "admin" &&
           user?.role === "owner" && (
-            <ManajemenBukuPage adminBooks={adminBooks} busy={busy} uploadingId={uploadingId} formOpen={formOpen} setFormOpen={setFormOpen} editId={editId} bookForm={bookForm} setBookForm={setBookForm} newCover={newCover} setNewCover={setNewCover} preview={preview} setError={setError} startAdd={startAdd} startEdit={startEdit} saveBook={saveBook} changeArchive={changeArchive} changeExistingCover={changeExistingCover} />
+            <ManajemenBukuPage adminBooks={adminBooks} busy={busy} uploadingId={uploadingId} formOpen={formOpen} setFormOpen={setFormOpen} editId={editId} bookForm={bookForm} setBookForm={setBookForm} newCover={newCover} setNewCover={setNewCover} preview={preview} setError={setError} startAdd={startAdd} startEdit={startEdit} saveBook={saveBook} changeArchive={changeArchive} changeExistingCover={changeExistingCover} onOpenRacks={() => setView("racks")} />
           )}
         {view === "owner" && user?.role === "owner" && (
           <ManajemenPenggunaPage currentOwnerEmail={user.email} />
