@@ -577,6 +577,31 @@ async function main(){
   assert.equal(mustStatus(await reqAs(updatedSession,"/api/auth/me","GET"),200,"updated user session").json.user.display_name,"Edited Test Reader");
   report("Password change verifies old password and revokes prior session; new password works");
 
+  // Owner promotion is a privileged server operation, never a client-side role switch.
+  const newOwnerId=ownerList.find(u=>u.email==="test-reader@example.invalid")?.id;
+  assert.ok(newOwnerId,"Expected a registered member for Owner promotion");
+  const ownerGrantPath="/api/owner/users/"+newOwnerId+"/promote-owner";
+  mustStatus(await request(ownerGrantPath,{method:"POST",body:{password:activationPayload.new_password}}),
+    401,"anonymous cannot grant Owner");
+  mustStatus(await reqAs(admin,ownerGrantPath,"POST",{password:pwd}),403,
+    "Admin cannot grant Owner");
+  mustStatus(await reqAs(personal,ownerGrantPath,"POST",{password:"NotTheOwnerPassword123"}),403,
+    "Owner cannot grant with wrong confirmation password");
+  mustStatus(await reqAs(personal,ownerGrantPath,"POST",{password:activationPayload.new_password},
+    {"Origin":"https://attacker.example"}),403,"cross-origin Owner grant denied");
+  mustStatus(await reqAs(personal,ownerGrantPath,"POST",{password:activationPayload.new_password}),200,
+    "verified Owner grants existing member Owner privileges");
+  assert.equal(mustStatus(await reqAs(reader,"/api/auth/me","GET"),200,
+    "elevated member previous cookie invalidated").json.user,null);
+  const promotedOwner=cookie(mustStatus(await request("/api/auth/login",{
+    method:"POST",body:{email:"test-reader@example.invalid",password:pwd}
+  }),200,"promoted member reauthenticates"));
+  assert.equal(mustStatus(await reqAs(promotedOwner,"/api/auth/me","GET"),200,
+    "new Owner has server-derived Owner role").json.user.role,"owner");
+  mustStatus(await reqAs(personal,ownerGrantPath,"POST",{password:activationPayload.new_password}),409,
+    "duplicate Owner grants are rejected");
+  report("Owner promotion: password re-check, CSRF/RBAC protection, D1 role change and revoked sessions");
+
   console.log("\nSUCCESS: " + passed + " security/API test groups passed.");
 }
 try {await main();}

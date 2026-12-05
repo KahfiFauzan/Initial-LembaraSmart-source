@@ -217,3 +217,20 @@ sample_qris="000201010211" * 4
 DB.execute("UPDATE library_payment_settings SET static_qris_payload=? WHERE slot=1",(sample_qris,))
 assert DB.execute("SELECT static_qris_payload FROM library_payment_settings WHERE slot=1").fetchone()[0] == sample_qris
 print("OK: migration 0021 preserves accounts, book copy codes, loans and adds static merchant QR storage")
+
+# New Owner grants are additive; protect original Owner slots and record audit.
+DB.executescript((MIGRATIONS / "0022_email_login_otp.sql").read_text(encoding="utf-8"))
+DB.executescript((MIGRATIONS / "0023_multi_owner_roles.sql").read_text(encoding="utf-8"))
+assert DB.execute("SELECT user_id FROM owner_accounts WHERE slot=1").fetchone()[0] == reader
+assert DB.execute("SELECT user_id FROM owner_accounts WHERE slot=2").fetchone()[0] == personal_id
+DB.execute("INSERT INTO owner_accounts(slot,user_id) VALUES(3,?)", (admin_id,))
+assert DB.execute("SELECT user_id FROM owner_accounts WHERE slot=3").fetchone()[0] == admin_id
+try:
+    DB.execute("INSERT INTO owner_accounts(slot,user_id) VALUES(11,?)", (reader,))
+    raise AssertionError("Owner capacity must reject slots beyond ten")
+except sqlite3.IntegrityError:
+    pass
+DB.execute("INSERT INTO owner_role_audit(actor_id,target_id,action,created_at) VALUES(?,?,?,?)",
+           (personal_id,admin_id,"promote",now))
+assert DB.execute("SELECT COUNT(*) FROM owner_role_audit WHERE target_id=?", (admin_id,)).fetchone()[0] == 1
+print("OK: migration 0023 preserves Owner slots, allows controlled extra Owners and audits grants")
