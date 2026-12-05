@@ -57,7 +57,9 @@ try {
   const salt=randomBytes(16).toString("hex");
   const hash=pbkdf2Sync(password,salt,210000,32,"sha256").toString("hex");
   const sql="INSERT OR IGNORE INTO users(display_name,email,password_hash,password_salt,role) VALUES ("+
-    [sqlQuote("OTP integration test"),sqlQuote(email),sqlQuote(hash),sqlQuote(salt),sqlQuote("user")].join(",")+");";
+    [sqlQuote("OTP integration test"),sqlQuote(email),sqlQuote(hash),sqlQuote(salt),sqlQuote("user")].join(",")+");\n" +
+    "INSERT OR IGNORE INTO users(display_name,email,password_hash,password_salt,role,must_complete_setup) VALUES ("+
+    [sqlQuote("TEST / Anggota A"),sqlQuote("ls-test-a@demo.invalid"),sqlQuote(hash),sqlQuote(salt),sqlQuote("user"),"0"].join(",")+");";
   const seedFile=join(tempDir,"otp-user.sql");
   writeFileSync(seedFile,sql,{mode:0o600});
   wrangler(["d1","execute","lembarasmart-db","--local","--file",seedFile]);
@@ -68,6 +70,22 @@ try {
   server.stdout.on("data",c=>{logs=(logs+c.toString()).slice(-16000);});
   server.stderr.on("data",c=>{logs=(logs+c.toString()).slice(-16000);});
   await ready();
+
+  // Purpose-built .invalid testcase users must be able to sign in on localhost
+  // without an unreachable email OTP, but must be denied through public tunnels.
+  const fixture=await req("/api/auth/login",{email:"ls-test-a@demo.invalid",password});
+  assert.equal(fixture.status,200);
+  assert.equal(fixture.body.pending_otp,undefined,"TEST fixtures skip unreachable OTP");
+  assert.match(fixture.headers.get("set-cookie")||"",/HttpOnly/);
+  const tunneled=await req("/api/auth/login",{
+    email:"ls-test-a@demo.invalid",password
+  },{"X-Forwarded-For":"198.51.100.19"});
+  assert.equal(tunneled.status,403,"TEST fixtures are local-only even if proxy headers exist");
+  const fixtureCookie=(fixture.headers.get("set-cookie")||"").split(";")[0];
+  const masked=await req("/api/auth/me",undefined,{
+    Cookie:fixtureCookie,"X-Forwarded-For":"198.51.100.19"
+  });
+  assert.equal(masked.body.user,null,"TEST cookies never authenticate through remote tunnel");
 
   const invalid=await req("/api/auth/login",{email,password:"invalid password"});
   assert.equal(invalid.status,401);
