@@ -169,6 +169,22 @@ async function main(){
   mustStatus(await reqAs(admin,"/api/owner/users","GET"),403,"admin forbidden owner route");
   mustStatus(await reqAs(owner,"/api/owner/users","GET"),200,"owner users");
   mustStatus(await reqAs(admin,"/api/racks","GET"),200,"staff racks");
+  // Analytics is private to Owner; unauthenticated and Admin requests never read it.
+  mustStatus(await request("/api/owner/analytics"),401,"anonymous cannot open Owner analytics");
+  mustStatus(await reqAs(reader,"/api/owner/analytics","GET"),403,"member cannot view Owner analytics");
+  mustStatus(await reqAs(admin,"/api/owner/analytics","GET"),403,"Admin cannot view Owner analytics");
+  const emptyAnalytics = mustStatus(await reqAs(owner,"/api/owner/analytics","GET"),200,
+    "Owner can view borrowing reports before any loans").json.data;
+  assert.equal(emptyAnalytics.timezone,"Asia/Jakarta");
+  assert.equal(emptyAnalytics.overview.issued_all_time,0);
+  assert.equal(emptyAnalytics.top_books.length,0);
+  for(const [period,count] of [["daily",7],["weekly",8],["monthly",12],["yearly",5]]){
+    assert.equal(emptyAnalytics.trends[period].length,count,"Missing zero-filled "+period+" buckets");
+    assert.ok(emptyAnalytics.trends[period].every(point=>point.count===0));
+  }
+  assert.ok(emptyAnalytics.latest_books.length>=3);
+  report("Owner-only reporting: private API, correct empty state and all calendar periods");
+
   report("Role-based access controls: ordinary user, admin, owner");
 
   const editedSummary="An original <script>alert(1)</script> synopsis, treated as text";
@@ -286,6 +302,23 @@ async function main(){
   mustStatus(await reqAs(owner,"/api/loans/return","POST",{copy_code:copy.copy_code}),404,"cannot return twice");
   assert.equal(mustStatus(await reqAs(other,"/api/loans?scope=all","GET"),200,"member loan isolation").json.data.length,0);
   report("Seven-day loan / ACC / QR checkout / return; stock atomicity; member isolation");
+  const ownerAnalytics=mustStatus(await reqAs(owner,"/api/owner/analytics","GET"),200,
+    "Owner report reflects completed book handoff").json.data;
+  assert.ok(ownerAnalytics.overview.issued_all_time>=1);
+  const topEntry=ownerAnalytics.top_books.find(book=>book.id===1);
+  assert.ok(topEntry && topEntry.borrow_count>=1,"Issued books must be counted in popularity");
+  assert.equal(topEntry.avg_requested_days,7,"Average requested duration uses actual loan rows");
+  assert.ok(ownerAnalytics.trends.daily.reduce((sum,x)=>sum+x.count,0)>=1,
+    "Daily chart should include recently issued book");
+  assert.ok(ownerAnalytics.trends.weekly.reduce((sum,x)=>sum+x.count,0)>=1,
+    "Weekly chart should include recently issued book");
+  assert.ok(ownerAnalytics.trends.monthly.reduce((sum,x)=>sum+x.count,0)>=1,
+    "Monthly chart should include recently issued book");
+  assert.ok(ownerAnalytics.trends.yearly.reduce((sum,x)=>sum+x.count,0)>=1,
+    "Yearly chart should include recently issued book");
+  assert.ok(ownerAnalytics.latest_books.some(book=>book.title==="Atomic Habits"));
+  report("Owner report derives handoffs, 4 timelines, top books and latest catalog from D1");
+
 
 
   // One QR is permanently attached to the member account, not to a specific loan.
