@@ -18,8 +18,8 @@ const testBooks =
   "SELECT id FROM books WHERE isbn IN (" + isbnList + ")" +
   " AND author=" + quote("LembaraSmart • DATA UJI") +
   " AND title LIKE '[TEST] %'";
-const testLoans =
-  "SELECT loan_id FROM local_loan_test_scenarios";
+const fixtureLoans = "SELECT loan_id FROM local_loan_test_scenarios";
+const testLoans = "SELECT id FROM loan_requests WHERE book_id IN (" + testBooks + ")";
 
 function sql() {
   const guards = [
@@ -33,7 +33,7 @@ function sql() {
       " OR u.email NOT IN (" + emailList + "))",
     // A real borrower must never have created a new, non-fixture loan on a test book.
     "EXISTS(SELECT 1 FROM loan_requests l WHERE l.book_id IN (" + testBooks +
-      ") AND l.id NOT IN (" + testLoans + "))",
+      ") AND l.id NOT IN (" + fixtureLoans + "))",
     "EXISTS(SELECT 1 FROM favorites f WHERE f.book_id IN (" + testBooks +
       ") AND f.user_id NOT IN (" + testUserIds + "))",
     "EXISTS(SELECT 1 FROM favorites f WHERE f.user_id IN (" + testUserIds +
@@ -95,6 +95,7 @@ function sql() {
     statement("loan_checkout_emails",forLoan),
     statement("user_notifications",forLoan),
     // The fixture map has an FK to loan_requests with ON DELETE RESTRICT.
+    // Subsequent DELETEs continue selecting by test ISBN (not now-empty mapping).
     statement("local_loan_test_scenarios","loan_id IN (" + testLoans + ")"),
     statement("loan_requests","id IN (" + testLoans + ")"),
     statement("favorites","book_id IN (" + testBooks + ") OR user_id IN (" + testUserIds + ")"),
