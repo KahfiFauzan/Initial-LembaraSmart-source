@@ -48,7 +48,7 @@ export default function LibraryFines({user,loans}:Props) {
   },[selectedId]);
 
   useEffect(()=>{
-    if(!fine || fine.balance_idr<=0 || !qris?.experimental_amount_ready){
+    if(!fine || fine.balance_idr<=0 || fine.damage_review_pending || !qris?.experimental_amount_ready){
       setAutoQr(null);setQrisMessage("");return;
     }
     let alive=true;
@@ -56,7 +56,7 @@ export default function LibraryFines({user,loans}:Props) {
       .then(result=>{if(alive){setAutoQr(result.data??null);setQrisMessage("");}})
       .catch(cause=>{if(alive){setAutoQr(null);setQrisMessage(cause instanceof Error?cause.message:"Pratinjau QRIS tidak dapat dibuat.");}});
     return ()=>{alive=false;};
-  },[fine?.loan_id,fine?.balance_idr,fine?.pending_idr,qris?.experimental_amount_ready]);
+  },[fine?.loan_id,fine?.balance_idr,fine?.pending_idr,qris?.experimental_amount_ready,fine?.damage_review_pending]);
 
   async function submitClaim() {
     if(!fine||!reference.trim()||fine.balance_idr<=0)return;
@@ -132,29 +132,35 @@ export default function LibraryFines({user,loans}:Props) {
         </dl>
         <p>Tarif yang sedang digunakan: {idr(fine.every_two_days_idr)} setiap 2 hari keterlambatan,
           maksimal {idr(fine.max_idr)}. Untuk pinjaman aktif, jumlahnya dapat bertambah hingga batas tersebut.</p>
-        {fine.balance_idr>0&&<>
+        {fine.damage_review_pending&&<p className="ls-flow-warning">
+          Laporan buku rusak masih menunggu persetujuan Owner. QRIS dan laporan pembayaran
+          untuk kasus ini belum dapat digunakan sampai Owner menyetujuinya.
+        </p>}
+        {fine.balance_idr>0&&!fine.damage_review_pending&&<>
           {qris?.configured?
             <div className="ls-fines-pay-image">
-              <strong>QRIS statis {qris.using_default?"default":"pilihan Owner"} — {qris.merchant_name}</strong>
-              {qris.using_default?<DefaultMerchantQris/>:
-                qris.image_data_url?<img src={qris.image_data_url} alt="QRIS statis pilihan Owner"/>:
-                <p>Gambar QRIS belum tersedia.</p>}
-              <p>Masukkan nominal tagihan <b>{idr(fine.balance_idr)}</b> secara manual
-                saat memindai QRIS melalui aplikasi pembayaran. Pembayaran belum
-                otomatis terdeteksi di LembaraSmart.</p>
-              {autoQr&&<details className="ls-qris-experiment">
-                <summary>Lihat pratinjau QRIS nominal otomatis (MODE UJI)</summary>
-                <div className="ls-qris-test-preview">
-                  <strong>Pratinjau eksperimen: {idr(autoQr.amount_idr)}</strong>
-                  <QRCodeSVG value={autoQr.qris_payload} size={242} level="M" marginSize={3}
-                    fgColor="#112D46" bgColor="#FFFFFF"/>
-                  <p>Merchant: <b>{autoQr.merchant_name}</b>.
-                    Nominal mengikuti tagihan dari database.</p>
-                  <p><strong>Bukan QRIS dinamis resmi.</strong>
-                    Jangan gunakan QRIS pratinjau untuk transfer uang sungguhan.
-                    Penerimaan merchant tidak dijamin.</p>
-                </div>
-              </details>}
+              {autoQr&&<div className="ls-qris-test-preview">
+                <span>QRIS NOMINAL OTOMATIS · MODE UJI</span>
+                <strong>{idr(autoQr.amount_idr)}</strong>
+                <QRCodeSVG value={autoQr.qris_payload} size={242} level="M" marginSize={4}
+                  fgColor="#111111" bgColor="#FFFFFF"/>
+                <p>Merchant: <b>{autoQr.merchant_name}</b>. Nominal dari tagihan
+                  database, bukan diisi pengguna.</p>
+                <p><strong>Pratinjau saja, bukan QRIS dinamis resmi GoPay.</strong>
+                  Jangan lakukan transfer sungguhan lewat QR mode uji;
+                  penerimaan transaksi tidak dijamin.</p>
+              </div>}
+              <details className="ls-qris-experiment" open={!autoQr}>
+                <summary>QRIS statis asli merchant aktif / pilihan Owner
+                  (nominal diisi manual)</summary>
+                <strong>QRIS pembayaran: {qris.merchant_name}</strong>
+                {qris.using_default?<DefaultMerchantQris/>:
+                  qris.image_data_url?<img src={qris.image_data_url} alt="QRIS statis pilihan Owner"/>:
+                  <p>Gambar QRIS belum tersedia.</p>}
+                <p>Jika hendak membayar sungguhan, gunakan QRIS statis asli.
+                  Masukkan nominal <b>{idr(fine.balance_idr)}</b> secara manual
+                  di aplikasi pembayaran dan periksa nama merchant.</p>
+              </details>
               {qrisMessage&&<small>{qrisMessage}</small>}
             </div>:
             <p className="ls-flow-warning">QRIS merchant belum tersedia. Hubungi Owner.</p>}

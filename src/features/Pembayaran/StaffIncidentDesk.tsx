@@ -126,7 +126,7 @@ export default function StaffIncidentDesk({user,onCirculation}:{
       {tab==="rusak"&&<section className="ls-incidents-section" aria-label="Penanganan buku rusak">
         <div className="ls-incidents-intro">
           <strong>Rusak: catat kondisi → persetujuan Owner → bayar → selesai</strong>
-          <p>Biaya kerusakan mengikuti harga penggantian yang tercatat untuk buku tersebut.
+          <p>Biaya untuk laporan kerusakan baru adalah Rp150.000 ditambah denda terlambat jika ada. Kasus lama tetap memakai nominal yang telah tercatat.
             Admin mengajukan, Owner menyetujui, dan keduanya boleh menyelesaikan
             setelah pembayaran terverifikasi.</p>
           <button type="button" onClick={onCirculation}>Scan kartu &amp; catat kerusakan</button>

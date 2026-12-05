@@ -60,7 +60,7 @@ async function getLoan(db:D1Database, id:number):Promise<LoanForFine|null>{
     "d.amount_idr AS damage_amount_idr,d.reported_at AS damage_reported_at," +
     "lc.amount_idr AS lost_amount_idr,lc.status AS lost_status, " +
     "(SELECT MIN(p.created_at) FROM book_change_requests p "+
-    "WHERE p.loan_id=l.id AND p.kind='damage') AS pending_damage_at " +
+    "WHERE p.loan_id=l.id AND p.kind='damage' AND p.status='pending') AS pending_damage_at " +
     "FROM loan_requests l JOIN books b ON b.id=l.book_id " +
     "LEFT JOIN book_copies c ON c.id=l.copy_id " +
     "LEFT JOIN book_damage_cases d ON d.loan_id=l.id " +
@@ -175,6 +175,7 @@ export async function libraryPaymentsRoute(request:Request,env:Env,user:User,url
       late_idr:bill.late,damage_idr:bill.damage,loss_idr:bill.loss,
       verified_idr:totals.verified,
       pending_idr:totals.pending,balance_idr:Math.max(0,amount-totals.verified),
+      damage_review_pending:loan.pending_damage_at!==null,
       every_two_days_idr:LATE_FINE_PER_2_DAYS,max_idr:LATE_FINE_CAP,claims:claims.results}});
   }
 
@@ -188,6 +189,8 @@ export async function libraryPaymentsRoute(request:Request,env:Env,user:User,url
     if(!staff(user)&&loan.user_id!==user.id)return fail("Bukan tagihan milik akun ini.",403);
     const totals=await sums(db,id);
     const amount=fineBillForLoan(loan).total-totals.verified-totals.pending;
+    if(loan.pending_damage_at!==null)
+      return fail("Laporan buku rusak menunggu persetujuan Owner; QR nominal baru tersedia setelah disetujui.",409);
     if(totals.pending>0)return fail("Masih ada pembayaran menunggu verifikasi. Periksa dahulu agar tidak dibayar dua kali.",409);
     if(amount<=0)return fail("Tidak ada tagihan yang perlu dibayar.",409);
     const merchant=await effectiveMerchantQris(db);
@@ -212,6 +215,8 @@ export async function libraryPaymentsRoute(request:Request,env:Env,user:User,url
     const amount=Number(body?.amount_idr),reference=typeof body?.reference==="string"?body.reference.trim():"";
     if(!Number.isSafeInteger(amount)||amount<=0||amount>100_000_000||
       reference.length<4||reference.length>120)return fail("Isi nominal dan referensi transaksi QRIS yang valid.");
+    if(loan.pending_damage_at!==null)
+      return fail("Tunggu persetujuan Owner atas kondisi buku rusak sebelum melaporkan pembayaran.",409);
     const due=fineBillForLoan(loan).total;
     const totals=await sums(db,loanId);
     const outstanding=due-totals.verified-totals.pending;

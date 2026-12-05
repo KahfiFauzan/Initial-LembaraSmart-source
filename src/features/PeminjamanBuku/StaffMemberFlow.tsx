@@ -6,15 +6,18 @@ import ScannerInput from "./ScannerInput";
 import { memberQrValue, parseMemberQr } from "./memberQr";
 import type { CopyOption, Loan, LossCase, DamageCase, MemberLookup } from "./memberTypes";
 import { idr, localDate, statusLabel } from "./memberTypes";
+import ReturnConditionDesk, {type ReturnResult} from "./ReturnConditionDesk";
+import ReturnPaymentPreview from "./ReturnPaymentPreview";
 
 type Workflow = "pinjam" | "kembali" | "hilang" | "rusak";
 type Props = {
   user: User;
   focusLoanId?: number | null;
   onRefresh: () => Promise<void>;
+  onOpenFines: () => void;
 };
 
-export default function StaffMemberFlow({ user, focusLoanId, onRefresh }: Props) {
+export default function StaffMemberFlow({ user, focusLoanId, onRefresh, onOpenFines }: Props) {
   const [step, setStep] = useState<Workflow>("pinjam");
   const [memberCode, setMemberCode] = useState("");
   const [lookup, setLookup] = useState<MemberLookup | null>(null);
@@ -25,7 +28,7 @@ export default function StaffMemberFlow({ user, focusLoanId, onRefresh }: Props)
   const [losses, setLosses] = useState<LossCase[]>([]);
   const [damages, setDamages] = useState<DamageCase[]>([]);
   const [damageNotes, setDamageNotes] = useState("");
-  const [returnConfirmed, setReturnConfirmed] = useState(false);
+  const [returnReceipt,setReturnReceipt] = useState<ReturnResult|null>(null);
   const [lossNotes, setLossNotes] = useState("");
   const [replacementIsbn, setReplacementIsbn] = useState("");
   const [replacementStore, setReplacementStore] = useState("");
@@ -64,7 +67,7 @@ export default function StaffMemberFlow({ user, focusLoanId, onRefresh }: Props)
   async function scanMember(raw:string) {
     const memberId = parseMemberQr(raw);
     if (memberId === null) { setError("Kode tidak valid. Scan QR Kartu Anggota berawalan LSU-."); return; }
-    setBusy(true);setError("");setMessage("");setRecentlyIssued(null);
+    setBusy(true);setError("");setMessage("");setRecentlyIssued(null);setReturnReceipt(null);
     try { await loadMember(memberId); }
     catch (cause) {setError(cause instanceof Error?cause.message:"Tidak dapat membaca kartu anggota.");}
     finally {setBusy(false);}
@@ -180,8 +183,8 @@ export default function StaffMemberFlow({ user, focusLoanId, onRefresh }: Props)
       <div className="ls-flow-tabs" role="group" aria-label="Tindakan sirkulasi">
         <button type="button" aria-pressed={step==="pinjam"} onClick={()=>setStep("pinjam")}>Pinjam</button>
         <button type="button" aria-pressed={step==="kembali"} onClick={()=>setStep("kembali")}>Kembalikan</button>
-        <button type="button" aria-pressed={step==="rusak"} onClick={()=>setStep("rusak")}>Buku rusak</button>
-        <button type="button" aria-pressed={step==="hilang"} onClick={()=>setStep("hilang")}>Buku hilang & pengganti</button>
+        <button type="button" aria-pressed={step==="rusak"} onClick={()=>setStep("rusak")}>Kasus rusak</button>
+        <button type="button" aria-pressed={step==="hilang"} onClick={()=>setStep("hilang")}>Kasus hilang & pengganti</button>
       </div>
 
       {step==="pinjam" && <div className="ls-flow-action">
@@ -227,40 +230,39 @@ export default function StaffMemberFlow({ user, focusLoanId, onRefresh }: Props)
       </div>}
 
       {step==="kembali" && <div className="ls-flow-action">
-        <div className="ls-flow-action-top"><span>PENGEMBALIAN</span>
-          <p>Tidak perlu scan QR buku; pilih transaksi anggota dan cocokkan kode fisik yang tercatat.</p></div>
-        {!active.length?<p className="ls-flow-empty">Tidak ada buku yang sedang dipinjam.</p>:
-          active.map(loan=><article className="ls-flow-active" key={loan.id}>
-            <strong>{loan.title}</strong>
-            <p>Kode eksemplar: <b>{loan.copy_code}</b> · Jatuh tempo: {localDate(loan.due_at)}</p>
-            {loan.loss_status==="reported"||loan.damage_status==="reported"?
-              <small className="ls-flow-warning">Ada kasus buku hilang/rusak. Selesaikan pada tab kasus terkait.</small> :
-              <div>
-                <label className="ls-flow-check"><input type="checkbox"
-                  checked={returnConfirmed && selectedLoanId===loan.id}
-                  onChange={event=>{setReturnConfirmed(event.target.checked);setSelectedLoanId(loan.id);}} />
-                  Saya sudah menerima buku fisik dengan kode yang sesuai
-                </label>
-                <button type="button" className="ls-flow-secondary"
-                  disabled={busy||!returnConfirmed||selectedLoanId!==loan.id}
-                  onClick={()=>void task("/api/loans/"+loan.id+"/return-by-member",
-                    {member_id:lookup.member.id,physically_received:true},
-                    ()=>setReturnConfirmed(false))}>Konfirmasi buku dikembalikan</button>
-              </div>}
-          </article>)}
+        <div className="ls-flow-action-top"><span>PENGEMBALIAN / PILIH KONDISI</span>
+          <p>Pilih keadaan buku Normal, Rusak, atau Hilang. Denda telat dan
+            kompensasi dihitung otomatis; tidak perlu scan QR buku kedua.
+            Setelah dicatat, tagihan dan QRIS dapat diperiksa di bawah.</p></div>
+        {returnReceipt&&<ReturnPaymentPreview
+          key={returnReceipt.loanId+"-"+returnReceipt.condition}
+          receipt={returnReceipt} onOpenFines={onOpenFines}
+          onDismiss={()=>setReturnReceipt(null)}/>}
+        {!active.length&&!returnReceipt?
+          <p className="ls-flow-empty">Tidak ada buku aktif yang perlu dikembalikan.</p>:
+          active.map(loan=><ReturnConditionDesk key={loan.id}
+            loan={loan} memberId={lookup.member.id}
+            role={user.role} busy={busy}
+            onCompleted={async receipt=>{
+              setReturnReceipt(receipt);
+              setMessage(receipt.pendingOwner?
+                "Laporan rusak dikirim ke Owner. Tagihan belum berlaku sebelum disetujui.":
+                "Kondisi buku tercatat. Periksa rincian dan QRIS pada hasil di atas.");
+              await refresh();
+            }}
+            onViewBill={setReturnReceipt}/>)}
       </div>}
 
 
       {step==="rusak" && <div className="ls-flow-action">
         <div className="ls-flow-action-top"><span>BUKU RUSAK / HARGA PENGGANTIAN</span>
-          <p>Petugas memeriksa buku fisik, membebankan harga penggantian dari Kelola Buku, dan
-            membekukan denda keterlambatan pada tanggal pemeriksaan.</p></div>
+          <p>Laporan kerusakan dapat dibuat saat pengembalian pada tab Kembalikan.
+            Di sini petugas menyelesaikan kasus yang sudah dilaporkan.
+            Tarif kasus baru Rp150.000 ditambah denda terlambat.</p></div>
         {active.filter(loan=>!loan.loss_status&&!loan.damage_status).map(loan=><article
           className="ls-flow-active" key={loan.id}>
           <strong>{loan.title}</strong>
-          <p>Kode: <b>{loan.copy_code}</b> · Harga penggantian: <b>{
-            loan.replacement_price_idr ? idr(loan.replacement_price_idr) : "Belum diatur di Kelola Buku"
-          }</b></p>
+          <p>Kode: <b>{loan.copy_code}</b> · Kompensasi kerusakan tetap: <b>{idr(150_000)}</b></p>
           {user.role==="admin"&&<p className="ls-flow-hint">Admin mencatat kerusakan saat buku fisik diterima. Tagihan hanya berlaku setelah Owner menyetujui laporan.</p>}
           <label htmlFor={"ls-damage-notes-"+loan.id}>Keterangan kerusakan (wajib)
             <textarea id={"ls-damage-notes-"+loan.id} maxLength={500} rows={2}
@@ -270,7 +272,7 @@ export default function StaffMemberFlow({ user, focusLoanId, onRefresh }: Props)
               onChange={event=>setDamageNotes(event.target.value)} />
           </label>
           <button className="ls-flow-secondary" type="button"
-            disabled={busy||!loan.replacement_price_idr||selectedLoanId!==loan.id||damageNotes.trim().length<5}
+            disabled={busy||selectedLoanId!==loan.id||damageNotes.trim().length<5}
             onClick={()=>void task("/api/loans/"+loan.id+"/damage-report",
               {notes:damageNotes,physically_received:true},
               ()=>{setDamageNotes("");setSelectedLoanId(null);})}>
@@ -388,7 +390,7 @@ export default function StaffMemberFlow({ user, focusLoanId, onRefresh }: Props)
         </div>}
     </section>
     <footer className="ls-flow-footer">
-      Denda keterlambatan: {idr(50_000)} setiap 2 hari telat, maksimal {idr(250_000)}. Buku hilang: kompensasi tetap {idr(150_000)} atau buku pengganti asli. Biaya kerusakan sesuai harga penggantian buku.
+      Denda keterlambatan: {idr(50_000)} setiap 2 hari telat, maksimal {idr(250_000)}. Buku rusak: {idr(150_000)} + denda telat. Buku hilang: {idr(150_000)} atau buku pengganti asli.
       QRIS statis dan verifikasi pembayaran tersedia pada halaman Denda & Pembayaran.
     </footer>
   </section>;

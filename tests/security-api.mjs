@@ -479,6 +479,22 @@ async function main(){
     "member history after handoff").json.data.find(l=>l.id===cardLoan).status,"active");
   report("Staff confirms one member QR then records real copy code without second book QR scan");
 
+  mustStatus(await reqAs(reader,"/api/loans/"+cardLoan+"/return-quote","GET"),403,
+    "members cannot access staff return condition quote");
+  const quote=mustStatus(await reqAs(admin,"/api/loans/"+cardLoan+"/return-quote","GET"),200,
+    "staff receives all 3 return conditions from server").json.data;
+  assert.equal(quote.normal_total_idr,0);
+  assert.equal(quote.late_idr,0);
+  assert.equal(quote.damage_flat_idr,150000);
+  assert.equal(quote.damage_total_idr,150000);
+  assert.equal(quote.loss_total_idr,150000);
+  assert.equal(quote.damage_approval_required,true);
+  assert.equal(quote.incident_exists,false);
+  const ownerQuote=mustStatus(await reqAs(owner,"/api/loans/"+cardLoan+"/return-quote","GET"),200,
+    "Owner can work as staff without damage approval delay").json.data;
+  assert.equal(ownerQuote.damage_approval_required,false);
+  report("Normal/Rusak/Hilang return choice quotes D1 amounts and preserves staff/Owner permissions");
+
   mustStatus(await reqAs(reader,"/api/loans/"+cardLoan+"/damage-report","POST",
     {notes:"Buku sampul sobek berat",physically_received:true}),403,
     "member cannot self-assess damage");
@@ -486,6 +502,11 @@ async function main(){
     {notes:"Sampul sobek berat pada pemeriksaan fisik",physically_received:true}),201,
     "Admin submits physical damage report for Owner review").json;
   assert.ok(Number.isInteger(damageRequest.id));
+  const pendingQuote=mustStatus(await reqAs(admin,
+    "/api/loans/"+cardLoan+"/return-quote","GET"),200,
+    "pending Owner review prevents a second return submission").json.data;
+  assert.equal(pendingQuote.incident_exists,true);
+  assert.equal(pendingQuote.approval_pending,true);
   mustStatus(await reqAs(admin,"/api/loans/"+cardLoan+"/return-by-member","POST",
     {member_id:readerId,physically_received:true}),409,
     "damaged book pending Owner review cannot be returned normally");
@@ -509,16 +530,16 @@ async function main(){
   const damage=mustStatus(await reqAs(owner,"/api/damage-cases?scope=all","GET"),200,
     "damage ledger created only after Owner approval").json.data.find(x=>x.loan_id===cardLoan);
   assert.equal(damage.old_copy_code,copy.copy_code);
-  assert.equal(damage.amount_idr,120000);
+  assert.equal(damage.amount_idr,150000,"new damage fee is flat even when book replacement price differs");
   const bill=mustStatus(await reqAs(reader,"/api/loans/"+cardLoan+"/fine-summary","GET"),200,
     "member damage fine breakdown").json.data;
-  assert.equal(bill.damage_idr,120000);
+  assert.equal(bill.damage_idr,150000);
   assert.equal(bill.late_idr,0);
-  assert.equal(bill.balance_idr,120000);
+  assert.equal(bill.balance_idr,150000);
   const autoQr=mustStatus(await reqAs(reader,"/api/loans/"+cardLoan+"/qris-preview?amount=1","GET"),200,
-    "member reads QRIS amount directly from real damaged-book bill").json.data;
-  assert.equal(autoQr.amount_idr,120000,"client amount parameter must never override database value");
-  assert.ok(autoQr.qris_payload.includes("5406120000"));
+    "member reads QRIS amount directly from 150k damaged-book bill").json.data;
+  assert.equal(autoQr.amount_idr,150000,"QRIS amount is computed from fixed damage fee, not client input");
+  assert.ok(autoQr.qris_payload.includes("5406150000"));
   mustStatus(await reqAs(other,"/api/loans/"+cardLoan+"/qris-preview","GET"),403,
     "another member cannot read borrower QRIS bill");
   report("QRIS amount preview ignores client input, derives exact existing book damage charge from D1");
@@ -529,15 +550,15 @@ async function main(){
   report("Damage charges real stored price, separate from overdue fee, and cannot settle unpaid");
 
   const payment=mustStatus(await reqAs(reader,"/api/loans/"+cardLoan+"/fine-claim","POST",
-    {amount_idr:120000,reference:"TEST-QRIS-REF-120K"}),201,
-    "member claims QRIS payment awaiting merchant check");
+    {amount_idr:150000,reference:"TEST-QRIS-REF-150K"}),201,
+    "member claims fixed 150k QRIS amount awaiting merchant check");
   assert.equal(payment.json.success,true);
   mustStatus(await reqAs(reader,"/api/loans/"+cardLoan+"/qris-preview","GET"),409,
     "do not create a second payment QR while claim awaits verification");
   const fineClaims=mustStatus(await reqAs(owner,"/api/fine-claims?scope=all","GET"),200,
     "staff payment reconciliation list").json.data;
   const claim=fineClaims.find(x=>x.loan_id===cardLoan);
-  assert.ok(claim&&claim.claimed_idr===120000&&claim.status==="submitted");
+  assert.ok(claim&&claim.claimed_idr===150000&&claim.status==="submitted");
   mustStatus(await reqAs(owner,"/api/fine-claims/"+claim.id+"/review","POST",
     {decision:"verified",note:"Test receipt ref matching",merchant_settlement_checked:false}),
     400,"claims cannot become paid without merchant check");
