@@ -16,7 +16,7 @@ export default function QrisSettingsPage({onFines}:{onFines:()=>void}) {
   const [sample,setSample]=useState<QrisAmountPreview|null>(null);
   const [previewAmount,setPreviewAmount]=useState("150000");
   const amountValue=Number(previewAmount);
-  const validAmount=/^[1-9]\\d*$/.test(previewAmount)&&Number.isSafeInteger(amountValue)&&
+  const validAmount=/^[1-9]\d*$/.test(previewAmount)&&Number.isSafeInteger(amountValue)&&
     amountValue>=1000&&amountValue<=100_000_000;
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
