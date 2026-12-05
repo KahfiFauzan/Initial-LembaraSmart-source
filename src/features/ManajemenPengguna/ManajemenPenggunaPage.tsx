@@ -302,6 +302,7 @@ export default function ManajemenPenggunaPage({ currentOwnerEmail }: { currentOw
             milik Owner yang sedang login, bukan password calon Owner. Akun dummy tidak bisa dipromosikan
             dan Owner baru perlu login kembali.</p>
           <p className="owner-create-identity">Owner yang sedang login: <strong>{currentOwnerEmail}</strong></p>
+          <p className="owner-create-help">Lupa password atau masuk lewat Google? Buka menu akun di kanan atas, pilih <strong>Edit profil &amp; keamanan</strong>, lalu gunakan reset password melalui OTP email. Setelah mengatur password LembaraSmart, login kembali sebelum menambahkan Owner.</p>
         </div>
         <form className="owner-create-form" onSubmit={event=>{event.preventDefault();void addOwner();}}>
           <div>
