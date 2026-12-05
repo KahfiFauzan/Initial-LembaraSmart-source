@@ -2,13 +2,13 @@ import {useCallback,useEffect,useState} from "react";
 import type {FormEvent} from "react";
 import type {Book} from "../../shared/types";
 import {api,jsonRequest} from "../../shared/api";
-import "./RackPage.css";
+import "./RakBukuPage.css";
 
 type Rack={id:number;code:string;name:string;room:string;notes:string;total_copies:number;available_copies:number};
 type Copy={id:number;book_id:number;copy_code:string;copy_number:number;rack_id:number|null;rack_code:string|null;rack_name:string|null;borrowed:number;retired_at:number|null};
 type RackForm={code:string;name:string;room:string;notes:string};
 const empty:RackForm={code:"",name:"",room:"",notes:""};
-export default function RackPage({books}:{books:Book[]}){
+export default function RakBukuPage({books}:{books:Book[]}){
  const [racks,setRacks]=useState<Rack[]>([]);
  const [copies,setCopies]=useState<Copy[]>([]);
  const [bookId,setBookId]=useState("");

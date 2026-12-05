@@ -8,17 +8,17 @@ import "./styles/responsive.css";
 import SiteHeader from "./components/layout/SiteHeader";
 import AppPages from "./app/AppPages";
 import { useAppState } from "./app/useAppState";
-import { createAuthActions } from "./features/auth/authActions";
-import { createBookManagementActions } from "./features/admin/bookManagementActions";
-import { createFavoriteActions } from "./features/favorites/favoriteActions";
-import { createLoanRequestActions } from "./features/circulation/loanRequestActions";
+import { createLoginAuthActions } from "./features/LoginAuth/loginAuthActions";
+import { createManajemenBukuActions } from "./features/ManajemenBuku/manajemenBukuActions";
+import { createFavoritBukuActions } from "./features/FavoritBuku/favoritBukuActions";
+import { createPeminjamanBukuActions } from "./features/PeminjamanBuku/peminjamanBukuActions";
 
 export default function App() {
   const state = useAppState();
-  const authActions = createAuthActions(state);
-  const bookManagementActions = createBookManagementActions(state);
-  const favoriteActions = createFavoriteActions(state);
-  const loanRequestActions = createLoanRequestActions(state);
+  const loginAuthActions = createLoginAuthActions(state);
+  const manajemenBukuActions = createManajemenBukuActions(state);
+  const favoritBukuActions = createFavoritBukuActions(state);
+  const peminjamanBukuActions = createPeminjamanBukuActions(state);
 
   return (
     <div className="site">
@@ -34,7 +34,7 @@ export default function App() {
           state.setAuthMode("login");
           state.setForgotOpen(false);
         }}
-        onLogout={() => void authActions.logout()}
+        onLogout={() => void loginAuthActions.logout()}
         onProfile={() => {
           state.resetMessages();
           state.setAuthMode(null);
@@ -50,10 +50,10 @@ export default function App() {
 
       <AppPages
         state={state}
-        authActions={authActions}
-        bookManagementActions={bookManagementActions}
-        favoriteActions={favoriteActions}
-        loanRequestActions={loanRequestActions}
+        loginAuthActions={loginAuthActions}
+        manajemenBukuActions={manajemenBukuActions}
+        favoritBukuActions={favoritBukuActions}
+        peminjamanBukuActions={peminjamanBukuActions}
       />
 
       <footer className="footer">

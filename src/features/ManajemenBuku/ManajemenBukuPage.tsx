@@ -3,7 +3,7 @@ import BookCover from "../../components/books/BookCover";
 import type {Book,BookForm} from "../../shared/types";
 import {CATEGORIES} from "../../shared/types";
 import {validateFile} from "../../shared/file";
-import "./BookManager.css";
+import "./ManajemenBukuPage.css";
 
 type Props={adminBooks:Book[];busy:boolean;uploadingId:number|null;
  formOpen:boolean;setFormOpen:Dispatch<SetStateAction<boolean>>; editId:number|null;
@@ -15,7 +15,7 @@ type Props={adminBooks:Book[];busy:boolean;uploadingId:number|null;
  changeArchive:(book:Book)=>Promise<void>;
  changeExistingCover:(id:number,event:ChangeEvent<HTMLInputElement>)=>Promise<void>;
 };
-export default function BookManager({adminBooks,busy,uploadingId,formOpen,setFormOpen,editId,bookForm,setBookForm,newCover,setNewCover,preview,setError,startAdd,startEdit,saveBook,changeArchive,changeExistingCover}:Props){
+export default function ManajemenBukuPage({adminBooks,busy,uploadingId,formOpen,setFormOpen,editId,bookForm,setBookForm,newCover,setNewCover,preview,setError,startAdd,startEdit,saveBook,changeArchive,changeExistingCover}:Props){
  return (
 <section className="section">
               <div className="section-head">

@@ -1,7 +1,7 @@
 import type { Book } from "../../shared/types";
 import BookCover from "../../components/books/BookCover";
 import ArrowIcon from "../../components/ui/ArrowIcon";
-import "./BookDetail.css";
+import "./DetailBuku.css";
 
 type Props = {
   book: Book;
@@ -13,7 +13,7 @@ type Props = {
   onSave: (book: Book) => Promise<void>;
 };
 
-export default function BookDetail({ book, saved, busy, loggedIn, onBack, onBorrow, onSave }: Props) {
+export default function DetailBuku({ book, saved, busy, loggedIn, onBack, onBorrow, onSave }: Props) {
   const available = book.stock > 0;
   const synopsis = book.synopsis?.trim();
 

@@ -3,7 +3,7 @@ import BookCard from "../../components/books/BookCard";
 import ArrowIcon from "../../components/ui/ArrowIcon";
 import { CATEGORIES } from "../../shared/types";
 import type { Book } from "../../shared/types";
-import "./CatalogPage.css";
+import "./KatalogBukuPage.css";
 
 type Props = {
   mode: "catalog" | "favorites";
@@ -22,7 +22,7 @@ type Props = {
 
 type SortOption = "default" | "title" | "stock";
 
-export default function CatalogPage({ mode, books, favoritesSet, category, setCategory, query, setQuery, busy, loading, toggleFavorite, onDetails, onBorrow }: Props) {
+export default function KatalogBukuPage({ mode, books, favoritesSet, category, setCategory, query, setQuery, busy, loading, toggleFavorite, onDetails, onBorrow }: Props) {
   const [availability, setAvailability] = useState<"all" | "available">("all");
   const [sort, setSort] = useState<SortOption>("default");
   const normalizedQuery = query.trim().toLocaleLowerCase("id-ID");

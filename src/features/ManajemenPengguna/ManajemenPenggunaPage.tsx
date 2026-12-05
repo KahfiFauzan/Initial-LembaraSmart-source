@@ -6,7 +6,7 @@ import {
   useState,
 } from "react";
 
-import "./OwnerUsers.css";
+import "./ManajemenPenggunaPage.css";
 import OwnerAdminInvites from "./OwnerAdminInvites";
 
 type Role = "owner" | "admin" | "user";
@@ -25,7 +25,7 @@ type MemberResponse = {
   data?: Member[];
 };
 
-export default function OwnerUsers() {
+export default function ManajemenPenggunaPage() {
   const [members, setMembers] =
     useState<Member[]>([]);
 

@@ -1,75 +1,75 @@
 # Struktur kode LembaraSmart
 
-Frontend menggunakan **React + TypeScript**. Penamaan file bukan aturan bawaan React; ini konvensi agar pengembang mudah mencari fitur dan memahami tanggung jawab setiap bagian.
+Aplikasi menggunakan React + TypeScript dan Cloudflare Workers. Struktur disusun **per fitur** supaya nama folder langsung menjelaskan fungsinya. Contohnya: **LoginAuth**, **PeminjamanBuku**, **ManajemenBuku**, dan **ProfilAkun**.
 
-## Peta frontend
+## Susunan proyek
 
 ```text
 src/
-  App.tsx                              # Penghubung utama, bukan tempat semua logika
+  App.tsx                       # Penghubung antarbagian aplikasi
   app/
-    AppPages.tsx                       # Pilih halaman berdasarkan navigasi
-    useAppState.ts                     # State bersama, sesi awal, data buku
-  components/
-    layout/SiteHeader.tsx              # Header, navigasi, menu akun
-    books/BookCard.tsx                 # Kartu buku di katalog
+    AppPages.tsx                # Pengatur tampilan halaman sesuai navigasi
+    useAppState.ts              # State dan data bersama
   features/
-    auth/
-      AuthPanel.tsx                    # Form login/daftar
-      authActions.ts                   # Proses autentikasi Google, email, logout
-      ForgotPassword.tsx              # Reset password dengan OTP
-    account/
-      ProfilePage.tsx                  # Edit nama dan kelola password
-    home/
-      HomePage.tsx                     # Beranda
-      WelcomePanel.tsx                # Sambutan anggota baru
-    catalog/
-      CatalogPage.tsx                  # Halaman daftar buku
-      BookDetail.tsx                   # Informasi buku
-    admin/
-      BookManager.tsx                  # Form dan daftar pengelolaan buku
-      bookManagementActions.ts        # Menambah, mengedit, mengarsipkan, upload sampul
-    circulation/
-      LoanDashboard.tsx               # Daftar pinjaman anggota dan proses staf
-      LoanDashboard.css               # Desain halaman pinjaman
-      BorrowDialog.tsx                # Form ajukan peminjaman buku
-      loanRequestActions.ts           # Logika ajukan pinjaman dan buka detail
-      QrCamera.tsx                     # Scanner kamera
-      StaffMemberFlow.tsx             # Pemrosesan peminjaman oleh petugas
-    favorites/
-      favoriteActions.ts              # Menyimpan atau menghapus favorit
-    owner/
-      OwnerUsers.tsx                   # Manajemen pengguna oleh owner
+    LoginAuth/
+      LoginAuth.tsx             # Form masuk dan daftar
+      loginAuthActions.ts       # Proses login Google/email dan logout
+      ForgotPassword.tsx       # Pemulihan password lewat OTP
+      VerifyRegistration.tsx   # Verifikasi email saat mendaftar
+      VerifyEmailLogin.tsx     # Verifikasi OTP saat login
+    Beranda/
+      BerandaPage.tsx           # Halaman awal
+      SambutanAnggota.tsx       # Pesan selamat datang anggota baru
+    KatalogBuku/
+      KatalogBukuPage.tsx       # Daftar dan pencarian buku
+      DetailBuku.tsx            # Detail judul, stok dan halaman buku
+    PeminjamanBuku/
+      PeminjamanBukuPage.tsx    # Riwayat dan status peminjaman
+      BorrowDialog.tsx         # Form mengajukan pinjaman
+      peminjamanBukuActions.ts  # Proses pengajuan pinjaman
+      QrCamera.tsx              # Scan barcode/QR lewat kamera
+      StaffMemberFlow.tsx      # Proses petugas (ACC, pinjam, kembali)
+    ManajemenBuku/
+      ManajemenBukuPage.tsx     # Tampilan kelola buku bagi petugas
+      manajemenBukuActions.ts   # Simpan, ubah, arsip dan cover buku
+    FavoritBuku/
+      favoritBukuActions.ts     # Simpan/hapus buku favorit
+    ProfilAkun/
+      ProfilAkunPage.tsx        # Ubah nama dan password LembaraSmart
+    Notifikasi/
+      NotificationBell.tsx      # Lonceng notifikasi
+    ManajemenPengguna/
+      ManajemenPenggunaPage.tsx # Pengaturan akun oleh owner
+    RakBuku/
+      RakBukuPage.tsx           # Pengaturan rak dan lokasi buku
   shared/
-    api.ts                             # Fungsi umum memanggil backend
-    types.ts                           # Tipe User, Book, View, dll.
+    api.ts                      # Pemanggil backend API
+    types.ts                    # Tipe bersama User, Book, View, dll.
 worker/
-  index.ts                             # API Cloudflare Worker (backend)
-migrations/                          # Struktur basis data D1
-scripts/                             # Seed buku dummy dan alat pengembangan
+  index.ts                      # API backend Cloudflare Worker
+migrations/                     # Migrasi database D1
+scripts/                        # Seed dummy, backup dan utilitas lokal
 ```
 
-## Cara membaca nama file
+## Aturan nama
 
-- **PascalCase + .tsx** untuk komponen tampilan React, misalnya `BorrowDialog.tsx` dan `ProfilePage.tsx`.
-- **camelCase + .ts** untuk logika dan layanan tanpa JSX, misalnya `loanRequestActions.ts` dan `api.ts`.
-- **use... .ts / .tsx** untuk *custom React hook*, misalnya `useAppState.ts`.
-- **Nama fitur dalam folder**: login di `features/auth`, peminjaman di `features/circulation`, pengelolaan buku di `features/admin`.
-- **.css** sejajar dengan komponen yang memakai gaya tersebut.
+- **Folder fitur** memakai nama deskriptif seperti `LoginAuth` dan `PeminjamanBuku`.
+- **Komponen tampilan** memakai `PascalCase.tsx`, seperti `KatalogBukuPage.tsx`.
+- **Logika / handler** memakai `camelCase.ts`, seperti `peminjamanBukuActions.ts`.
+- **React hook** diawali `use`, misalnya `useAppState.ts`.
+- **CSS** berdekatan dengan komponennya, misalnya `LoginAuth.tsx` dan `LoginAuth.css`.
 
-## Di mana mengubah fitur?
+## Contoh memilih file yang ingin diedit
 
-| Tujuan | Cari file |
+| Yang ingin kamu ubah | File |
 | --- | --- |
-| Tampilan halaman peminjaman | `src/features/circulation/LoanDashboard.tsx` |
-| Form ajukan pinjam (durasi 1–7 hari) | `src/features/circulation/BorrowDialog.tsx` |
-| Pengajuan pinjam / pindah ke detail buku | `src/features/circulation/loanRequestActions.ts` |
-| Login email/Google | `src/features/auth/authActions.ts` |
-| Profil anggota / ganti nama dan password | `src/features/account/ProfilePage.tsx` |
-| Kelola koleksi sebagai admin | `src/features/admin/BookManager.tsx` |
-| Tambah dan edit buku melalui API | `src/features/admin/bookManagementActions.ts` |
-| Menampilkan halaman sesuai menu | `src/app/AppPages.tsx` |
-| Tambah field state React | `src/app/useAppState.ts` |
-| Validasi dan penyimpanan data backend | `worker/index.ts` atau modul `worker/` terkait |
+| Halaman login | `src/features/LoginAuth/LoginAuth.tsx` |
+| Proses login Google | `src/features/LoginAuth/loginAuthActions.ts` |
+| Form peminjaman | `src/features/PeminjamanBuku/BorrowDialog.tsx` |
+| Halaman daftar pinjaman | `src/features/PeminjamanBuku/PeminjamanBukuPage.tsx` |
+| Scan QR buku | `src/features/PeminjamanBuku/QrCamera.tsx` |
+| Manajemen buku admin | `src/features/ManajemenBuku/ManajemenBukuPage.tsx` |
+| Ubah password dan nama | `src/features/ProfilAkun/ProfilAkunPage.tsx` |
+| Pengaturan halaman utama | `src/app/AppPages.tsx` |
 
-**Catatan:** Mengganti nama berkas tidak mengganti nama endpoint API, struktur D1, data peminjaman, atau file `.env.local` dan `.dev.vars`. Gunakan **`git pull --ff-only origin main`** setelah commit teruji dan sebelum mengedit lokal lagi.
+Perubahan nama berkas tidak menyentuh database dan tidak mengubah nilai `.env.local` atau `.dev.vars`. Saat mengambil pembaruan di Windows, gunakan `git pull --ff-only origin main` pada folder utama proyek yang sudah terhubung dengan branch `main`.

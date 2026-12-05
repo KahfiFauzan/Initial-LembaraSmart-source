@@ -35,25 +35,25 @@ try {
   assert.ok(!html.includes("<svg onload="),"no injected SVG element");
   console.log("PASS: React BookCard escapes HTML in title, author and category (SSR).");
   await build({
-    entryPoints:["src/features/catalog/BookDetail.tsx"],
+    entryPoints:["src/features/KatalogBuku/DetailBuku.tsx"],
     bundle:true,platform:"node",format:"esm",jsx:"automatic",outfile:detailOutfile,
     external:["react","react/*","react-dom","react-dom/*"],
     loader:{".css":"empty"},
     logLevel:"silent"
   });
-  const {default:BookDetail}=await import(pathToFileURL(detailOutfile).href);
+  const {default:DetailBuku}=await import(pathToFileURL(detailOutfile).href);
   const bookWithSummary={...data,synopsis:attack+" <script>alert(2)</script>",page_count:321};
-  const detailHtml=renderToStaticMarkup(createElement(BookDetail,{
+  const detailHtml=renderToStaticMarkup(createElement(DetailBuku,{
     book:bookWithSummary,saved:false,busy:false,loggedIn:true,
     onBack:()=>{},onBorrow:()=>{},onSave:async()=>{}
   }));
   assert.ok(detailHtml.includes("&lt;img"),"detail title/synopsis must encode malicious tags");
   assert.ok(detailHtml.includes("&lt;script"),"detail synopsis must encode script tags");
   assert.ok(!detailHtml.includes("<script>"),"detail markup must not inject executable scripts");
-  console.log("PASS: React BookDetail encodes synopsis, title and author as text (SSR).");
+  console.log("PASS: React DetailBuku encodes synopsis, title and author as text (SSR).");
 
   await build({
-    entryPoints:["src/features/circulation/QrLabelsPage.tsx"],
+    entryPoints:["src/features/PeminjamanBuku/QrLabelsPage.tsx"],
     bundle:true,platform:"node",format:"esm",jsx:"automatic",outfile:labelOutfile,
     external:["react","react/*","react-dom","react-dom/*","qrcode.react"],
     loader:{".css":"empty"},
@@ -83,14 +83,14 @@ try {
   assert.ok(qrHtml.includes("&lt;svg"),"hostile book title must be HTML-escaped");
   assert.ok(qrHtml.includes("&lt;script"),"hostile author must be escaped");
   assert.ok(!qrHtml.includes("<script>"),"no attacker-provided script tag in print template");
-  const printCss=readFileSync("src/features/circulation/QrLabelsPage.css","utf8");
+  const printCss=readFileSync("src/features/PeminjamanBuku/QrLabelsPage.css","utf8");
   assert.match(printCss, /body\.ls-qr-printing>#root\{display:none!important\}/);
   assert.match(printCss, /#ls-qr-print-root/);
   assert.match(printCss, /@media print/);
   assert.match(printCss, /ls-label-print-barcode/);
   console.log("PASS: Print-only label renders scannable QR SVG, copy code, encoded book metadata, and isolated print CSS.");
   await build({
-    entryPoints:["src/features/circulation/LoanPass.tsx"],
+    entryPoints:["src/features/PeminjamanBuku/LoanPass.tsx"],
     bundle:true,platform:"node",format:"esm",jsx:"automatic",outfile:passOutfile,
     external:["react","react/*","react-dom","react-dom/*","qrcode.react"],
     loader:{".css":"empty"},logLevel:"silent"

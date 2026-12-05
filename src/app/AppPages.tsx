@@ -1,38 +1,38 @@
 /** Page composition. Each screen owns its own UI in src/features/. */
 import { isStaff } from "../shared/types";
 import LibraryHero from "../components/layout/LibraryHero";
-import AuthPanel from "../features/auth/AuthPanel";
-import CatalogPage from "../features/catalog/CatalogPage";
-import BookDetail from "../features/catalog/BookDetail";
-import HomePage from "../features/home/HomePage";
-import WelcomePanel from "../features/home/WelcomePanel";
-import ProfilePage from "../features/account/ProfilePage";
-import BookManager from "../features/admin/BookManager";
-import ForgotPassword from "../features/auth/ForgotPassword";
-import OwnerUsers from "../features/owner/OwnerUsers";
-import VerifyRegistration from "../features/auth/VerifyRegistration";
-import VerifyEmailLogin from "../features/auth/VerifyEmailLogin";
-import LoanDashboard from "../features/circulation/LoanDashboard";
-import QrLabelsPage from "../features/circulation/QrLabelsPage";
-import BorrowDialog from "../features/circulation/BorrowDialog";
-import RackPage from "../features/racks/RackPage";
-import AccountSetup from "../features/auth/AccountSetup";
-import AdminInvitationAccept from "../features/owner/AdminInvitationAccept";
+import LoginAuth from "../features/LoginAuth/LoginAuth";
+import KatalogBukuPage from "../features/KatalogBuku/KatalogBukuPage";
+import DetailBuku from "../features/KatalogBuku/DetailBuku";
+import BerandaPage from "../features/Beranda/BerandaPage";
+import SambutanAnggota from "../features/Beranda/SambutanAnggota";
+import ProfilAkunPage from "../features/ProfilAkun/ProfilAkunPage";
+import ManajemenBukuPage from "../features/ManajemenBuku/ManajemenBukuPage";
+import ForgotPassword from "../features/LoginAuth/ForgotPassword";
+import ManajemenPenggunaPage from "../features/ManajemenPengguna/ManajemenPenggunaPage";
+import VerifyRegistration from "../features/LoginAuth/VerifyRegistration";
+import VerifyEmailLogin from "../features/LoginAuth/VerifyEmailLogin";
+import PeminjamanBukuPage from "../features/PeminjamanBuku/PeminjamanBukuPage";
+import QrLabelsPage from "../features/PeminjamanBuku/QrLabelsPage";
+import BorrowDialog from "../features/PeminjamanBuku/BorrowDialog";
+import RakBukuPage from "../features/RakBuku/RakBukuPage";
+import AccountSetup from "../features/LoginAuth/AccountSetup";
+import AdminInvitationAccept from "../features/ManajemenPengguna/AdminInvitationAccept";
 import type { useAppState } from "./useAppState";
-import type { createAuthActions } from "../features/auth/authActions";
-import type { createBookManagementActions } from "../features/admin/bookManagementActions";
-import type { createFavoriteActions } from "../features/favorites/favoriteActions";
-import type { createLoanRequestActions } from "../features/circulation/loanRequestActions";
+import type { createLoginAuthActions } from "../features/LoginAuth/loginAuthActions";
+import type { createManajemenBukuActions } from "../features/ManajemenBuku/manajemenBukuActions";
+import type { createFavoritBukuActions } from "../features/FavoritBuku/favoritBukuActions";
+import type { createPeminjamanBukuActions } from "../features/PeminjamanBuku/peminjamanBukuActions";
 
 type Props = {
   state: ReturnType<typeof useAppState>;
-  authActions: ReturnType<typeof createAuthActions>;
-  bookManagementActions: ReturnType<typeof createBookManagementActions>;
-  favoriteActions: ReturnType<typeof createFavoriteActions>;
-  loanRequestActions: ReturnType<typeof createLoanRequestActions>;
+  loginAuthActions: ReturnType<typeof createLoginAuthActions>;
+  manajemenBukuActions: ReturnType<typeof createManajemenBukuActions>;
+  favoritBukuActions: ReturnType<typeof createFavoritBukuActions>;
+  peminjamanBukuActions: ReturnType<typeof createPeminjamanBukuActions>;
 };
 
-export default function AppPages({ state, authActions, bookManagementActions, favoriteActions, loanRequestActions }: Props) {
+export default function AppPages({ state, loginAuthActions, manajemenBukuActions, favoritBukuActions, peminjamanBukuActions }: Props) {
   const {
     user,
     setupRequired,
@@ -94,10 +94,10 @@ export default function AppPages({ state, authActions, bookManagementActions, fa
     setBorrowBook
   } = state;
 
-  const { handleAuth, handleGoogle } = authActions;
-  const { startAdd, startEdit, saveBook, changeArchive, changeExistingCover } = bookManagementActions;
-  const { toggleFavorite } = favoriteActions;
-  const { openBookDetail, requestLoan, submitLoan } = loanRequestActions;
+  const { handleAuth, handleGoogle } = loginAuthActions;
+  const { startAdd, startEdit, saveBook, changeArchive, changeExistingCover } = manajemenBukuActions;
+  const { toggleFavorite } = favoritBukuActions;
+  const { openBookDetail, requestLoan, submitLoan } = peminjamanBukuActions;
 
   const favoritesSet =
     new Set(
@@ -193,11 +193,11 @@ export default function AppPages({ state, authActions, bookManagementActions, fa
 
         {/* FORM LOGIN / REGISTER */}
         {authMode && !user && !registerEmail && !pendingLoginEmail && (
-          <AuthPanel authMode={authMode} authForm={authForm} setAuthForm={setAuthForm} busy={busy} handleAuth={handleAuth} setAuthMode={setAuthMode} setForgotOpen={setForgotOpen} resetMessages={resetMessages} handleGoogle={() => handleGoogle(false)} />
+          <LoginAuth authMode={authMode} authForm={authForm} setAuthForm={setAuthForm} busy={busy} handleAuth={handleAuth} setAuthMode={setAuthMode} setForgotOpen={setForgotOpen} resetMessages={resetMessages} handleGoogle={() => handleGoogle(false)} />
         )}
 
         {view === "home" && user && !setupRequired && welcomeMember?.id === user.id && (
-          <WelcomePanel member={user}
+          <SambutanAnggota member={user}
             onExplore={() => {setWelcomeMember(null);setQuery("");setCategory("Semua");setView("catalog");}}
             onFavorites={() => {setWelcomeMember(null);setQuery("");setCategory("Semua");setView("favorites");}}
             onClose={() => setWelcomeMember(null)}
@@ -205,7 +205,7 @@ export default function AppPages({ state, authActions, bookManagementActions, fa
         )}
 
         {view === "profile" && user && (
-          <ProfilePage user={user} onUserUpdated={updated => setUser(updated)}
+          <ProfilAkunPage user={user} onUserUpdated={updated => setUser(updated)}
             onPasswordChanged={() => {
               setUser(null);setWelcomeMember(null);setGoogleLinked(false);
               setSetupRequired(false);setFavorites([]);setAdminBooks([]);
@@ -219,7 +219,7 @@ export default function AppPages({ state, authActions, bookManagementActions, fa
         )}
 
         {view === "home" && (
-          <HomePage
+          <BerandaPage
             books={catalog}
             favoritesSet={favoritesSet}
             busy={busy}
@@ -241,25 +241,25 @@ export default function AppPages({ state, authActions, bookManagementActions, fa
 
         {/* KATALOG DAN FAVORIT */}
         {(view === "catalog" || view === "favorites") && (
-          <CatalogPage mode={view} books={view === "favorites" ? favorites : catalog} category={category} setCategory={setCategory} query={query} setQuery={setQuery} busy={busy} loading={loading} favoritesSet={favoritesSet} toggleFavorite={toggleFavorite} onDetails={openBookDetail} onBorrow={requestLoan} />
+          <KatalogBukuPage mode={view} books={view === "favorites" ? favorites : catalog} category={category} setCategory={setCategory} query={query} setQuery={setQuery} busy={busy} loading={loading} favoritesSet={favoritesSet} toggleFavorite={toggleFavorite} onDetails={openBookDetail} onBorrow={requestLoan} />
         )}
 
         {view === "detail" && currentDetail && (
-          <BookDetail book={currentDetail} saved={favoritesSet.has(currentDetail.id)}
+          <DetailBuku book={currentDetail} saved={favoritesSet.has(currentDetail.id)}
             busy={busy} loggedIn={Boolean(user)}
             onBack={() => { setView(detailsBackView); setDetailBook(null); }}
             onBorrow={requestLoan} onSave={toggleFavorite} />
         )}
 
         {view === "loans" && user && (
-          <LoanDashboard user={user} focusLoanId={selectedLoanId} refresh={async () => {
+          <PeminjamanBukuPage user={user} focusLoanId={selectedLoanId} refresh={async () => {
             await loadCatalog();
             if (isStaff(user.role)) await loadAdmin();
           }} />
         )}
 
         {view === "racks" && isStaff(user?.role) && (
-          <RackPage books={catalog} />
+          <RakBukuPage books={catalog} />
         )}
         {view === "labels" && isStaff(user?.role) && (
           <QrLabelsPage />
@@ -268,10 +268,10 @@ export default function AppPages({ state, authActions, bookManagementActions, fa
         {/* HALAMAN KHUSUS ADMIN */}
         {view === "admin" &&
           isStaff(user?.role) && (
-            <BookManager adminBooks={adminBooks} busy={busy} uploadingId={uploadingId} formOpen={formOpen} setFormOpen={setFormOpen} editId={editId} bookForm={bookForm} setBookForm={setBookForm} newCover={newCover} setNewCover={setNewCover} preview={preview} setError={setError} startAdd={startAdd} startEdit={startEdit} saveBook={saveBook} changeArchive={changeArchive} changeExistingCover={changeExistingCover} />
+            <ManajemenBukuPage adminBooks={adminBooks} busy={busy} uploadingId={uploadingId} formOpen={formOpen} setFormOpen={setFormOpen} editId={editId} bookForm={bookForm} setBookForm={setBookForm} newCover={newCover} setNewCover={setNewCover} preview={preview} setError={setError} startAdd={startAdd} startEdit={startEdit} saveBook={saveBook} changeArchive={changeArchive} changeExistingCover={changeExistingCover} />
           )}
         {view === "owner" && user?.role === "owner" && (
-          <OwnerUsers />
+          <ManajemenPenggunaPage />
         )}
         </>)}
       </main>

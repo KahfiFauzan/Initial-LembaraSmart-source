@@ -3,7 +3,7 @@ import { CATEGORIES } from "../../shared/types";
 import BookCard from "../../components/books/BookCard";
 import BookCover from "../../components/books/BookCover";
 import ArrowIcon from "../../components/ui/ArrowIcon";
-import "./HomePage.css";
+import "./BerandaPage.css";
 
 type Props = {
   books: Book[];
@@ -17,7 +17,7 @@ type Props = {
   onLoans: () => void;
 };
 
-export default function HomePage({ books, favoritesSet, busy, loading, onExplore, onBorrow, onDetails, onFavorite, onLoans }: Props) {
+export default function BerandaPage({ books, favoritesSet, busy, loading, onExplore, onBorrow, onDetails, onFavorite, onLoans }: Props) {
   const available = books.filter(book => book.stock > 0);
   const featured = available.slice(0, 5);
   const spotlight = available.slice(0, 3);

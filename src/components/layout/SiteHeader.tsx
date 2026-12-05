@@ -1,7 +1,7 @@
 import type { User, View } from "../../shared/types";
 import { isStaff } from "../../shared/types";
 import ThemeSwitch from "../../theme/ThemeSwitch";
-import NotificationBell from "../../features/notifications/NotificationBell";
+import NotificationBell from "../../features/Notifikasi/NotificationBell";
 import "./SiteHeader.css";
 
 type Props = {

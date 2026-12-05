@@ -10,7 +10,7 @@ import { join } from "node:path";
 const outfile = join(process.cwd(), ".scanner-component-check.mjs");
 try {
   await build({
-    entryPoints: ["src/features/circulation/QrCamera.tsx", "src/features/circulation/ScannerInput.tsx"],
+    entryPoints: ["src/features/PeminjamanBuku/QrCamera.tsx", "src/features/PeminjamanBuku/ScannerInput.tsx"],
     bundle: true, platform: "node", format: "esm", jsx: "automatic", outdir: join(process.cwd(), ".scanner-smoke"),
     external: ["react", "react/*", "react-dom", "react-dom/*", "html5-qrcode"],
     loader: {".css": "empty"}, logLevel: "silent"

@@ -1,5 +1,5 @@
 /** Catalog detail navigation and loan request submission. 
- * Scan/approve/checkout/return UI remains in src/features/circulation/.
+ * Scan/approve/checkout/return UI remains in src/features/PeminjamanBuku/.
  */
 import type { Book } from "../../shared/types";
 import { api, jsonRequest } from "../../shared/api";
@@ -7,7 +7,7 @@ import type { useAppState } from "../../app/useAppState";
 
 type AppState = ReturnType<typeof useAppState>;
 
-export function createLoanRequestActions(state: AppState) {
+export function createPeminjamanBukuActions(state: AppState) {
   const {
     view,
     setDetailsBackView,

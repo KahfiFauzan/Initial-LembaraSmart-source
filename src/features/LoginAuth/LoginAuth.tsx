@@ -1,12 +1,12 @@
 import type {Dispatch,SetStateAction,FormEvent} from "react";
-import "./AuthPanel.css";
+import "./LoginAuth.css";
 import GoogleAuthButton from "./GoogleAuthButton";
 type Mode="login"|"register";
 type AuthForm={display_name:string;email:string;password:string};
 type Props={authMode:Mode;authForm:AuthForm;setAuthForm:Dispatch<SetStateAction<AuthForm>>;
  busy:boolean;handleAuth:(event:FormEvent<HTMLFormElement>)=>Promise<void>;
  setAuthMode:(mode:Mode|null)=>void; setForgotOpen:(value:boolean)=>void;resetMessages:()=>void;handleGoogle:()=>Promise<void>;};
-export default function AuthPanel({authMode,authForm,setAuthForm,busy,handleAuth,setAuthMode,setForgotOpen,resetMessages,handleGoogle}:Props){
+export default function LoginAuth({authMode,authForm,setAuthForm,busy,handleAuth,setAuthMode,setForgotOpen,resetMessages,handleGoogle}:Props){
  return (
 <section className="auth-panel">
             <div className="section-head">

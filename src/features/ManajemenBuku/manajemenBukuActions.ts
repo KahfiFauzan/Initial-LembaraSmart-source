@@ -9,7 +9,7 @@ import type { useAppState } from "../../app/useAppState";
 
 type AppState = ReturnType<typeof useAppState>;
 
-export function createBookManagementActions(state: AppState) {
+export function createManajemenBukuActions(state: AppState) {
   const {
     resetMessages,
     setEditId,

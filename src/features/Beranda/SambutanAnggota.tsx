@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { User } from "../../shared/types";
 import ArrowIcon from "../../components/ui/ArrowIcon";
-import "./WelcomePanel.css";
+import "./SambutanAnggota.css";
 
 type Props = {
   member: User;
@@ -11,7 +11,7 @@ type Props = {
 };
 
 /** Shown once in the current app session after a brand-new registration. */
-export default function WelcomePanel({ member, onExplore, onFavorites, onClose }: Props) {
+export default function SambutanAnggota({ member, onExplore, onFavorites, onClose }: Props) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     headingRef.current?.focus({ preventScroll: true });

@@ -8,7 +8,7 @@ import { pathToFileURL } from "node:url";
 const outfile=join(process.cwd(),".loan-qr-check.mjs");
 try {
   await build({
-    entryPoints:["src/features/circulation/loanQr.ts"],
+    entryPoints:["src/features/PeminjamanBuku/loanQr.ts"],
     bundle:true,platform:"node",format:"esm",outfile,logLevel:"silent"
   });
   const {loanQrValue,parseLoanQr}=await import(pathToFileURL(outfile).href);

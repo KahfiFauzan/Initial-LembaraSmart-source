@@ -5,7 +5,7 @@ import type { useAppState } from "../../app/useAppState";
 
 type AppState = ReturnType<typeof useAppState>;
 
-export function createFavoriteActions(state: AppState) {
+export function createFavoritBukuActions(state: AppState) {
   const {
     user,
     setAuthMode,

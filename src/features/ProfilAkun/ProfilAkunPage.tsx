@@ -2,9 +2,9 @@ import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import type { User } from "../../shared/types";
 import { api, jsonRequest } from "../../shared/api";
-import ForgotPassword from "../auth/ForgotPassword";
+import ForgotPassword from "../LoginAuth/ForgotPassword";
 import ArrowIcon from "../../components/ui/ArrowIcon";
-import "./ProfilePage.css";
+import "./ProfilAkunPage.css";
 
 type Props = {
   user: User;
@@ -13,7 +13,7 @@ type Props = {
   onBack: () => void;
 };
 
-export default function ProfilePage({ user, onUserUpdated, onPasswordChanged, onBack }: Props) {
+export default function ProfilAkunPage({ user, onUserUpdated, onPasswordChanged, onBack }: Props) {
   const [displayName, setDisplayName] = useState(user.display_name);
   const [hasPassword, setHasPassword] = useState<boolean | null>(null);
   const [googleLinked, setGoogleLinked] = useState(false);

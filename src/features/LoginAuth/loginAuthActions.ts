@@ -10,7 +10,7 @@ import type { useAppState } from "../../app/useAppState";
 
 type AppState = ReturnType<typeof useAppState>;
 
-export function createAuthActions(state: AppState) {
+export function createLoginAuthActions(state: AppState) {
   const {
     authMode,
     busy,
