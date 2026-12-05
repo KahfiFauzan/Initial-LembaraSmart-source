@@ -101,11 +101,12 @@ export async function libraryPaymentsRoute(request:Request,env:Env,user:User,url
   if(method==="GET"&&path==="/api/library-qris/staff-presets"){
     if(!staff(user))return fail("Hanya Admin dan Owner boleh membuka katalog QRIS uji.",403);
     const merchant=await effectiveMerchantQris(db);
-    if(!merchant.payload)
+    const staticPayload=merchant.payload;
+    if(!staticPayload)
       return fail("QRIS pilihan Owner belum dapat dibaca. Minta Owner memperbarui QRIS statis.",409);
     try{
       const data=QRIS_FINE_PRESETS.map(preset=>{
-        const generated=previewQrisWithAmount(merchant.payload,preset.amountIdr);
+        const generated=previewQrisWithAmount(staticPayload,preset.amountIdr);
         return {
           id:preset.id,category:preset.category,title:preset.title,
           description:preset.description,amount_idr:generated.amountIdr,
