@@ -24,3 +24,14 @@
 .rack-guide-warning{font-size:10px;color:var(--ls-muted);line-height:1.65;margin:13px 0 0}
 @media(max-width:1000px){.rack-guide-intro{flex-direction:column;align-items:flex-start}.rack-guide-roadmap{grid-template-columns:repeat(3,minmax(0,1fr))}.rack-guide-roadmap>div:nth-child(3){border-right:0}.rack-guide-roadmap>div:nth-child(-n+3){border-bottom:1px solid var(--ls-border)}}
 @media(max-width:680px){.rack-guide{padding:16px}.rack-guide-types{grid-template-columns:1fr}.rack-guide-roadmap{grid-template-columns:1fr}.rack-guide-roadmap>div{border-right:0!important;border-bottom:1px solid var(--ls-border);padding:12px}.rack-guide-roadmap>div:last-child{border-bottom:0}.rack-guide-links{width:100%}.rack-guide-links button{flex:1}}
+
+/* Keep the orientation visible while detailed examples stay optional. */
+.rack-guide-details{margin-top:17px;border-top:1px solid var(--ls-border);padding-top:13px}
+.rack-guide-details>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;list-style:none;color:var(--ls-navy);font-size:12px;font-weight:750;padding:4px 0}
+.rack-guide-details>summary::-webkit-details-marker{display:none}
+.rack-guide-details>summary:focus-visible{outline:2px solid var(--ls-blue);outline-offset:4px;border-radius:3px}
+.rack-guide-expand{color:var(--ls-blue);font-size:11px;white-space:nowrap}
+.rack-guide-expand:after{content:" + ";display:inline-block;width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);margin-left:8px;vertical-align:3px}
+.rack-guide-details[open] .rack-guide-expand:after{transform:rotate(225deg);vertical-align:0}
+.rack-guide-details[open] .rack-guide-types{margin-top:17px}
+@media(max-width:680px){.rack-guide-details>summary{font-size:11px}.rack-guide-expand{font-size:10px}}
