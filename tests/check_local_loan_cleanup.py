@@ -10,6 +10,10 @@ DB.execute("PRAGMA foreign_keys=ON")
 for migration in sorted((ROOT / "migrations").glob("*.sql")):
     DB.executescript(migration.read_text(encoding="utf-8"))
 
+# Migrations are now schema-only; only this isolated regression gets fixture books.
+assert DB.execute("SELECT COUNT(*) FROM books").fetchone()[0] == 0
+DB.executescript((ROOT / "tests" / "fixtures" / "initial-books.sql").read_text(encoding="utf-8"))
+
 DB.execute(
     "INSERT INTO users(display_name,email,password_hash,password_salt,role,must_complete_setup) "
     "VALUES('Actual Reader','real-person@example.invalid','hash','salt','user',0)"
