@@ -270,3 +270,18 @@ DB.execute("UPDATE owner_invitations SET status='revoked' WHERE invited_email='p
 assert DB.execute("SELECT status FROM owner_invitations WHERE invited_email='prospective-owner@gmail.com'").fetchone()[0] == "revoked"
 assert DB.execute("SELECT COUNT(*) FROM owner_accounts").fetchone()[0] == before_owner_count
 print("OK: migration 0025 prevents duplicate Owner invites and never promotes without acceptance")
+
+
+# Migration 0026: exactly one checkout confirmation record per loan, with
+# delivery state separated from successful physical checkout.
+DB.executescript((MIGRATIONS / "0026_loan_checkout_emails.sql").read_text(encoding="utf-8"))
+DB.execute("INSERT OR IGNORE INTO loan_checkout_emails(loan_id,created_at) VALUES(?,?)",(original_id,now))
+DB.execute("INSERT OR IGNORE INTO loan_checkout_emails(loan_id,created_at) VALUES(?,?)",(original_id,now+123))
+assert DB.execute("SELECT COUNT(*) FROM loan_checkout_emails WHERE loan_id=?",(original_id,)).fetchone()[0] == 1
+assert DB.execute("SELECT created_at FROM loan_checkout_emails WHERE loan_id=?",(original_id,)).fetchone()[0] == now
+DB.execute("UPDATE loan_checkout_emails SET email_attempted_at=?,email_attempts=email_attempts+1 WHERE loan_id=?",(now,original_id))
+assert DB.execute("SELECT email_attempts,email_sent_at FROM loan_checkout_emails WHERE loan_id=?",(original_id,)).fetchone() == (1,None)
+DB.execute("UPDATE loan_checkout_emails SET email_sent_at=? WHERE loan_id=?",(now+1,original_id))
+assert DB.execute("SELECT email_sent_at FROM loan_checkout_emails WHERE loan_id=?",(original_id,)).fetchone()[0] == now+1
+assert DB.execute("SELECT status FROM loan_requests WHERE id=?",(original_id,)).fetchone()[0] == "returned"
+print("OK: migration 0026 persists unique loan email receipts without changing loan status")
