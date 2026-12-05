@@ -19,10 +19,11 @@ const testBooks =
   " AND author=" + quote("LembaraSmart • DATA UJI") +
   " AND title LIKE '[TEST] %'";
 const testLoans =
-  "SELECT id FROM loan_requests WHERE book_id IN (" + testBooks + ")";
+  "SELECT loan_id FROM local_loan_test_scenarios";
 
 function sql() {
   const guards = [
+    "(SELECT COUNT(*) FROM local_loan_test_scenarios) != " + scenarios.length,
     // No scenario mapping may point to a real book/borrower.
     "EXISTS(SELECT 1 FROM local_loan_test_scenarios s " +
       "LEFT JOIN loan_requests l ON l.id=s.loan_id " +
@@ -30,9 +31,19 @@ function sql() {
       "LEFT JOIN users u ON u.id=l.user_id " +
       "WHERE l.id IS NULL OR l.book_id NOT IN (" + testBooks + ")" +
       " OR u.email NOT IN (" + emailList + "))",
+    // A real borrower must never have created a new, non-fixture loan on a test book.
+    "EXISTS(SELECT 1 FROM loan_requests l WHERE l.book_id IN (" + testBooks +
+      ") AND l.id NOT IN (" + testLoans + "))",
+    "EXISTS(SELECT 1 FROM favorites f WHERE f.book_id IN (" + testBooks +
+      ") AND f.user_id NOT IN (" + testUserIds + "))",
+    "EXISTS(SELECT 1 FROM favorites f WHERE f.user_id IN (" + testUserIds +
+      ") AND f.book_id NOT IN (" + testBooks + "))",
     // A fixture login must never have made a real-book loan.
     "EXISTS(SELECT 1 FROM loan_requests l WHERE l.user_id IN (" + testUserIds + ")" +
       " AND l.id NOT IN (" + testLoans + "))",
+    // A test Admin must not have approved/handled real loan requests.
+    "EXISTS(SELECT 1 FROM loan_requests l WHERE l.approved_by IN (" +
+      testUserIds + ") AND l.id NOT IN (" + testLoans + "))",
     // Never delete a test login that's actually become an Owner.
     "EXISTS(SELECT 1 FROM owner_accounts WHERE user_id IN (" + testUserIds + "))",
     "EXISTS(SELECT 1 FROM owner_role_audit " +
@@ -57,7 +68,11 @@ function sql() {
     "EXISTS(SELECT 1 FROM owner_invitations WHERE invited_by IN (" + testUserIds +
       ") OR accepted_by IN (" + testUserIds + "))",
     "EXISTS(SELECT 1 FROM library_payment_settings WHERE uploaded_by IN (" +
-      testUserIds + "))"
+      testUserIds + "))",
+    "EXISTS(SELECT 1 FROM admin_invitations WHERE invited_email IN (" + emailList + "))",
+    "EXISTS(SELECT 1 FROM owner_invitations WHERE invited_email IN (" + emailList + "))",
+    "EXISTS(SELECT 1 FROM users WHERE email IN (" + emailList +
+      ") AND display_name NOT LIKE 'TEST / %')" 
   ];
   const statement = (table, predicate) => "DELETE FROM " + table + " WHERE " + predicate + ";";
   const forLoan = "loan_id IN (" + testLoans + ")";
