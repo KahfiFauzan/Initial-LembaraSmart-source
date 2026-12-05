@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { imageScanErrorMessage, readImageCode } from "./imageCodeReader";
 import "./QrCamera.css";
 
 export type ScanKind = "loan" | "copy" | "member";
@@ -224,7 +225,7 @@ export default function QrCamera({ onScan, kind = "copy" }: Props) {
           Html5QrcodeSupportedFormats.CODE_128,
         ],
       });
-      const raw = await scanner.scanFile(file, true);
+      const raw = await readImageCode(file, scanner);
       const code = raw.trim().toUpperCase();
       if (!validScanCode(code, kind)) {
         setError(wrongScanCodeMessage(code, kind));
@@ -232,8 +233,11 @@ export default function QrCamera({ onScan, kind = "copy" }: Props) {
       }
       callback.current(code);
     } catch (cause) {
-      const message = cause instanceof Error ? cause.message : String(cause);
-      setError("Kode tidak terbaca dari gambar. Pastikan foto tajam, seluruh QR/barcode terlihat, dan tidak terpotong. " + message.slice(0, 100));
+      const message = cause instanceof Error ? cause.message : "";
+      // Do not expose internal ZXing "No MultiFormat Readers" messages to members.
+      setError(message.startsWith("Gunakan gambar") || message.startsWith("Foto terlalu besar") ||
+        message.startsWith("Gambar tidak") || message.startsWith("Kode QR/barcode")
+        ? message : imageScanErrorMessage());
     } finally {
       try { await scanner?.clear(); } catch { /* Scanner cleared. */ }
       if (fileInput.current) fileInput.current.value = "";
@@ -320,11 +324,11 @@ export default function QrCamera({ onScan, kind = "copy" }: Props) {
           strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M4 4h16v16H4z"/><circle cx="9" cy="9" r="1.5"/><path d="m5 17 5-5 3 3 3-2 3 4"/>
         </svg>
-        {fileLoading ? "Membaca foto..." : "Scan dari foto"}
+        {fileLoading ? "Mencoba baca QR dan barcode..." : "Scan dari foto / screenshot"}
       </button>
     </div>
 
-    <input ref={fileInput} className="qr-file-input" type="file" accept="image/*"
+    <input ref={fileInput} className="qr-file-input" type="file" accept="image/png,image/jpeg,image/webp"
       aria-label="Pilih foto kode QR atau barcode" onChange={event => {
         const file = event.currentTarget.files?.[0];
         if (file) void scanImage(file);
@@ -335,7 +339,7 @@ export default function QrCamera({ onScan, kind = "copy" }: Props) {
       {kind === "member"
         ? "Scan satu QR dari akun anggota (LSU-...). Tidak perlu QR buku."
         : kind === "loan" ? "Scan QR pengajuan (LSL-...)." : "Scan label eksemplar (LSB-...)."}
-      {" "}Tanpa webcam, gunakan foto atau scanner USB/Bluetooth. Kamera HP memerlukan HTTPS.
+      {" "}Untuk upload, gunakan screenshot QR asli (PNG/JPG/WEBP) atau foto tajam dengan seluruh kode terlihat. Kalau masih gagal, masukkan kode secara manual di kolom pemindai. Kamera HP memerlukan HTTPS.
     </p>
   </div>;
 }
