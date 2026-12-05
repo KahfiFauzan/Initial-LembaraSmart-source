@@ -5,6 +5,7 @@
  */
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { accountSetupRequired } from "./account-setup";
+import { addNotification } from "./notifications";
 
 const GOOGLE_JWKS = createRemoteJWKSet(
   new URL("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com")
@@ -158,6 +159,7 @@ export async function firebaseGoogleRoute(
   }
 
   let user = await linkedAccount(env.DB, verified.uid);
+  let createdNewAccount = false;
   if (user && user.email.toLowerCase() !== verified.email) {
     return reject("Email akun Google berubah. Hubungi petugas untuk memperbarui akun.", 409);
   }
@@ -232,11 +234,17 @@ export async function firebaseGoogleRoute(
       );
     }
       user = await linkedAccount(env.DB, verified.uid);
+      createdNewAccount = true;
     }
   }
 
   if (!user) return reject("Tidak dapat memuat akun LembaraSmart.", 500);
-  return answer({ success: true, user, message: "Login Google berhasil." }, 200, {
+  if (createdNewAccount) {
+    try { await addNotification(env.DB,user.id,null,"welcome","Selamat bergabung di LembaraSmart",
+      "Jelajahi koleksi buku, simpan bacaan favorit, dan mulailah membangun kebiasaan membaca."); }
+    catch { console.error("Gagal mencatat notifikasi selamat datang akun Google."); }
+  }
+  return answer({ success: true, user, new_account: createdNewAccount, message: "Login Google berhasil." }, 200, {
     "Set-Cookie": await issueCookie(user.id),
   });
 }
