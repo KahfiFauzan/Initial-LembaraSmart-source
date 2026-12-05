@@ -20,6 +20,7 @@ import BorrowDialog from "../features/PeminjamanBuku/BorrowDialog";
 import RakBukuPage from "../features/RakBuku/RakBukuPage";
 import AccountSetup from "../features/LoginAuth/AccountSetup";
 import AdminInvitationAccept from "../features/ManajemenPengguna/AdminInvitationAccept";
+import OwnerInvitationAccept from "../features/ManajemenPengguna/OwnerInvitationAccept";
 import type { useAppState } from "./useAppState";
 import type { createLoginAuthActions } from "../features/LoginAuth/loginAuthActions";
 import type { createManajemenBukuActions } from "../features/ManajemenBuku/manajemenBukuActions";
@@ -51,6 +52,7 @@ export default function AppPages({ state, loginAuthActions, manajemenBukuActions
     message,
     error,
     adminInviteToken,
+    ownerInviteToken,
     setForgotOpen,
     forgotOpen,
     pendingLoginEmail,
@@ -150,6 +152,16 @@ export default function AppPages({ state, loginAuthActions, manajemenBukuActions
         {adminInviteToken && (
           <AdminInvitationAccept
             token={adminInviteToken}
+            user={user}
+            onLogin={() => { setView("home"); setAuthMode("login"); setForgotOpen(false); }}
+            onRegister={() => { setView("home"); setAuthMode("register"); setForgotOpen(false); }}
+            onComplete={() => { window.location.assign("/"); }}
+          />
+        )}
+
+        {ownerInviteToken && (
+          <OwnerInvitationAccept
+            token={ownerInviteToken}
             user={user}
             onLogin={() => { setView("home"); setAuthMode("login"); setForgotOpen(false); }}
             onRegister={() => { setView("home"); setAuthMode("register"); setForgotOpen(false); }}
