@@ -19,7 +19,7 @@ const goodId = (x: number) => Number.isSafeInteger(x) && x > 0;
 const DAY = 86_400_000;
 
 export async function memberCirculationRoute(
-  request: Request, env: Env, user: Person, url: URL
+  request: Request, env: Env, user: Person, url: URL, trustedDamageInspectionAt?: number
 ): Promise<Response | null> {
   const db = env.DB, path = url.pathname, method = request.method;
 
@@ -288,7 +288,7 @@ export async function memberCirculationRoute(
     ).bind(loanId,loanId).first<{lost:number;damaged:number}>();
     if((previous?.lost??0)>0||(previous?.damaged??0)>0)
       return err("Buku sudah mempunyai laporan kehilangan atau kerusakan.",409);
-    const now=Date.now(), lateFine=calculateLateFine(row.due_at,now);
+    const now=trustedDamageInspectionAt ?? Date.now(), lateFine=calculateLateFine(row.due_at,now);
     try {
       await db.batch([
         db.prepare("INSERT INTO book_damage_cases("+
