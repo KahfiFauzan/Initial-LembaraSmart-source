@@ -37,6 +37,8 @@ jobs:
         run: python3 tests/check_migrations.py
       - name: Validate direct-login local demo seed without activation
         run: node tests/check-demo-accounts.mjs
+      - name: Verify safe and idempotent local physical/digital shelf demo seed
+        run: python3 tests/check_demo_racks.py
       - name: Validate 60-title local demo catalog without modifying user data
         run: python3 tests/check_demo_books.py
       - name: Validate Owner/Admin book proposal and approval workflow
