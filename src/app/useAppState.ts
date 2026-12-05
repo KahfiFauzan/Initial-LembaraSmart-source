@@ -126,7 +126,13 @@ export function useAppState() {
       setAuthModeState(authModeFromPath(path));
       setForgotOpenState(forgotPasswordFromPath(path));
       if(authModeFromPath(path)||forgotPasswordFromPath(path)){
-        setViewState("home");return;
+        if(user&&!setupRequired){
+          setAuthModeState(null);setForgotOpenState(false);
+          const fallback=staffDashboardView(user.role);
+          window.history.replaceState({lsView:fallback},"",browserPathForView(fallback,user.role));
+          setViewState(fallback);
+        }else setViewState("home");
+        return;
       }
       const route=appViewFromPath(path);
       if(route==="detail"){
@@ -137,6 +143,8 @@ export function useAppState() {
         const fallback=staffDashboardView(user.role);
         window.history.replaceState({lsView:fallback},"",browserPathForView(fallback,user.role));
         setViewState(fallback);
+      }else if(route&&!user&&!isRoleAllowedOnView(route,undefined)){
+        setAuthModeState("login");setViewState(route);
       }else setViewState(route??"home");
     };
     window.addEventListener("popstate",restore);
@@ -146,7 +154,10 @@ export function useAppState() {
   // Close login/register back to the public homepage when there is no OTP step.
   useEffect(()=>{
     if(user||authMode||forgotOpen||pendingLoginEmail||registerEmail)return;
-    if(authModeFromPath(window.location.pathname)||forgotPasswordFromPath(window.location.pathname)){
+    const path=window.location.pathname;
+    const route=appViewFromPath(path);
+    if(authModeFromPath(path)||forgotPasswordFromPath(path)||
+      (route&&!isRoleAllowedOnView(route,undefined))){
       window.history.replaceState({lsView:"home"},"","/");
       setViewState("home");
     }
@@ -224,6 +235,11 @@ export function useAppState() {
               else setView("catalog",current.role);
             }else setView(requested,current.role);
           }else setView(staffDashboardView(current.role),current.role);
+        }else if(!current&&requested==="detail"){
+          const id=bookIdFromPath(path);
+          const book=books.data?.find(item=>item.id===id);
+          if(book)setDetailBook(book);
+          else setView("catalog");
         }else if(!current&&requested&&!isRoleAllowedOnView(requested,undefined)){
           // Keep the attempted private path for redirect after login.
           setAuthModeState("login");
