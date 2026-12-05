@@ -5,7 +5,7 @@ Sumber: salinan dari ZIP LembaraSmart-Kode-Sekarang yang diberikan, digabungkan 
 ## Navigasi
 - Beranda: tampilan editorial, sampul pilihan, kategori cepat. Data diambil dari D1; bukan katalog demo statis.
 - Jelajahi Buku: semua judul, filter kategori, pencarian judul/penulis/ISBN, hanya yang tersedia, urutkan.
-- Pinjaman Saya / Sirkulasi: memakai modul QR/barcode dan D1 versi refaktor sebelumnya.
+- Pinjaman Saya (Anggota) / Layanan Peminjaman (Admin) / Pantau Pinjaman (Owner): terhubung ke Worker dan database D1; akun petugas tidak dapat mengajukan buku.
 - Rak Tersimpan: memakai API favorit D1 yang sebelumnya.
 - Kelola Buku dan Pengguna: ditampilkan sesuai role D1.
 

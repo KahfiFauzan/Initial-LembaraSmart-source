@@ -74,33 +74,30 @@ Kedua nama file seharusnya tampil. **Jangan** gunakan `git add -f` untuk
 file rahasia. Jika suatu secret pernah terunggah pada riwayat Git, menghapus
 file saat ini tidak menghapus secret dari riwayat: rotasi/revoke secret itu.
 
-## Buku dummy dan sambutan anggota baru
+## Database tanpa seed otomatis
 
-Ada seed **LOKAL** terpisah untuk 60 judul pada database tester baru:
-3 buku awal, 9 contoh tambahan, dan 48 judul fiksi orisinal untuk simulasi.
-Judul fiksi tersebut bukan publikasi nyata; ISBN 9780000001xxx adalah
-identitas simulasi yang lolos pemeriksaan digit tetapi bukan ISBN terdaftar.
-Harga penggantian dan jumlah halaman fiksi juga ilustrasi tester.
+Instalasi D1 baru dimulai dengan **katalog kosong**. Migrasi hanya membuat
+skema; buku contoh disimpan terpisah sebagai fixture pengujian terisolasi.
 
-Setelah menarik perubahan repository, jalankan pada PowerShell:
+Seed lama di database D1 lokal dapat diperiksa dan dibersihkan tanpa
+menghapus pinjaman, denda, QRIS, atau akun Owner/Admin/REXXAZSTORE.
 
 ```powershell
-git pull --ff-only origin main
-npx wrangler d1 migrations apply lembarasmart-db --local
-.\scripts\seed-local-demo-books.ps1 -ConfirmSeed
-npm run dev
+# Preview kandidat; belum menghapus data
+npm run seed:clean
+
+# Buat backup lalu hapus buku seed yang aman dihapus
+npm run seed:clean -- -ConfirmCleanup
 ```
 
-Skrip seed membuat backup D1 di `Documents\LembaraSmart-D1-Backups`
-sebelum menyisipkan judul baru. Tidak mereset akun, riwayat peminjaman,
-saldo denda, atau QRIS. Menjalankan ulang skrip tidak menggandakan
-buku berdasarkan ISBN ataupun menambah stok buku lama yang telah berubah.
+Judul yang pernah dipinjam, disimpan sebagai favorit, atau ditempatkan di
+rak tidak dihapus. Perintah ini tidak menyentuh database remote.
+Lihat [panduan hapus seed lokal](docs/HAPUS-DATA-SEED-LOKAL.md).
 
-Ketika akun baru selesai verifikasi OTP (atau akun Google baru
-pertama kali dibuat), halaman Beranda menampilkan sambutan
-"Selamat bergabung di LembaraSmart" dengan tombol menuju katalog
-dan rak tersimpan. Tampilan ini bisa ditutup dan tidak muncul
-berulang kali pada setiap login.
+Seed opsional 57 judul tetap tersedia hanya jika dijalankan manual dengan
+konfirmasi. Tidak ada seed otomatis pada npm run dev atau migrasi baru.
+
+Sambutan Anggota tetap muncul setelah verifikasi akun, terpisah dari seed katalog.
 
 ## Profil dan keamanan akun
 

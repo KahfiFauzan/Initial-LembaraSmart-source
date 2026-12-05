@@ -11,7 +11,8 @@
     "deploy": "npm run build && wrangler deploy",
     "cf-typegen": "wrangler types",
     "seed:testcases": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/seed-local-loan-testcases.ps1 -ConfirmSeed",
-    "seed:testcases:clean": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/clean-local-loan-testcases.ps1 -ConfirmCleanup"
+    "seed:testcases:clean": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/clean-local-loan-testcases.ps1 -ConfirmCleanup",
+    "seed:clean": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/clean-local-seed.ps1"
   },
   "dependencies": {
     "@firebase/app": "0.16.7",

@@ -41,6 +41,8 @@ jobs:
         run: python3 tests/check_demo_racks.py
       - name: Validate 60-title local demo catalog without modifying user data
         run: python3 tests/check_demo_books.py
+      - name: Validate schema-only migrations and safe local seed cleanup
+        run: node tests/check-seed-cleanup.mjs
       - name: Validate 25 local loan scenarios, fines, inventory and safe reruns
         run: python3 tests/check_local_loan_testcases.py
       - name: Verify seven loan testcase accounts are localhost only and have no real OTP
