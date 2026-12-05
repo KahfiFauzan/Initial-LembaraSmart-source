@@ -555,6 +555,81 @@ async function main(){
     "member history after handoff").json.data.find(l=>l.id===cardLoan).status,"active");
   report("Staff confirms one member QR then records real copy code without second book QR scan");
 
+  // Owner/Admin can safely test 5 minutes without touching the PC clock.
+  // The original D1 due date must be restored before the damage scenario.
+  mustStatus(await request("/api/dev/loan-time"),401,
+    "anonymous cannot use local time tester");
+  mustStatus(await reqAs(reader,"/api/dev/loan-time","GET"),403,
+    "readers cannot view staff time simulations");
+  mustStatus(await reqAs(admin,"/api/dev/loan-time","GET",undefined,
+    {"X-Forwarded-For":"203.0.113.45"}),403,
+    "remote forwarded clients cannot access localhost-only simulator");
+  const eligible=mustStatus(await reqAs(admin,"/api/dev/loan-time","GET"),200,
+    "staff can view active loans for local testing").json;
+  assert.equal(eligible.local_only,true);
+  const loanBefore=eligible.data.find(row=>row.id===cardLoan);
+  assert.ok(loanBefore&&loanBefore.editable);
+  assert.equal(loanBefore.simulated,false);
+  const originalDue=loanBefore.due_at;
+
+  const fiveMinutes=mustStatus(await reqAs(admin,"/api/dev/loan-time","POST",{
+    action:"simulate",loan_id:cardLoan,five_minutes_mode:"due_in_5_minutes"
+  }),200,"local five-minute countdown is set by staff").json;
+  assert.equal(fiveMinutes.simulated,true);
+  assert.equal(fiveMinutes.fine_idr,0);
+  assert.ok(fiveMinutes.due_at-Date.now()>295_000&&
+    fiveMinutes.due_at-Date.now()<=300_000,
+    "loan really expires about five minutes from now without changing wall clock");
+  assert.equal(mustStatus(await reqAs(reader,
+    "/api/loans/"+cardLoan+"/fine-summary","GET"),200,
+    "member bill before 5-minute deadline").json.data.late_idr,0);
+
+  const immediatelyLate=mustStatus(await reqAs(owner,"/api/dev/loan-time","POST",{
+    action:"simulate",loan_id:cardLoan,five_minutes_mode:"overdue_5_minutes"
+  }),200,"staff can make a loan 5 minutes overdue immediately").json;
+  assert.equal(immediatelyLate.fine_idr,50_000);
+  const quoteAfterFive=mustStatus(await reqAs(admin,
+    "/api/loans/"+cardLoan+"/return-quote","GET"),200,
+    "return uses real late fee calculation after five minutes").json.data;
+  assert.equal(quoteAfterFive.normal_total_idr,50_000);
+  assert.equal(quoteAfterFive.damage_total_idr,200_000);
+  const memberFiveFine=mustStatus(await reqAs(reader,
+    "/api/loans/"+cardLoan+"/fine-summary","GET"),200,
+    "member sees live 50k late fee before return").json.data;
+  assert.equal(memberFiveFine.balance_idr,50_000);
+  const testFineQr=mustStatus(await reqAs(reader,
+    "/api/loans/"+cardLoan+"/qris-preview","GET"),200,
+    "user can view 50k QRIS amount derived from local overdue loan").json.data;
+  assert.equal(testFineQr.amount_idr,50_000);
+  assert.equal(testFineQr.auto_settled,false);
+
+  for(const invalid of [
+    {action:"simulate",loan_id:cardLoan,five_minutes_mode:"overwrite_production"},
+    {action:"simulate",loan_id:cardLoan,days_late:-1},
+    {action:"simulate",loan_id:cardLoan,days_late:0.5},
+    {action:"simulate",loan_id:0,days_late:1}
+  ]){
+    mustStatus(await reqAs(admin,"/api/dev/loan-time","POST",invalid),400,
+      "reject invalid or dangerous local time request");
+  }
+  mustStatus(await reqAs(admin,"/api/dev/loan-time","POST",{
+    action:"restore",loan_id:cardLoan
+  },{"X-Forwarded-For":"203.0.113.45"}),403,
+  "remote caller cannot restore or mutate local time snapshots");
+  const restored=mustStatus(await reqAs(admin,"/api/dev/loan-time","POST",{
+    action:"restore",loan_id:cardLoan
+  }),200,"return to original deadline before physical return").json;
+  assert.equal(restored.due_at,originalDue);
+  assert.equal(restored.simulated,false);
+  assert.equal(restored.fine_idr,0);
+  mustStatus(await reqAs(admin,"/api/dev/loan-time","POST",{
+    action:"restore",loan_id:cardLoan
+  }),409,"cannot restore same snapshot twice");
+  assert.equal(mustStatus(await reqAs(reader,
+    "/api/loans/"+cardLoan+"/fine-summary","GET"),200,
+    "restored member bill").json.data.balance_idr,0);
+  report("Local-only 5-minute deadline tester gives Rp50k fine/QRIS, staff-only, restorable before return");
+
   mustStatus(await reqAs(reader,"/api/loans/"+cardLoan+"/return-quote","GET"),403,
     "members cannot access staff return condition quote");
   const quote=mustStatus(await reqAs(admin,"/api/loans/"+cardLoan+"/return-quote","GET"),200,
@@ -578,6 +653,9 @@ async function main(){
     {notes:"Sampul sobek berat pada pemeriksaan fisik",physically_received:true}),201,
     "Admin submits physical damage report for Owner review").json;
   assert.ok(Number.isInteger(damageRequest.id));
+  mustStatus(await reqAs(admin,"/api/dev/loan-time","POST",{
+    action:"simulate",loan_id:cardLoan,five_minutes_mode:"overdue_5_minutes"
+  }),409,"cannot change dates on an active loan with a pending damage incident");
   const pendingQuote=mustStatus(await reqAs(admin,
     "/api/loans/"+cardLoan+"/return-quote","GET"),200,
     "pending Owner review prevents a second return submission").json.data;
