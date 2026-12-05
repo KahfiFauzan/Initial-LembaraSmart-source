@@ -46,3 +46,23 @@
 @media(max-width:1000px){.owner-analytics-columns{grid-template-columns:1fr}}
 @media(max-width:750px){.owner-analytics-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.owner-analytics-heading{flex-direction:column;align-items:flex-start}.owner-analytics-card{padding:16px}.owner-analytics-switch{width:100%;overflow-x:auto}.owner-analytics-switch button{flex:1;min-width:0}.owner-analytics-section-head h3{font-size:24px}}
 @media(max-width:430px){.owner-analytics-cards{gap:8px}.owner-analytics-cards article{padding:13px}.owner-analytics-cards article strong{font-size:33px}.owner-analytics-added-row{flex-wrap:wrap}}
+
+/* Exact numbers behind the chart, visible for all four report intervals. */
+.owner-analytics{scroll-margin-top:100px}
+.owner-analytics-table-wrap{margin-top:18px;border:1px solid var(--ls-border);border-radius:9px;overflow:hidden}
+.owner-analytics-table-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:12px 15px;background:var(--ls-elevated);border-bottom:1px solid var(--ls-border)}
+.owner-analytics-table-head strong{font-size:12px;color:var(--ls-navy)}
+.owner-analytics-table-head span{font-size:11px;color:var(--ls-muted)}
+.owner-analytics-table-head b{color:var(--ls-blue)}
+.owner-analytics-table-scroll{max-height:348px;overflow:auto}
+.owner-analytics-table{width:100%;border-collapse:collapse;font-size:12px;text-align:left}
+.owner-analytics-table caption{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+.owner-analytics-table thead th{position:sticky;top:0;background:var(--ls-panel);color:var(--ls-muted);font-weight:700;font-size:10px}
+.owner-analytics-table th,.owner-analytics-table td{padding:10px 15px;border-bottom:1px solid var(--ls-border)}
+.owner-analytics-table tbody th{font-weight:650;color:var(--ls-navy)}
+.owner-analytics-table td{text-align:right;color:var(--ls-navy);font-variant-numeric:tabular-nums}
+.owner-analytics-table thead th:last-child{text-align:right}
+.owner-analytics-table tbody tr:last-child th,.owner-analytics-table tbody tr:last-child td{border-bottom:0}
+.owner-analytics-table tfoot{position:sticky;bottom:0;background:var(--ls-elevated);font-weight:750;color:var(--ls-navy)}
+.owner-analytics-table tfoot th,.owner-analytics-table tfoot td{border-top:1px solid var(--ls-border);border-bottom:0}
+@media(max-width:540px){.owner-analytics-table-head{padding:12px}.owner-analytics-table th,.owner-analytics-table td{padding:10px 12px}}

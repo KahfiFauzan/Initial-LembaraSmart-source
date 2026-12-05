@@ -75,8 +75,8 @@ export default function OwnerDashboardPage({ onGo }: { onGo: (view: View) => voi
         <article><span>Anggota</span><strong>{loading ? "—" : members.length}</strong><small>Akun peminjam</small></article>
       </div>
 
-      <OwnerBookApprovals onApproved={() => void refresh()} />
       <OwnerAnalyticsPanel />
+      <OwnerBookApprovals onApproved={() => void refresh()} />
 
       <div className="owner-dashboard-columns">
         <section className="owner-dashboard-card" aria-labelledby="owner-dashboard-admins">
@@ -103,7 +103,7 @@ export default function OwnerDashboardPage({ onGo }: { onGo: (view: View) => voi
             <div><small>HAK AKSES</small><h2 id="owner-dashboard-tools">Tindakan Owner</h2></div>
           </header>
           <button type="button" onClick={() => onGo("owner")}>
-            <strong>Tambah Owner</strong><small>Pilih akun aktif dan konfirmasi password Owner</small>
+            <strong>Undang Owner</strong><small>Kirim link email dengan konfirmasi keamanan</small>
           </button>
           <button type="button" onClick={() => onGo("owner")}>
             <strong>Undang atau cabut Admin</strong><small>Kelola undangan dan izin petugas</small>

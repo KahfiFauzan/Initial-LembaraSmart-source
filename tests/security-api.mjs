@@ -169,6 +169,29 @@ async function main(){
   mustStatus(await reqAs(admin,"/api/owner/users","GET"),403,"admin forbidden owner route");
   mustStatus(await reqAs(owner,"/api/owner/users","GET"),200,"owner users");
   mustStatus(await reqAs(admin,"/api/racks","GET"),200,"staff racks");
+  // Only an authenticated Owner on a direct localhost request can seed shelves.
+  // This operation must be repeatable and must not touch existing book stock.
+  mustStatus(await request("/api/racks/demo-seed",{method:"POST",body:{}}),401,
+    "anonymous cannot create demo shelves");
+  mustStatus(await reqAs(reader,"/api/racks/demo-seed","POST",{}),403,
+    "ordinary member cannot create demo shelves");
+  mustStatus(await reqAs(admin,"/api/racks/demo-seed","POST",{}),403,
+    "Admin cannot create local sample shelves");
+  const stockBeforeDemo = mustStatus(await request("/api/books"),200,
+    "stock before sample rack setup").json.data.map(book => ({id:book.id,stock:book.stock}));
+  const demoRacks=mustStatus(await reqAs(owner,"/api/racks/demo-seed","POST",{}),200,
+    "Owner creates six local sample shelves").json;
+  assert.equal(demoRacks.created,6);
+  const demoList=mustStatus(await reqAs(owner,"/api/racks","GET"),200,
+    "Owner reads sample shelves").json.data;
+  assert.equal(demoList.length,6);
+  assert.deepEqual(demoList.map(r=>r.code),["A-01","A-02","B-01","B-02","C-01","C-02"]);
+  assert.equal(mustStatus(await reqAs(owner,"/api/racks/demo-seed","POST",{}),200,
+    "repeat local shelf setup").json.created,0);
+  assert.deepEqual(mustStatus(await request("/api/books"),200,
+    "stock after sample rack setup").json.data.map(book=>({id:book.id,stock:book.stock})),
+    stockBeforeDemo,"demo shelf setup must not alter available book counts");
+  report("Owner-only localhost rack setup is idempotent and preserves catalog stock");
   // Analytics is private to Owner; unauthenticated and Admin requests never read it.
   mustStatus(await request("/api/owner/analytics"),401,"anonymous cannot open Owner analytics");
   mustStatus(await reqAs(reader,"/api/owner/analytics","GET"),403,"member cannot view Owner analytics");

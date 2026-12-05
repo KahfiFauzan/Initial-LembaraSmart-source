@@ -63,3 +63,22 @@ assert counts==db.execute("SELECT (SELECT COUNT(*) FROM library_racks),(SELECT C
                   "(SELECT COUNT(*) FROM loan_requests)").fetchone()
 assert db.execute("SELECT rack_id FROM book_copies WHERE id=?",(active_copy[0],)).fetchone()[0] is None
 print("PASS: 6 local demo racks, safe copy placement, 3 account digital shelves, idempotency and history preservation.")
+
+
+# The in-app setup button is preview-first and must never seed remotely.
+RACK_API=(ROOT/"worker/racks.ts").read_text(encoding="utf-8")
+RACK_UI=(ROOT/"src/features/RakBuku/RakBukuPage.tsx").read_text(encoding="utf-8")
+APP_PAGES=(ROOT/"src/app/AppPages.tsx").read_text(encoding="utf-8")
+assert 'isDirectLocalRequest(request,url)' in RACK_API
+assert 'user.role!=="owner"' in RACK_API
+assert 'path==="/api/racks/demo-seed"' in RACK_API
+assert "INSERT OR IGNORE INTO library_racks" in RACK_API
+assert "WHERE rack_id IS NULL AND retired_at IS NULL" in RACK_API
+assert "loan.status='active'" in RACK_API
+assert "DELETE FROM library_racks" not in RACK_API
+assert "DROP TABLE" not in RACK_API.upper()
+assert "DEMO_RACKS" in RACK_UI and "rack-demo-grid" in RACK_UI
+assert '"localhost","127.0.0.1"' in RACK_UI
+assert "Isi 6 rak contoh di database lokal" in RACK_UI
+assert 'canSeedDemo={user?.role === "owner"}' in APP_PAGES
+print("PASS: Owner-only, localhost-only in-app sample racks with safe preview and no remote seeding")
