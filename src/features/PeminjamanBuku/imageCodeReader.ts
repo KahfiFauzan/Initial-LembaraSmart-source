@@ -60,12 +60,9 @@ async function browserDetector(): Promise<NativeReader | null> {
   const constructor = (window as Window & { BarcodeDetector?: NativeReaderConstructor }).BarcodeDetector;
   if (!constructor) return null;
   try {
-    const formats = constructor.getSupportedFormats
-      ? FORMATS.filter(f => true) // narrowed by supported formats below
-      : FORMATS;
     const supported = constructor.getSupportedFormats
-      ? await constructor.getSupportedFormats() : formats;
-    const valid = formats.filter(f => supported.includes(f));
+      ? await constructor.getSupportedFormats() : FORMATS;
+    const valid = FORMATS.filter(format => supported.includes(format));
     return valid.length ? new constructor({ formats: valid }) : null;
   } catch {
     return null; // Experimental API missing or disabled; ZXing still runs.
