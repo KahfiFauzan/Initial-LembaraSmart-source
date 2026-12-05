@@ -3,12 +3,11 @@ import assert from "node:assert/strict";
 import {build} from "esbuild";
 import {createElement} from "react";
 import {renderToStaticMarkup} from "react-dom/server";
-import {mkdtempSync,rmSync,readFileSync} from "node:fs";
-import {tmpdir} from "node:os";
+import {rmSync,readFileSync} from "node:fs";
 import {join} from "node:path";
 import {pathToFileURL} from "node:url";
 
-const temp=mkdtempSync(join(tmpdir(),"ls-rack-book-picker-"));
+const temp=join(process.cwd(),".rack-picker-smoke");
 const books=[
  {id:1,title:"Atomic Habits",author:"James Clear",isbn:"9780735211292",category:"Pengembangan Diri",
   stock:3,cover_url:"https://example.com/atomic-habits.jpg"},
