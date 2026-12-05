@@ -1,0 +1,42 @@
+/* One shared operational desk, compact by default on both dashboards. */
+.ls-incidents{margin:20px 0 24px;background:var(--ls-paper);border:1px solid var(--ls-border);border-radius:10px;padding:19px 21px;color:var(--ls-navy)}
+.ls-incidents-heading{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}
+.ls-incidents-heading span{font-size:10px;letter-spacing:.12em;font-weight:800;color:var(--ls-blue)}
+.ls-incidents-heading h2{font:400 clamp(25px,2.9vw,34px)/1.19 "Instrument Serif",Georgia,serif;margin:8px 0}
+.ls-incidents-heading p{font-size:11px;line-height:1.7;color:var(--ls-muted);max-width:750px;margin:0}
+.ls-incidents-toggle{white-space:nowrap;background:var(--ls-brand-navy);border:1px solid var(--ls-brand-navy);color:white;border-radius:7px;font-weight:750;font-size:11px;padding:11px 15px;cursor:pointer}
+.ls-incidents-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;margin-top:18px}
+.ls-incidents-stats button{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;padding:14px 16px;border:1px solid var(--ls-border);background:var(--ls-panel);border-radius:8px;cursor:pointer;min-width:0}
+.ls-incidents-stats small{font-size:10px;color:var(--ls-muted);font-weight:700}
+.ls-incidents-stats strong{font:400 30px/1.15 "Instrument Serif",Georgia,serif;color:var(--ls-navy)}
+.ls-incidents-stats span{font-size:10px;color:var(--ls-muted)}
+.ls-incidents-workspace{border-top:1px solid var(--ls-border);margin-top:18px;padding-top:16px}
+.ls-incidents-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.ls-incidents-tabs button{background:var(--ls-elevated);border:1px solid var(--ls-border);color:var(--ls-navy);font-size:11px;font-weight:750;border-radius:7px;padding:10px 12px;cursor:pointer}
+.ls-incidents-tabs button.is-active{background:var(--ls-brand-navy);color:white;border-color:var(--ls-brand-navy)}
+.ls-incidents-tabs small{font-size:10px;margin-left:8px;border-radius:6px;padding:2px 5px;background:var(--ls-panel);color:var(--ls-muted)}
+.ls-incidents-tabs button.is-active small{color:var(--ls-navy)}
+.ls-incidents-tabs .ls-incidents-refresh{margin-left:auto}
+.ls-incidents-section{margin:0}
+.ls-incidents-intro{border:1px solid var(--ls-border);border-radius:8px;background:var(--ls-elevated);padding:14px 16px;margin-bottom:14px}
+.ls-incidents-intro strong{font-size:12px}
+.ls-incidents-intro p{font-size:11px;line-height:1.7;color:var(--ls-muted);max-width:800px;margin:7px 0 9px}
+.ls-incidents-intro button,.ls-incidents-list article>button{font-size:11px;font-weight:750;color:var(--ls-navy);background:var(--ls-paper);border:1px solid var(--ls-border);border-radius:7px;padding:9px 12px;cursor:pointer}
+.ls-incidents-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ls-incidents-list article{min-width:0;border:1px solid var(--ls-border);border-radius:9px;background:var(--ls-elevated);padding:16px}
+.ls-incidents-list article p{font-size:11px;color:var(--ls-muted);line-height:1.65;overflow-wrap:anywhere}
+.ls-incidents-row-title{display:flex;gap:8px;align-items:start;justify-content:space-between}
+.ls-incidents-row-title strong{font-size:13px}
+.ls-incidents-row-title small{font-size:11px;color:var(--ls-blue)}
+.ls-incidents-list dl{margin:14px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.ls-incidents-list dl>div{display:grid;gap:5px}
+.ls-incidents-list dt{font-size:10px;color:var(--ls-muted)}
+.ls-incidents-list dd{margin:0;font-weight:750;font-size:12px;color:var(--ls-navy)}
+.ls-incidents-list .ls-incidents-help{font-size:10px}
+.ls-incidents-empty{font-size:11px;color:var(--ls-muted);padding:20px;background:var(--ls-elevated);border-radius:8px}
+.ls-incidents-error,.ls-incidents-success{border-radius:7px;font-size:11px;padding:10px 13px;margin:14px 0}
+.ls-incidents-error{border:1px solid var(--ls-danger);color:var(--ls-danger)}
+.ls-incidents-success{border:1px solid var(--ls-border);background:var(--ls-elevated);color:var(--ls-navy)}
+.ls-incidents button:focus-visible{outline:2px solid var(--ls-blue);outline-offset:2px}
+@media(max-width:820px){.ls-incidents-list{grid-template-columns:1fr}}
+@media(max-width:630px){.ls-incidents{padding:15px}.ls-incidents-heading{flex-direction:column}.ls-incidents-stats{grid-template-columns:1fr 1fr}.ls-incidents-stats button:last-child{grid-column:1/-1}.ls-incidents-tabs .ls-incidents-refresh{margin-left:0}}
