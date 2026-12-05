@@ -21,7 +21,7 @@ export default function ManajemenBukuPage({adminBooks,busy,uploadingId,formOpen,
               <div className="section-head">
                 <div>
                   <span className="eyebrow light">
-                    ADMIN PANEL
+                    OWNER / KOLEKSI
                   </span>
 
                   <h2>
@@ -29,9 +29,9 @@ export default function ManajemenBukuPage({adminBooks,busy,uploadingId,formOpen,
                   </h2>
 
                   <p>
-                    Hanya admin yang dapat
+                    Hanya Owner yang dapat
                     mengubah atau mengarsipkan
-                    koleksi.
+                    koleksi. 
                   </p>
                 </div>
 

@@ -1589,8 +1589,18 @@ export default {
         });
       }
 
+      // Master catalog changes belong to Owner, not operational Admin.
+      // Keep the read-only /api/admin/books staff endpoint for inventory lookups.
+      const bookWrite =
+        (method === "POST" &&
+          (path === "/api/books" || /^\\/api\\/books\\/[1-9]\\d*\\/cover\\/?$/.test(path))) ||
+        (method === "PATCH" && /^\\/api\\/books\\/[1-9]\\d*(?:\\/(?:archive|restore))?$/.test(path));
+      if (bookWrite && user.role !== "owner") {
+        return fail("Hanya Owner yang dapat menambah, mengedit, atau mengarsipkan koleksi buku.", 403);
+      }
+
       // --------------------------------------
-      // ADMIN: TAMBAH BUKU
+      // OWNER: TAMBAH BUKU
       // --------------------------------------
       if (
         method === "POST" &&
@@ -1675,7 +1685,7 @@ export default {
       }
 
       // --------------------------------------
-      // ADMIN: EDIT BUKU
+      // OWNER: EDIT BUKU
       // --------------------------------------
       const editMatch = path.match(
         /^\/api\/books\/([1-9]\d*)$/
@@ -1772,7 +1782,7 @@ export default {
       }
 
       // --------------------------------------
-      // ADMIN: ARSIP / PULIHKAN
+      // OWNER: ARSIP / PULIHKAN
       // --------------------------------------
       const archiveMatch = path.match(
         /^\/api\/books\/([1-9]\d*)\/(archive|restore)$/
@@ -1820,7 +1830,7 @@ export default {
       }
 
       // --------------------------------------
-      // ADMIN: UPLOAD / GANTI SAMPUL
+      // OWNER: UPLOAD / GANTI SAMPUL
       // --------------------------------------
       const uploadMatch = path.match(
         /^\/api\/books\/([1-9]\d*)\/cover\/?$/

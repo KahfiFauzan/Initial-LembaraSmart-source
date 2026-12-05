@@ -93,7 +93,7 @@ export default function AdminDashboardPage({ onGo }: { onGo: (view: View) => voi
             <div><span>MENU PETUGAS</span><h2 id="admin-dashboard-actions">Pekerjaan Admin</h2></div>
           </header>
           <button type="button" onClick={() => onGo("loans")}><strong>Scan kartu & proses pinjam</strong><small>Konfirmasi pengajuan dan penyerahan buku</small></button>
-          <button type="button" onClick={() => onGo("admin")}><strong>Kelola buku</strong><small>Tambah judul, edit stok, sampul, dan arsip</small></button>
+          <button type="button" onClick={() => onGo("catalog")}><strong>Lihat koleksi</strong><small>Periksa judul dan ketersediaan tanpa mengubah data induk</small></button>
           <button type="button" onClick={() => onGo("racks")}><strong>Rak & eksemplar</strong><small>Lokasi penyimpanan fisik</small></button>
           <button type="button" onClick={() => onGo("labels")}><strong>QR & label</strong><small>Label buku dan kode pemindaian</small></button>
         </aside>
@@ -103,7 +103,7 @@ export default function AdminDashboardPage({ onGo }: { onGo: (view: View) => voi
         <div><span>INVENTARIS</span><h2 id="admin-dashboard-books">Ketersediaan koleksi</h2></div>
         <p><strong>{loading ? "—" : currentBooks.length}</strong> judul aktif <span>·</span>
           <strong>{loading ? "—" : availableBooks.length}</strong> judul tersedia</p>
-        <button type="button" onClick={() => onGo("admin")}>Lihat semua buku</button>
+        <button type="button" onClick={() => onGo("catalog")}>Buka katalog</button>
       </section>
     </section>
   );

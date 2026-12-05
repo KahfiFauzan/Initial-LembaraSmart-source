@@ -41,7 +41,7 @@ export default function SiteHeader({ user, setupRequired, view, busy, setView, s
           {navigation.map(item => <button key={item.view} type="button" className={view === item.view ? "nav-active" : ""} aria-current={view === item.view ? "page" : undefined} onClick={() => goTo(item.view, item.login)}>{item.label}</button>)}
           {isStaff(user?.role) && <button type="button" className={view === "racks" ? "nav-active" : ""} aria-current={view === "racks" ? "page" : undefined} onClick={() => setView("racks")}>Rak Fisik</button>}
           {isStaff(user?.role) && <button type="button" className={view === "labels" ? "nav-active" : ""} aria-current={view === "labels" ? "page" : undefined} onClick={() => setView("labels")}>QR & Label</button>}
-          {isStaff(user?.role) && <button type="button" className={view === "admin" ? "nav-active" : ""} aria-current={view === "admin" ? "page" : undefined} onClick={() => {setView("admin");setFormOpen(false);}}>Kelola Buku</button>}
+          {user?.role === "owner" && <button type="button" className={view === "admin" ? "nav-active" : ""} aria-current={view === "admin" ? "page" : undefined} onClick={() => {setView("admin");setFormOpen(false);}}>Kelola Koleksi</button>}
           {user?.role === "owner" && <button type="button" className={view === "owner" ? "nav-active" : ""} aria-current={view === "owner" ? "page" : undefined} onClick={() => setView("owner")}>Tim & Akses</button>}
         </nav>}
         <div className="account">

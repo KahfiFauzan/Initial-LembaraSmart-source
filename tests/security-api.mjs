@@ -157,6 +157,15 @@ async function main(){
   ]) {
     mustStatus(await reqAs(reader,url,method,body),403,"reader forbidden " + url);
   }
+  // Admin handles circulation but cannot modify the master catalog.
+  mustStatus(await reqAs(admin,"/api/books","POST",{title:"Forbidden"}),403,
+    "Admin cannot create catalog entries");
+  mustStatus(await reqAs(admin,"/api/books/1","PATCH",{title:"Forbidden"}),403,
+    "Admin cannot edit master book metadata");
+  mustStatus(await reqAs(admin,"/api/books/1/archive","PATCH",{}),403,
+    "Admin cannot archive titles");
+  mustStatus(await reqAs(admin,"/api/books/1/cover","POST",{}),403,
+    "Admin cannot upload book covers");
   mustStatus(await reqAs(admin,"/api/owner/users","GET"),403,"admin forbidden owner route");
   mustStatus(await reqAs(owner,"/api/owner/users","GET"),200,"owner users");
   mustStatus(await reqAs(admin,"/api/racks","GET"),200,"staff racks");
@@ -164,13 +173,13 @@ async function main(){
 
   const editedSummary="An original <script>alert(1)</script> synopsis, treated as text";
   const metadata={...originalBook,synopsis:editedSummary,page_count:321};
-  mustStatus(await reqAs(admin,"/api/books/1","PATCH",metadata),200,"admin updates book detail metadata");
+  mustStatus(await reqAs(owner,"/api/books/1","PATCH",metadata),200,"Owner updates book detail metadata");
   const details=mustStatus(await request("/api/books"),200,"catalog book details").json.data.find(b=>b.id===1);
   assert.equal(details.synopsis,editedSummary);
   assert.equal(details.page_count,321);
-  mustStatus(await reqAs(admin,"/api/books/1","PATCH",{...metadata,page_count:0}),400,"invalid zero page count");
-  mustStatus(await reqAs(admin,"/api/books/1","PATCH",{...metadata,synopsis:"x".repeat(3001)}),400,"overlong synopsis");
-  report("Book details metadata: admin PATCH, catalog GET, and validation");
+  mustStatus(await reqAs(owner,"/api/books/1","PATCH",{...metadata,page_count:0}),400,"invalid zero page count");
+  mustStatus(await reqAs(owner,"/api/books/1","PATCH",{...metadata,synopsis:"x".repeat(3001)}),400,"overlong synopsis");
+  report("Owner-managed book details metadata, catalog GET and validation");
 
   mustStatus(await reqAs(owner,"/api/racks","POST",{code:"E-01",name:"Valid rack"},{Origin:"https://attacker.invalid"}),403,"CSRF wrong Origin");
   mustStatus(await reqAs(owner,"/api/racks","POST",{code:"E-01",name:"Valid rack"},{"Sec-Fetch-Site":"cross-site"}),403,"CSRF fetch metadata");
@@ -320,7 +329,7 @@ async function main(){
   report("QRIS source validates original checksum; Rp150,000 trial amount, preserved merchant and no auto settlement");
 
   // Staff defines exact original replacement price (no invented prices).
-  mustStatus(await reqAs(admin,"/api/books/1","PATCH",{...metadata,replacement_price_idr:120000}),
+  mustStatus(await reqAs(owner,"/api/books/1","PATCH",{...metadata,replacement_price_idr:120000}),
     200,"set replacement price Rp120,000");
   const priced=mustStatus(await request("/api/books"),200,"book price in catalog").json.data.find(b=>b.id===1);
   assert.equal(priced.replacement_price_idr,120000);
@@ -432,10 +441,10 @@ async function main(){
   // Block untrusted executable image formats and disguised files.
   const svg=new FormData();
   svg.append("cover",new Blob(["<svg onload=alert(1)>"],{type:"image/svg+xml"}),"evil.svg");
-  mustStatus(await reqAs(admin,"/api/books/1/cover","POST",svg),400,"SVG upload disallowed");
+  mustStatus(await reqAs(owner,"/api/books/1/cover","POST",svg),400,"SVG upload disallowed");
   const badPng=new FormData();
   badPng.append("cover",new Blob(["<script>alert(1)</script>"],{type:"image/png"}),"bad.png");
-  mustStatus(await reqAs(admin,"/api/books/1/cover","POST",badPng),400,"fake PNG disallowed");
+  mustStatus(await reqAs(owner,"/api/books/1/cover","POST",badPng),400,"fake PNG disallowed");
   report("Rejected SVG/script uploads and fake PNG content");
 
   // Invalid Google identity must not be trusted without configured Firebase verification.
@@ -445,7 +454,7 @@ async function main(){
   // Database payloads in title and author are data, not executable SQL.
   const hostileTitle="<img src=x onerror=alert(1)>";
   const hostileAuthor="Author'); DROP TABLE users; --";
-  const newBook=mustStatus(await reqAs(admin,"/api/books","POST",{
+  const newBook=mustStatus(await reqAs(owner,"/api/books","POST",{
     title:hostileTitle,author:hostileAuthor,isbn:"9780306406157",category:"Fiksi",stock:1
   }),201,"book with SQLi/XSS-looking fields");
   const hostileCatalog=mustStatus(await request("/api/books"),200,"catalog after hostile book").json.data;
