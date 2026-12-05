@@ -41,11 +41,12 @@ export default function SiteHeader({
   const more: NavItem[] = [
     { label: "Rak Digital Saya", view: "favorites", login: true },
     ...(staff ? [
-      { label: "Rak Fisik", view: "racks" as View },
+      { label: "Rak Fisik (lokasi buku)", view: "racks" as View },
       { label: "QR & Label", view: "labels" as View },
     ] : []),
     ...(user?.role === "owner" ? [
-      { label: "Kelola Koleksi", view: "admin" as View },
+      { label: "Grafik Peminjaman", view: "owner-reports" as View },
+      { label: "Tambah & Kelola Buku", view: "admin" as View },
       { label: "Tim & Akses", view: "owner" as View },
     ] : []),
   ];
