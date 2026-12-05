@@ -1,0 +1,125 @@
+import { useCallback, useEffect, useState } from "react";
+import { api } from "../../shared/api";
+import type { View } from "../../shared/types";
+import type { Loan } from "../PeminjamanBuku/memberTypes";
+import "./OwnerDashboardPage.css";
+
+/**
+ * Owner landing page. Manages accounts and authorization oversight.
+ * Only AppPages mounts this page for owner sessions; the Worker also checks
+ * the server-side session role on every privileged API.
+ */
+type TeamMember = {
+  id: number;
+  display_name: string;
+  email: string;
+  role: "owner" | "admin" | "user";
+};
+type OwnerSnapshot = { members: TeamMember[]; loans: Loan[] };
+
+export default function OwnerDashboardPage({ onGo }: { onGo: (view: View) => void }) {
+  const [data, setData] = useState<OwnerSnapshot>({ members: [], loans: [] });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const [members, loans] = await Promise.all([
+        api<TeamMember[]>("/api/owner/users"),
+        api<Loan[]>("/api/loans?scope=all"),
+      ]);
+      setData({ members: members.data ?? [], loans: loans.data ?? [] });
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Data Owner tidak dapat dimuat.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { void refresh(); }, [refresh]);
+
+  const owners = data.members.filter(member => member.role === "owner");
+  const admins = data.members.filter(member => member.role === "admin");
+  const members = data.members.filter(member => member.role === "user");
+  const pending = data.loans.filter(loan => loan.status === "pending");
+  const active = data.loans.filter(loan => loan.status === "active");
+
+  return (
+    <section className="owner-dashboard" aria-label="Dashboard Owner">
+      <header className="owner-dashboard-header">
+        <div>
+          <span className="owner-dashboard-overline">LEMBARASMART / OWNER</span>
+          <h1>Pengelolaan perpustakaan.</h1>
+          <p>Kelola akses petugas, periksa anggota, dan pantau aktivitas tanpa membuka database secara manual.</p>
+        </div>
+        <div className="owner-dashboard-header-actions">
+          <button type="button" className="owner-dashboard-reload" onClick={() => void refresh()} disabled={loading}>
+            {loading ? "Memuat..." : "Perbarui"}
+          </button>
+          <button type="button" className="owner-dashboard-primary" onClick={() => onGo("owner")}>
+            Kelola tim & akses
+          </button>
+        </div>
+      </header>
+
+      {error && <p className="owner-dashboard-error" role="alert">{error}</p>}
+
+      <div className="owner-dashboard-stat-grid" aria-label="Ringkasan akses pengguna">
+        <article><span>Total pengguna</span><strong>{loading ? "—" : data.members.length}</strong><small>Seluruh akun terdaftar</small></article>
+        <article><span>Owner</span><strong>{loading ? "—" : owners.length}</strong><small>Pemilik dengan akses penuh</small></article>
+        <article><span>Admin</span><strong>{loading ? "—" : admins.length}</strong><small>Petugas aktif</small></article>
+        <article><span>Anggota</span><strong>{loading ? "—" : members.length}</strong><small>Akun peminjam</small></article>
+      </div>
+
+      <div className="owner-dashboard-columns">
+        <section className="owner-dashboard-card" aria-labelledby="owner-dashboard-admins">
+          <header className="owner-dashboard-card-head">
+            <div><small>TIM PERPUSTAKAAN</small><h2 id="owner-dashboard-admins">Admin terdaftar</h2></div>
+            <button type="button" onClick={() => onGo("owner")}>Atur akses</button>
+          </header>
+          {loading ? <p className="owner-dashboard-empty">Memuat daftar petugas...</p> :
+            admins.length === 0 ? <p className="owner-dashboard-empty">Belum ada Admin. Undang petugas melalui Tim & Akses.</p> :
+              <div className="owner-dashboard-team">
+                {admins.slice(0, 6).map(admin => (
+                  <div className="owner-dashboard-team-row" key={admin.id}>
+                    <span className="owner-dashboard-avatar" aria-hidden="true">{admin.display_name.charAt(0).toUpperCase()}</span>
+                    <div><strong>{admin.display_name}</strong><small>{admin.email}</small></div>
+                    <span className="owner-dashboard-role">Admin</span>
+                  </div>
+                ))}
+              </div>}
+          {admins.length > 6 && <p className="owner-dashboard-note">Tampilkan seluruh Admin dari halaman Tim & Akses.</p>}
+        </section>
+
+        <aside className="owner-dashboard-card owner-dashboard-tools" aria-labelledby="owner-dashboard-tools">
+          <header className="owner-dashboard-card-head">
+            <div><small>HAK AKSES</small><h2 id="owner-dashboard-tools">Tindakan Owner</h2></div>
+          </header>
+          <button type="button" onClick={() => onGo("owner")}>
+            <strong>Tambah Owner</strong><small>Pilih akun aktif dan konfirmasi password Owner</small>
+          </button>
+          <button type="button" onClick={() => onGo("owner")}>
+            <strong>Undang atau cabut Admin</strong><small>Kelola undangan dan izin petugas</small>
+          </button>
+          <button type="button" onClick={() => onGo("owner")}>
+            <strong>Periksa semua anggota</strong><small>Daftar akun dan status peran</small>
+          </button>
+        </aside>
+      </div>
+
+      <section className="owner-dashboard-operations" aria-labelledby="owner-dashboard-activity">
+        <header>
+          <div><span>AKTIVITAS</span><h2 id="owner-dashboard-activity">Operasional hari ini</h2></div>
+          <button type="button" onClick={() => onGo("loans")}>Buka sirkulasi</button>
+        </header>
+        <div className="owner-dashboard-operational-numbers">
+          <p><strong>{loading ? "—" : pending.length}</strong><span>Pengajuan menunggu</span></p>
+          <p><strong>{loading ? "—" : active.length}</strong><span>Pinjaman berjalan</span></p>
+          <p><strong>{loading ? "—" : active.filter(loan => loan.due_at !== null && loan.due_at < Date.now()).length}</strong><span>Lewat jatuh tempo</span></p>
+        </div>
+      </section>
+    </section>
+  );
+}

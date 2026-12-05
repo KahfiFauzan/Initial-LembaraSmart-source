@@ -10,7 +10,8 @@ import ProfilAkunPage from "../features/ProfilAkun/ProfilAkunPage";
 import ManajemenBukuPage from "../features/ManajemenBuku/ManajemenBukuPage";
 import ForgotPassword from "../features/LoginAuth/ForgotPassword";
 import ManajemenPenggunaPage from "../features/ManajemenPengguna/ManajemenPenggunaPage";
-import StaffDashboardPage from "../features/Dashboard/StaffDashboardPage";
+import OwnerDashboardPage from "../features/Owner/OwnerDashboardPage";
+import AdminDashboardPage from "../features/Admin/AdminDashboardPage";
 import VerifyRegistration from "../features/LoginAuth/VerifyRegistration";
 import VerifyEmailLogin from "../features/LoginAuth/VerifyEmailLogin";
 import PeminjamanBukuPage from "../features/PeminjamanBuku/PeminjamanBukuPage";
@@ -241,10 +242,13 @@ export default function AppPages({ state, loginAuthActions, manajemenBukuActions
           />
         )}
 
-        {(view === "owner-dashboard" || view === "admin-dashboard") && user && !setupRequired &&
-          view === staffDashboardView(user.role) && (
-            <StaffDashboardPage user={user} onGo={setView} />
-          )}
+        {/* Separate pages, with independent layouts, loading and role guards. */}
+        {view === "owner-dashboard" && user?.role === "owner" && !setupRequired && (
+          <OwnerDashboardPage onGo={setView} />
+        )}
+        {view === "admin-dashboard" && user?.role === "admin" && !setupRequired && (
+          <AdminDashboardPage onGo={setView} />
+        )}
 
         {/* KATALOG DAN FAVORIT */}
         {(view === "catalog" || view === "favorites") && (
