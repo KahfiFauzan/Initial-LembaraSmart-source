@@ -38,7 +38,7 @@ export const QRIS_FINE_GROUPS:readonly QrisFineGroup[]=[
 
 export const QRIS_FINE_PRESETS:readonly QrisFinePreset[]=[
   ...OVERDUE_TIERS.map(tier=>({
-    id:"late-"+tier.days,
+    id:"late-"+tier.days.replace("–","-").replace("+","plus"),
     category:"overdue" as const,
     title:"Terlambat "+tier.due,
     description:"Denda keterlambatan",
@@ -59,7 +59,7 @@ export const QRIS_FINE_PRESETS:readonly QrisFinePreset[]=[
     amountIdr:150_000
   },
   ...OVERDUE_TIERS.map(tier=>({
-    id:"damage-late-"+tier.days,
+    id:"damage-late-"+tier.days.replace("–","-").replace("+","plus"),
     category:"damage-overdue" as const,
     title:"Buku rusak + telat "+tier.due,
     description:"Rp150.000 kerusakan + "+(tier.amountIdr/1000)+" ribu denda telat",
