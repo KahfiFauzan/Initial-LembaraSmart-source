@@ -43,16 +43,17 @@ const scenarios = [
   {key:"telat-11-hari", g:"D", kind:"active", days:7, label:"Sedang dipinjam, telat 11 hari (maksimum)", overdue:11},
   {key:"jatuh-tempo-besok", g:"D", kind:"active", days:7, label:"Jatuh tempo besok / pengingat H-1", issuedAgo:6},
   {key:"hilang-belum-bayar", g:"E", kind:"loss-open", days:7, label:"Buku hilang, tagihan Rp150.000", issuedAgo:1},
-  {key:"rusak-belum-bayar", g:"E", kind:"damage-open", days:7, label:"Buku rusak, tagihan Rp120.000", issuedAgo:1},
+  {key:"rusak-belum-bayar", g:"E", kind:"damage-open", days:7, label:"Buku rusak, tagihan Rp150.000", issuedAgo:1},
   {key:"rusak-laporan-bayar", g:"E", kind:"damage-claim", days:7, label:"Buku rusak, klaim bayar menunggu", issuedAgo:1},
   {key:"hilang-sudah-bayar", g:"F", kind:"loss-paid", days:7, label:"Buku hilang, pembayaran Rp150.000 sudah diverifikasi (SIMULASI)", issuedAgo:5},
   {key:"hilang-diganti-asli", g:"F", kind:"loss-original", days:7, label:"Buku hilang, diganti buku asli", issuedAgo:5},
-  {key:"rusak-sudah-bayar", g:"F", kind:"damage-paid", days:7, label:"Buku rusak, Rp120.000 diverifikasi (SIMULASI)", issuedAgo:5}
+  {key:"rusak-sudah-bayar", g:"F", kind:"damage-paid", days:7, label:"Buku rusak, Rp150.000 diverifikasi (SIMULASI)", issuedAgo:5}
 ];
 
 const q = value => "'" + String(value).replaceAll("'", "''") + "'";
 const ms = value => Math.round(value);
 const originalPrice = 120000;
+const damageCharge = 150000;
 function isbn13(index) {
   const prefix = "978000003" + String(index).padStart(3, "0");
   if (prefix.length !== 12) throw Error("Bad test ISBN prefix");
@@ -152,13 +153,13 @@ function generate() {
       sql.push(
         "INSERT OR IGNORE INTO book_damage_cases(loan_id,book_id,old_copy_id,old_copy_code," +
           "amount_idr,notes,reported_at,reported_by) SELECT l.id,l.book_id,l.copy_id,c.copy_code," +
-          originalPrice + "," + q("SIMULASI LOKAL – buku contoh rusak") + "," + incidentAt +
+          damageCharge + "," + q("SIMULASI LOKAL – buku contoh rusak") + "," + incidentAt +
           ",(SELECT id FROM users WHERE email=" + q(STAFF) + ")" +
           " FROM loan_requests l JOIN book_copies c ON c.id=l.copy_id WHERE l.id=" + mapping + ";"
       );
     }
     if (s.kind === "damage-claim" || s.kind === "damage-paid" || s.kind === "loss-paid") {
-      const amount = s.kind === "loss-paid" ? 150000 : originalPrice;
+      const amount = s.kind === "loss-paid" ? 150000 : damageCharge;
       const verified = s.kind !== "damage-claim";
       sql.push("INSERT INTO fine_payment_claims(loan_id,user_id,claimed_idr,reference,submitted_at,status," +
         "reviewed_by,reviewed_at,review_note) SELECT l.id,l.user_id," + amount + "," +
