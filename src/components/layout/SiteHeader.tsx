@@ -13,10 +13,11 @@ type Props = {
   setFormOpen: (value: boolean) => void;
   onLogin: () => void;
   onLogout: () => void;
+  onProfile: () => void;
   onViewLoan: (loanId: number) => void;
 };
 
-export default function SiteHeader({ user, setupRequired, view, busy, setView, setFormOpen, onLogin, onLogout, onViewLoan }: Props) {
+export default function SiteHeader({ user, setupRequired, view, busy, setView, setFormOpen, onLogin, onLogout, onProfile, onViewLoan }: Props) {
   const navigation = [
     { label: "Beranda", view: "home" as View },
     { label: "Jelajahi Buku", view: "catalog" as View },
@@ -52,7 +53,7 @@ export default function SiteHeader({ user, setupRequired, view, busy, setView, s
                   <strong>{user.display_name}</strong>
                   <small>{user.role === "owner" ? "Owner" : user.role === "admin" ? "Admin" : "Anggota"}</small>
                 </span>
-                <span className="ls-account-chevron" aria-hidden="true">⌄</span>
+                <svg className="ls-account-chevron" aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="m6 9 6 6 6-6" /></svg>
               </summary>
 
               <div className="ls-account-dropdown">
@@ -63,6 +64,12 @@ export default function SiteHeader({ user, setupRequired, view, busy, setView, s
                   <p className="ls-account-connected">Selesaikan aktivasi akun dahulu.</p>
                 )}
                 <p className="ls-account-description">Email akun dipakai untuk notifikasi perpustakaan. Kelola peminjaman dari menu Pinjaman Saya.</p>
+
+                {!setupRequired && <button className="ls-account-profile" type="button" onClick={(event) => {
+                  const menu = event.currentTarget.closest("details");
+                  if (menu) menu.open = false;
+                  onProfile();
+                }}>Edit profil & keamanan</button>}
 
                 <button
                   className="ls-account-logout"
