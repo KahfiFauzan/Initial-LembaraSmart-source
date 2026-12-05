@@ -26,7 +26,7 @@ assert.match(endpoint,/library_racks/);
 assert.match(index,/ownerMemberLoansRoute\(request, env, user, url\)/);
 assert.match(page,/REXXAZSTORE/);
 assert.match(page,/Belum kena denda/);
-assert.match(page,/Verifikasi pembayaran/);
+assert.match(page,/Pembayaran perlu diverifikasi/);
 assert.match(staff,/Proses pengajuan/);
 assert.match(staff,/Terima pengembalian/);
 console.log("PASS: member-only request, Admin loan desk, searchable read-only Owner member monitoring.");
