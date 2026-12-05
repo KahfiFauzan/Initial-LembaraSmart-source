@@ -23,7 +23,7 @@ assert.match(app,/<FinesPage user=\{user\}/);
 assert.match(app,/<QrisSettingsPage/);
 assert.match(state,/history\.pushState/);
 assert.match(state,/addEventListener\("popstate"/);
-assert.match(login,/canOpenPaymentView/);
+assert.match(login,/isRoleAllowedOnView/);
 assert.match(header,/Denda & Pembayaran/);
 assert.match(header,/Pengaturan QRIS Statis/);
 assert.match(loanPage,/onOpenFines/);
@@ -50,7 +50,7 @@ try{
   assert.equal(paymentViewFromPath("/api/fine-claims"),null);
   assert.equal(browserPathForView("fines"),"/denda");
   assert.equal(browserPathForView("qris-settings"),"/owner/qris-statis");
-  assert.equal(browserPathForView("loans"),"/");
+  assert.equal(browserPathForView("loans"),"/pinjaman");
   assert.equal(canOpenPaymentView("fines","user"),true);
   assert.equal(canOpenPaymentView("fines","admin"),true);
   assert.equal(canOpenPaymentView("fines","owner"),true);

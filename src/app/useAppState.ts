@@ -2,10 +2,11 @@
  * Keep feature-specific actions under src/features/<feature>/*.ts.
  */
 import { useCallback, useEffect, useState } from "react";
-import type { Book, BookForm, User, View } from "../shared/types";
+import type { Book, BookForm, User, View, Role } from "../shared/types";
 import { isStaff, staffDashboardView } from "../shared/types";
 import { api } from "../shared/api";
-import { browserPathForView, canOpenPaymentView, paymentViewFromPath } from "./paymentRoutes";
+import {appViewFromPath,authModeFromPath,bookIdFromPath,
+  browserPathForView,forgotPasswordFromPath,isRoleAllowedOnView} from "./paymentRoutes";
 
 export const EMPTY_BOOK_FORM: BookForm = {
   title: "",
@@ -20,7 +21,13 @@ export const EMPTY_BOOK_FORM: BookForm = {
 
 
 export function useAppState() {
-  const [forgotOpen, setForgotOpen] = useState(false);
+  const [forgotOpen,setForgotOpenState]=useState(
+    ()=>forgotPasswordFromPath(window.location.pathname));
+  const setForgotOpen=useCallback((next:boolean)=>{
+    setForgotOpenState(next);
+    if(next&&window.location.pathname!=="/lupa-password")
+      window.history.pushState({lsAuth:"forgot"},"","/lupa-password");
+  },[]);
   const [registerEmail, setRegisterEmail] = useState("");
   const [registrationDelivery, setRegistrationDelivery] = useState<"local"|"email"|null>(null);
   const [pendingLoginEmail, setPendingLoginEmail] = useState<string|null>(null);
@@ -45,32 +52,24 @@ export function useAppState() {
     }
   }, []);
 
-  const [view, setViewState] =
-    useState<View>(() => paymentViewFromPath(window.location.pathname) ?? "home");
-
-  // Only the payment features need their own clean browser URL. Other
-  // screens keep the existing SPA navigation and role checks.
-  const setView = useCallback((next: View) => {
-    const target = browserPathForView(next);
-    if (window.location.pathname !== target) {
-      window.history.pushState({ lsView: next }, "", target);
+  const [authMode,setAuthModeState]=useState<"login"|"register"|null>(
+    ()=>authModeFromPath(window.location.pathname));
+  const setAuthMode=useCallback((next:"login"|"register"|null)=>{
+    setAuthModeState(next);
+    if(next){
+      setForgotOpenState(false);
+      const target=next==="login"?"/login":"/daftar";
+      if(window.location.pathname!==target)
+        window.history.pushState({lsAuth:next},"",target);
     }
+  },[]);
+  const [view,setViewState]=useState<View>(()=>appViewFromPath(window.location.pathname)??"home");
+  const setView=useCallback((next:View,roleOverride?:Role,bookId?:number)=>{
+    const target=browserPathForView(next,roleOverride??user?.role,bookId);
+    if(window.location.pathname!==target)
+      window.history.pushState({lsView:next},"",target);
     setViewState(next);
-  }, []);
-
-  useEffect(() => {
-    const backOrForward = () => {
-      const page = paymentViewFromPath(window.location.pathname);
-      setViewState(page ?? (user && !setupRequired ? staffDashboardView(user.role) : "home"));
-    };
-    window.addEventListener("popstate", backOrForward);
-    return () => window.removeEventListener("popstate", backOrForward);
-  }, [user, setupRequired]);
-
-  const [authMode, setAuthMode] =
-    useState<"login" | "register" | null>(
-      null
-    );
+  },[user?.role]);
 
   const [authForm, setAuthForm] =
     useState({
@@ -120,6 +119,39 @@ export function useAppState() {
     useState<number | null>(null);
   const [borrowBook, setBorrowBook] = useState<Book | null>(null);
   const [detailBook, setDetailBook] = useState<Book | null>(null);
+  // Browser Back/Forward restores the URL's actual screen instead of a default dashboard.
+  useEffect(()=>{
+    const restore=()=>{
+      const path=window.location.pathname;
+      setAuthModeState(authModeFromPath(path));
+      setForgotOpenState(forgotPasswordFromPath(path));
+      if(authModeFromPath(path)||forgotPasswordFromPath(path)){
+        setViewState("home");return;
+      }
+      const route=appViewFromPath(path);
+      if(route==="detail"){
+        const book=catalog.find(item=>item.id===bookIdFromPath(path));
+        if(book){setDetailBook(book);setViewState("detail");}
+        else setViewState("catalog");
+      }else if(route&&user&&!setupRequired&&!isRoleAllowedOnView(route,user.role)){
+        const fallback=staffDashboardView(user.role);
+        window.history.replaceState({lsView:fallback},"",browserPathForView(fallback,user.role));
+        setViewState(fallback);
+      }else setViewState(route??"home");
+    };
+    window.addEventListener("popstate",restore);
+    return ()=>window.removeEventListener("popstate",restore);
+  },[user,setupRequired,catalog]);
+
+  // Close login/register back to the public homepage when there is no OTP step.
+  useEffect(()=>{
+    if(user||authMode||forgotOpen||pendingLoginEmail||registerEmail)return;
+    if(authModeFromPath(window.location.pathname)||forgotPasswordFromPath(window.location.pathname)){
+      window.history.replaceState({lsView:"home"},"","/");
+      setViewState("home");
+    }
+  },[user,authMode,forgotOpen,pendingLoginEmail,registerEmail]);
+
   const [detailsBackView, setDetailsBackView] = useState<"home" | "catalog" | "favorites">("home");
   const [selectedLoanId, setSelectedLoanId] = useState<number | null>(null);
 
@@ -178,10 +210,23 @@ export function useAppState() {
           me.user || null;
 
         setUser(current);
-        if (current && !me.setup_required) {
-          const requested = paymentViewFromPath(window.location.pathname);
-          setView(requested && canOpenPaymentView(requested, current.role)
-            ? requested : staffDashboardView(current.role));
+        const path=window.location.pathname;
+        const requested=appViewFromPath(path);
+        if(current&&!me.setup_required){
+          if(authModeFromPath(path)||forgotPasswordFromPath(path)){
+            setAuthModeState(null);setForgotOpenState(false);
+            setView(staffDashboardView(current.role),current.role);
+          }else if(requested&&isRoleAllowedOnView(requested,current.role)){
+            if(requested==="detail"){
+              const id=bookIdFromPath(path);
+              const book=books.data?.find(item=>item.id===id);
+              if(book){setDetailBook(book);setView("detail",current.role,book.id);}
+              else setView("catalog",current.role);
+            }else setView(requested,current.role);
+          }else setView(staffDashboardView(current.role),current.role);
+        }else if(!current&&requested&&!isRoleAllowedOnView(requested,undefined)){
+          // Keep the attempted private path for redirect after login.
+          setAuthModeState("login");
         }
         setSetupRequired(Boolean(me.setup_required));
         setGoogleLinked(Boolean(me.google_linked));

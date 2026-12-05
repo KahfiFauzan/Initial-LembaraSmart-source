@@ -28,7 +28,7 @@ export function createPeminjamanBukuActions(state: AppState) {
   function openBookDetail(book: Book) {
     setDetailsBackView(view === "favorites" ? "favorites" : view === "catalog" ? "catalog" : "home");
     setDetailBook(book);
-    setView("detail");
+    setView("detail",undefined,book.id);
     window.scrollTo({top:0,behavior:"smooth"});
   }
 

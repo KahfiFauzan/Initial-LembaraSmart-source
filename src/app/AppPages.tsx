@@ -19,7 +19,7 @@ import PeminjamanBukuPage from "../features/PeminjamanBuku/PeminjamanBukuPage";
 import OwnerLoansPage from "../features/Owner/OwnerLoansPage";
 import FinesPage from "../features/Pembayaran/FinesPage";
 import QrisSettingsPage from "../features/Pembayaran/QrisSettingsPage";
-import {canOpenPaymentView,paymentViewFromPath} from "./paymentRoutes";
+import {appViewFromPath,isRoleAllowedOnView} from "./paymentRoutes";
 import QrLabelsPage from "../features/PeminjamanBuku/QrLabelsPage";
 import BorrowDialog from "../features/PeminjamanBuku/BorrowDialog";
 import RakBukuPage from "../features/RakBuku/RakBukuPage";
@@ -134,7 +134,7 @@ export default function AppPages({ state, loginAuthActions, manajemenBukuActions
             setMessage("Akun pribadi berhasil dibuat. Silakan login dengan email dan password baru; akun dummy tetap tersedia di localhost.");
           }} />
         ) : (<>
-        {(view === "admin" || view === "owner" || view === "loans" || view === "racks") && <LibraryHero view={view} count={catalog.length} role={user?.role} />}
+        {!authMode&&!forgotOpen&&(view === "admin" || view === "owner" || view === "loans" || view === "racks") && <LibraryHero view={view} count={catalog.length} role={user?.role} />}
 
         {message && (
           <div
@@ -192,8 +192,10 @@ export default function AppPages({ state, loginAuthActions, manajemenBukuActions
             }}
             onVerified={async (account, setup, linked) => {
               setUser(account);
-              setView((paymentViewFromPath(window.location.pathname) && canOpenPaymentView(paymentViewFromPath(window.location.pathname)!,account.role))
-                ? paymentViewFromPath(window.location.pathname)! : staffDashboardView(account.role));
+              setView((appViewFromPath(window.location.pathname) &&
+                isRoleAllowedOnView(appViewFromPath(window.location.pathname)!,account.role))
+                ? appViewFromPath(window.location.pathname)! : staffDashboardView(account.role),
+                account.role);
               setSetupRequired(setup);
               setGoogleLinked(linked);
               setPendingLoginEmail(null);
@@ -217,6 +219,7 @@ export default function AppPages({ state, loginAuthActions, manajemenBukuActions
           <LoginAuth authMode={authMode} authForm={authForm} setAuthForm={setAuthForm} busy={busy} handleAuth={handleAuth} setAuthMode={setAuthMode} setForgotOpen={setForgotOpen} resetMessages={resetMessages} handleGoogle={() => handleGoogle(false)} />
         )}
 
+        {!authMode&&!forgotOpen&&!pendingLoginEmail&&!registerEmail&&(<>
         {view === "home" && user && !setupRequired && welcomeMember?.id === user.id && (
           <SambutanAnggota member={user}
             onExplore={() => {setWelcomeMember(null);setQuery("");setCategory("Semua");setView("catalog");}}
@@ -334,6 +337,7 @@ export default function AppPages({ state, loginAuthActions, manajemenBukuActions
         {view === "owner" && user?.role === "owner" && (
           <ManajemenPenggunaPage currentOwnerEmail={user.email} />
         )}
+        </>)}
         </>)}
       </main>
 
