@@ -261,6 +261,7 @@ export default function StaffMemberFlow({ user, focusLoanId, onRefresh }: Props)
           <p>Kode: <b>{loan.copy_code}</b> · Harga penggantian: <b>{
             loan.replacement_price_idr ? idr(loan.replacement_price_idr) : "Belum diatur di Kelola Buku"
           }</b></p>
+          {user.role==="admin"&&<p className="ls-flow-hint">Admin mencatat kerusakan saat buku fisik diterima. Tagihan hanya berlaku setelah Owner menyetujui laporan.</p>}
           <label htmlFor={"ls-damage-notes-"+loan.id}>Keterangan kerusakan (wajib)
             <textarea id={"ls-damage-notes-"+loan.id} maxLength={500} rows={2}
               placeholder="Contoh: halaman sobek, sampul rusak berat..."
@@ -273,7 +274,7 @@ export default function StaffMemberFlow({ user, focusLoanId, onRefresh }: Props)
             onClick={()=>void task("/api/loans/"+loan.id+"/damage-report",
               {notes:damageNotes,physically_received:true},
               ()=>{setDamageNotes("");setSelectedLoanId(null);})}>
-            Catat buku diterima dalam keadaan rusak
+            {user.role==="admin"?"Ajukan laporan rusak ke Owner":"Catat buku diterima dalam keadaan rusak"}
           </button>
         </article>)}
         {memberDamages.map(item=><article className="ls-flow-replacement" key={item.id}>
