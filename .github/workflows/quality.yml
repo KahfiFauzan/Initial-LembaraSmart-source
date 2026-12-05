@@ -41,6 +41,8 @@ jobs:
         run: python3 tests/check_demo_racks.py
       - name: Validate 60-title local demo catalog without modifying user data
         run: python3 tests/check_demo_books.py
+      - name: Validate 25 local loan scenarios, fines, inventory and safe reruns
+        run: python3 tests/check_local_loan_testcases.py
       - name: Validate Owner/Admin book proposal and approval workflow
         run: node tests/check-book-approvals.mjs
       - name: Validate clear Owner password confirmation without bypassing authentication
