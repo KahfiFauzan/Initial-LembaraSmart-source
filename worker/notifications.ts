@@ -1,5 +1,6 @@
 /** Member notifications and due-date reminders for LembaraSmart. */
 import { emailProviderReady, sendProviderEmail } from "./email-provider";
+import {LOCAL_BORROW_TEST_MS} from "./local-two-minute-borrow";
 type Member = { id: number };
 type ReminderEnv = Env & {
   APP_BASE_URL?: string;
@@ -8,6 +9,7 @@ type DueLoan = {
   id: number;
   user_id: number;
   duration_days: number;
+  issued_at: number | null;
   due_at: number;
   title: string;
   email: string;
@@ -183,7 +185,7 @@ export async function runDueReminders(
   checkoutOrigin?: string,
 ): Promise<void> {
   const candidates = env.DB.prepare(`
-    SELECT l.id, l.user_id, l.duration_days, l.due_at,
+    SELECT l.id, l.user_id, l.duration_days, l.issued_at, l.due_at,
       b.title, u.email, u.display_name
     FROM loan_requests l
     JOIN books b ON b.id = l.book_id
@@ -201,6 +203,10 @@ export async function runDueReminders(
         `Buku ${loan.title} melewati batas pengembalian. Silakan hubungi petugas perpustakaan.`, now);
       continue;
     }
+    // A two-minute LOCAL TEST loan does not have a real H-1 or H-6 window.
+    // Keep the genuine overdue notification above, but skip early reminders.
+    if(loan.duration_days===1&&loan.issued_at!==null&&
+      loan.due_at-loan.issued_at===LOCAL_BORROW_TEST_MS)continue;
     const stage = reminderStage(now, loan.due_at, loan.duration_days);
     if (!stage) continue;
 
