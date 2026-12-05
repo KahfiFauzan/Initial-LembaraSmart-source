@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "../../shared/api";
 import type { View } from "../../shared/types";
 import type { Loan } from "../PeminjamanBuku/memberTypes";
+import OwnerAnalyticsPanel from "./OwnerAnalyticsPanel";
 import "./OwnerDashboardPage.css";
 
 /**
@@ -72,6 +73,8 @@ export default function OwnerDashboardPage({ onGo }: { onGo: (view: View) => voi
         <article><span>Admin</span><strong>{loading ? "—" : admins.length}</strong><small>Petugas aktif</small></article>
         <article><span>Anggota</span><strong>{loading ? "—" : members.length}</strong><small>Akun peminjam</small></article>
       </div>
+
+      <OwnerAnalyticsPanel />
 
       <div className="owner-dashboard-columns">
         <section className="owner-dashboard-card" aria-labelledby="owner-dashboard-admins">
