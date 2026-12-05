@@ -9,7 +9,8 @@
     "lint": "oxlint",
     "preview": "npm run build && vite preview",
     "deploy": "npm run build && wrangler deploy",
-    "cf-typegen": "wrangler types"
+    "cf-typegen": "wrangler types",
+    "seed:testcases": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/seed-local-loan-testcases.ps1 -ConfirmSeed"
   },
   "dependencies": {
     "@firebase/app": "0.16.7",
