@@ -72,8 +72,12 @@ try{
   assert.match(settings,/previewAmount,setPreviewAmount/);
   assert.match(settings,/amount_idr=/);
   assert.match(settings,/Nominal uji harus Rp1.000/);
-  assert.match(settings,/\[50000,100000,150000,200000,250000,300000\]/);
-  assert.match(settings,/Atau masukkan nominal sendiri/);
+  assert.match(settings,/QRIS_FINE_GROUPS\.map/);
+  assert.match(settings,/qrisFinePresetsFor\(previewCategory\)/);
+  assert.match(settings,/preset\.title/);
+  assert.match(settings,/preset\.amountIdr/);
+  assert.match(settings,/Masukkan nominal sendiri/);
+  assert.match(settings,/Kategori: \{selectedPreset\?\.title/);
   const paymentBackend=readFileSync("worker/library-payments.ts","utf8");
   assert.match(paymentBackend,/searchParams.getAll\("amount_idr"\)/);
   assert.match(paymentBackend,/amount<1000\|\|amount>100_000_000/);
