@@ -4,6 +4,7 @@ import {isStaff} from "../../shared/types";
 import {api} from "../../shared/api";
 import type {Loan} from "../PeminjamanBuku/memberTypes";
 import LibraryFines from "../PeminjamanBuku/LibraryFines";
+import MemberLoanTabs from "../PeminjamanBuku/MemberLoanTabs";
 import "../PeminjamanBuku/PeminjamanBukuPage.css";
 import "./FinesPage.css";
 
@@ -29,6 +30,7 @@ export default function FinesPage({user,onCirculation,onQrisSettings}:{
   const returned=loans.filter(loan=>loan.status==="returned");
   const overdue=active.filter(loan=>loan.due_at!==null && loan.due_at<Date.now());
   return <section className="ls-fines-page ls-circulation-v2" aria-labelledby="ls-fines-page-title">
+    {!staff&&<MemberLoanTabs active="fines" onLoans={onCirculation} onFines={()=>{}}/>}
     <header className="ls-fines-page-head">
       <div><span>LEMBARASMART / PEMBAYARAN</span>
         <h1 id="ls-fines-page-title">{staff?"Denda & Verifikasi Pembayaran":"Tagihan & Denda Saya"}</h1>
@@ -37,7 +39,7 @@ export default function FinesPage({user,onCirculation,onQrisSettings}:{
           : "Lihat rincian denda keterlambatan atau biaya buku rusak berdasarkan transaksi peminjaman. Jika perlu membayar, gunakan QRIS merchant yang disediakan dan laporkan nomor referensinya."}
         </p></div>
       <div className="ls-fines-page-actions">
-        <button type="button" onClick={onCirculation}>{user.role==="owner"?"Pantau Peminjaman":user.role==="admin"?"Layanan Peminjaman":"Kembali ke Pinjaman Saya"}</button>
+        {staff&&<button type="button" onClick={onCirculation}>{user.role==="owner"?"Pantau Peminjaman":"Layanan Peminjaman"}</button>}
         {user.role==="owner"&&<button className="ls-fines-page-main-action" type="button"
           onClick={onQrisSettings}>Pengaturan QRIS Statis</button>}
         <button type="button" disabled={loading} onClick={()=>void load()}>

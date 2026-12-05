@@ -3,6 +3,7 @@ import type { User } from "../../shared/types";
 import { isStaff } from "../../shared/types";
 import { api, jsonRequest } from "../../shared/api";
 import MemberCard from "./MemberCard";
+import MemberLoanTabs from "./MemberLoanTabs";
 import StaffMemberFlow from "./StaffMemberFlow";
 import type { Loan, LossCase, DamageCase } from "./memberTypes";
 import { idr, localDate, statusLabel } from "./memberTypes";
@@ -25,6 +26,11 @@ export default function PeminjamanBukuPage({user,focusLoanId,refresh,onOpenFines
   const [error,setError]=useState("");
   const [busy,setBusy]=useState(false);
   const [clock,setClock]=useState(Date.now());
+  const shouldCheckFines=loans.some(loan=>loan.status==="active"&&
+    loan.due_at!==null&&loan.due_at<clock||
+    loan.status==="returned"&&loan.fine_idr>0)||
+    cases.some(item=>item.status==="reported")||
+    damages.some(item=>item.status==="reported");
   const localShortTrialActive=loans.some(
     loan=>loan.status==="active"&&loan.test_duration_minutes===2);
   const load=useCallback(async()=>{
@@ -73,6 +79,8 @@ export default function PeminjamanBukuPage({user,focusLoanId,refresh,onOpenFines
     </div>
       <StaffMemberFlow user={user} focusLoanId={focusLoanId} onRefresh={refresh} onOpenFines={onOpenFines}/>
     </>:<>
+      <MemberLoanTabs active="loans" onLoans={()=>{}} onFines={onOpenFines}
+        shouldCheckFines={shouldCheckFines}/>
       <header className="ls-cv-header">
         <span>PERPUSTAKAAN / ANGGOTA</span>
         <h2>Pinjaman Saya</h2>
@@ -138,12 +146,6 @@ export default function PeminjamanBukuPage({user,focusLoanId,refresh,onOpenFines
               </div>)}
             </article>)}
           </div>}
-      </section>
-      <section className="ls-cv-payment-link" aria-label="Pembayaran denda">
-        <div><strong>Tagihan &amp; Denda Saya</strong>
-          <p>Periksa denda, QRIS pembayaran, dan status verifikasi pada halaman khusus,
-          terpisah dari riwayat peminjaman.</p></div>
-        <button type="button" onClick={onOpenFines}>Lihat Tagihan Saya</button>
       </section>
     </>}
   </section>;
