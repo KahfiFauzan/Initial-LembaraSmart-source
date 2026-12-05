@@ -318,6 +318,15 @@ async function main(){
   mustStatus(await reqAs(reader,"/api/loans/"+loanId,"GET"),403,"member QR does not grant staff lookup");
   mustStatus(await reqAs(other,"/api/loans/"+loanId,"GET"),403,"other account QR cannot lookup loan");
   const foundQrLoan=mustStatus(await reqAs(owner,"/api/loans/"+loanId,"GET"),200,"staff look up scanned loan QR").json.data;
+  mustStatus(await reqAs(reader,"/api/owner/member-loans","GET"),403,
+    "members cannot inspect all Owner monitored transactions");
+  mustStatus(await reqAs(admin,"/api/owner/member-loans","GET"),403,
+    "Admins cannot inspect the Owner-only report");
+  const monitored=mustStatus(await reqAs(owner,
+    "/api/owner/member-loans?search=test-reader%40example.invalid","GET"),200,
+    "Owner searches borrowing requests by account email").json;
+  assert.ok(monitored.data.some(item=>item.id===loanId),"Owner must see the member's request");
+  assert.ok(monitored.overview.pending>=1,"Owner summary includes pending requests");
   assert.equal(foundQrLoan.id,loanId);
   assert.equal(foundQrLoan.book_id,1);
   assert.equal(foundQrLoan.status,"pending");
@@ -540,7 +549,7 @@ async function main(){
   const readyAdmin=mustStatus(await reqAs(admin,
     "/api/library-qris/staff-presets","GET"),200,
     "Admin has same ready-to-display QRIS catalog as Owner").json;
-  assert.equal(readyOwner.data.length,12);
+  assert.equal(readyOwner.data.length,13);
   assert.deepEqual(readyAdmin.data,readyOwner.data);
   for(const [id,amount,kind] of [
     ["late-1-2",50000,"overdue"],["late-3-4",100000,"overdue"],
@@ -587,7 +596,7 @@ async function main(){
   const replacedCatalog=mustStatus(await reqAs(admin,
     "/api/library-qris/staff-presets","GET"),200,
     "staff QRIS catalog must use newly uploaded Owner merchant").json;
-  assert.equal(replacedCatalog.data.length,12);
+  assert.equal(replacedCatalog.data.length,13);
   assert.ok(replacedCatalog.data.every(entry=>entry.merchant_name==="TEST MERCHANT"),
     "staff catalog must not keep codes of old merchant after an Owner replacement");
   assert.notEqual(replacedCatalog.data[0].qris_payload,readyAdmin.data[0].qris_payload,

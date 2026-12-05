@@ -57,6 +57,8 @@ jobs:
         run: node tests/check-header-layout.mjs
       - name: Validate independent Owner and Admin dashboard pages
         run: node tests/check-role-dashboards.mjs
+      - name: Verify borrowing role separation and Owner monitoring
+        run: node tests/check-loan-role-flow.mjs
       - name: Validate Owner private borrowing analytics and role separation
         run: node tests/check-owner-analytics.mjs
       - name: Validate book-to-shelf workflow and Owner report navigation

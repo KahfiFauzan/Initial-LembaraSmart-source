@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../../shared/api";
 import type { User, View } from "../../shared/types";
-import type { Loan } from "../PeminjamanBuku/memberTypes";
+import {idr,localDate} from "../PeminjamanBuku/memberTypes";
 import OwnerAnalyticsPanel from "./OwnerAnalyticsPanel";
 import StaffIncidentDesk from "../Pembayaran/StaffIncidentDesk";
 import LibraryWorkflowGuide from "../LibraryWorkflow/LibraryWorkflowGuide";
@@ -19,10 +19,13 @@ type TeamMember = {
   email: string;
   role: "owner" | "admin" | "user";
 };
-type OwnerSnapshot = { members: TeamMember[]; loans: Loan[] };
+type LoanBrief={id:number;title:string;borrower:string;status:string;due_at:number|null;
+  balance_idr:number;copy_code:string|null;rack_code:string|null};
+type Overview={total:number;pending:number;active:number;overdue:number};
+type OwnerSnapshot={members:TeamMember[];loans:LoanBrief[];overview:Overview};
 
 export default function OwnerDashboardPage({ onGo, onAddBook, user }: { onGo: (view: View) => void; onAddBook: () => void; user: User }) {
-  const [data, setData] = useState<OwnerSnapshot>({ members: [], loans: [] });
+  const [data, setData] = useState<OwnerSnapshot>({members:[],loans:[],overview:{total:0,pending:0,active:0,overdue:0}});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -32,9 +35,11 @@ export default function OwnerDashboardPage({ onGo, onAddBook, user }: { onGo: (v
     try {
       const [members, loans] = await Promise.all([
         api<TeamMember[]>("/api/owner/users"),
-        api<Loan[]>("/api/loans?scope=all"),
+        api<LoanBrief[]>("/api/owner/member-loans"),
       ]);
-      setData({ members: members.data ?? [], loans: loans.data ?? [] });
+      const monitor=loans as typeof loans & {overview?:Overview};
+      setData({members:members.data??[],loans:loans.data??[],
+        overview:monitor.overview??{total:0,pending:0,active:0,overdue:0}});
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Data Owner tidak dapat dimuat.");
     } finally {
@@ -47,8 +52,6 @@ export default function OwnerDashboardPage({ onGo, onAddBook, user }: { onGo: (v
   const owners = data.members.filter(member => member.role === "owner");
   const admins = data.members.filter(member => member.role === "admin");
   const members = data.members.filter(member => member.role === "user");
-  const pending = data.loans.filter(loan => loan.status === "pending");
-  const active = data.loans.filter(loan => loan.status === "active");
 
   return (
     <section className="owner-dashboard" aria-label="Dashboard Owner">
@@ -137,9 +140,20 @@ export default function OwnerDashboardPage({ onGo, onAddBook, user }: { onGo: (v
           <button type="button" onClick={() => onGo("loans")}>Pantau semua transaksi</button>
         </header>
         <div className="owner-dashboard-operational-numbers">
-          <p><strong>{loading ? "—" : pending.length}</strong><span>Pengajuan menunggu</span></p>
-          <p><strong>{loading ? "—" : active.length}</strong><span>Pinjaman berjalan</span></p>
-          <p><strong>{loading ? "—" : active.filter(loan => loan.due_at !== null && loan.due_at < Date.now()).length}</strong><span>Lewat jatuh tempo</span></p>
+          <p><strong>{loading ? "—" : data.overview.pending}</strong><span>Pengajuan menunggu</span></p>
+          <p><strong>{loading ? "—" : data.overview.active}</strong><span>Pinjaman berjalan</span></p>
+          <p><strong>{loading ? "—" : data.overview.overdue}</strong><span>Lewat jatuh tempo</span></p>
+        </div>
+        <div className="owner-dashboard-loan-preview">
+          <h3>Transaksi anggota terbaru</h3>
+          {loading?<p className="owner-dashboard-empty">Memuat transaksi...</p>:
+            data.loans.length===0?<p className="owner-dashboard-empty">Belum ada transaksi.</p>:
+            data.loans.slice(0,5).map(loan=><div key={loan.id} className="owner-dashboard-loan-row">
+              <div><strong>{loan.title}</strong>
+                <small>{loan.borrower} · Transaksi #{loan.id} · {loan.copy_code??"Belum diserahkan"}</small>
+                <small>Tenggat: {localDate(loan.due_at)}{loan.rack_code?" · Rak "+loan.rack_code:""}</small></div>
+              <span>{loan.balance_idr>0?"Tagihan "+idr(loan.balance_idr):loan.status==="pending"?"Menunggu":loan.status==="active"?"Dipinjam":"Selesai"}</span>
+            </div>)}
         </div>
       </section>
     </section>

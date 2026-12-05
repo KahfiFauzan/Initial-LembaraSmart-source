@@ -35,3 +35,11 @@
 .owner-dashboard-error{border:1px solid var(--ls-danger);color:var(--ls-danger);border-radius:8px;padding:12px;font-size:12px}
 @media(max-width:920px){.owner-dashboard-header{flex-direction:column;align-items:flex-start}.owner-dashboard-columns{grid-template-columns:1fr}}
 @media(max-width:660px){.owner-dashboard-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.owner-dashboard-operational-numbers{grid-template-columns:1fr}.owner-dashboard-card,.owner-dashboard-operations{padding:17px}.owner-dashboard-card-head h2{font-size:25px}}
+.owner-dashboard-loan-preview{margin-top:21px;border-top:1px solid var(--ls-border);padding-top:16px}
+.owner-dashboard-loan-preview h3{font:400 23px "Instrument Serif",Georgia,serif;margin:0 0 11px}
+.owner-dashboard-loan-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--ls-border)}
+.owner-dashboard-loan-row>div{min-width:0;display:grid;gap:4px}
+.owner-dashboard-loan-row strong{font-size:12px;overflow-wrap:anywhere}
+.owner-dashboard-loan-row small{color:var(--ls-muted);font-size:10px;line-height:1.6;overflow-wrap:anywhere}
+.owner-dashboard-loan-row>span{flex:none;text-align:right;font-size:11px;font-weight:700;color:var(--ls-blue)}
+@media(max-width:600px){.owner-dashboard-loan-row{align-items:flex-start;flex-direction:column}.owner-dashboard-loan-row>span{text-align:left}}
