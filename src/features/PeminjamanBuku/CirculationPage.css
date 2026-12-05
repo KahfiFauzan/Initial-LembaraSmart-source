@@ -111,12 +111,6 @@
 .circulation-scanner-input{display:flex;flex-direction:column;gap:7px;min-width:0}
 .circulation-scanner-input>label{margin:10px 0 2px!important}
 .circulation-scanner-input>input{width:100%}
-.circulation-scanner-focus{border:1px solid var(--ls-border);background:var(--ls-elevated);color:var(--ls-blue);font-size:11px;line-height:1.45;cursor:pointer;text-align:left;padding:9px 10px;border-radius:3px}
-.circulation-scanner-focus span{font-size:18px;vertical-align:middle;margin-right:6px}
-.circulation-scanner-focus:hover{border-color:var(--ls-blue)}
-.circulation-scanner-focus:disabled{opacity:.55;cursor:not-allowed}
-.circulation-scanner-tip{color:var(--ls-muted);font-size:10px;line-height:1.65}
-.circulation-scanner-focus:focus-visible{outline:2px solid var(--ls-blue);outline-offset:3px}
 
 /* Inline path to the correct physical-book QR during handoff. */
 .circulation-book-qr-link{display:inline-flex;margin-top:12px;padding:5px 0;align-items:center;border:0;border-bottom:1px solid var(--ls-blue);background:transparent;color:var(--ls-blue);font-size:11px;font-weight:700;line-height:1.5;cursor:pointer;text-align:left}
