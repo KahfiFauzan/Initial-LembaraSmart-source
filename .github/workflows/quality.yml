@@ -45,6 +45,8 @@ jobs:
         run: node tests/check-book-approvals.mjs
       - name: Validate clear Owner password confirmation without bypassing authentication
         run: node tests/check-owner-password.mjs
+      - name: Validate checkout receipt email and automatic deadline reminders
+        run: node tests/check-loan-email.mjs
       - name: Validate responsive grouped Owner and Admin navigation
         run: node tests/check-header-layout.mjs
       - name: Validate independent Owner and Admin dashboard pages
