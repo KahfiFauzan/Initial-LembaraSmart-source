@@ -6,7 +6,7 @@ const json=(data:unknown,status=200)=>Response.json(data,{status,headers:{"Cache
 const fail=(message:string,status=400)=>json({success:false,message},status);
 const hex=(bytes:Uint8Array)=>Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");
 
-async function verifyPassword(password:string,salt:string,hash:string):Promise<boolean> {
+export async function verifyPassword(password:string,salt:string,hash:string):Promise<boolean> {
   const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveBits"]);
   const bits=await crypto.subtle.deriveBits({
     name:"PBKDF2",salt:new TextEncoder().encode(salt),iterations:210_000,hash:"SHA-256"
@@ -17,7 +17,7 @@ async function verifyPassword(password:string,salt:string,hash:string):Promise<b
   for(let i=0;i<hash.length;i++)diff|=candidate.charCodeAt(i)^hash.charCodeAt(i);
   return diff===0;
 }
-async function rateLimit(db:D1Database,actorId:number,failed=false):Promise<boolean> {
+export async function rateLimit(db:D1Database,actorId:number,failed=false):Promise<boolean> {
   const data=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("owner-grant:"+actorId));
   const key=hex(new Uint8Array(data)),now=Date.now(),windowMs=15*60_000;
   if(failed){
