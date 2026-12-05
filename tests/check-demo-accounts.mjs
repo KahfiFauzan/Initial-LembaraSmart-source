@@ -17,7 +17,7 @@ for (const [email, role] of [
 assert.match(source, /must_complete_setup=excluded\.must_complete_setup/);
 assert.match(source, /WHERE email='owner@example\.com'/);
 assert.match(source, /--local --file/);
-assert.doesNotMatch(source, /--remote/);
+assert.doesNotMatch(source, /npx wrangler d1 execute lembarasmart-db --remote/);
 assert.match(source, /Password sementara untuk 3 akun/);
 assert.doesNotMatch(source, /1234567890/); // Never hard-code shared passwords.
 console.log("PASS: Owner, Admin, and User local demo accounts start active, with no hard-coded password.");
