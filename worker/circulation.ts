@@ -1,6 +1,8 @@
 import { addNotification } from "./notifications";
 import { queueLoanCheckoutEmail, sendPendingCheckoutEmails } from "./loan-email";
 import { calculateLateFine } from "./library-payments";
+import {annotateLocalBorrowMinutes,checkoutBorrowDuration,ensureLocalBorrowTable,
+  isLocalBorrowTestRequest,prepareLocalBorrowMarker} from "./local-two-minute-borrow";
 /** Library circulation for physical books, same Worker auth/roles as the main API. */
 type Db=D1Database;
 type Member={id:number;display_name:string;email:string;role:"user"|"admin"|"owner"};
@@ -9,7 +11,7 @@ const fail=(message:string,status=400)=>Response.json({success:false,message},{s
 const number=(x:string):number=>/^\d+$/.test(x)?Number(x):NaN;
 const DAY=86_400_000;
 const staff=(u:Member)=>u.role==="admin"||u.role==="owner";
-async function notifyActiveStaff(db:Db, loanId:number, bookTitle:string, borrower:Member, duration:number):Promise<void>{
+async function notifyActiveStaff(db:Db, loanId:number, bookTitle:string, borrower:Member, duration:number,trial=false):Promise<void>{
   const targets=await db.prepare(`SELECT DISTINCT u.id FROM users u
     LEFT JOIN owner_accounts oa ON oa.user_id=u.id
     WHERE u.must_complete_setup=0 AND u.id<>?
@@ -20,7 +22,7 @@ async function notifyActiveStaff(db:Db, loanId:number, bookTitle:string, borrowe
     try{
       await addNotification(db,target.id,loanId,"staff-loan-request",
         "Pengajuan peminjaman baru",
-        `${borrower.display_name} mengajukan "${bookTitle}" selama ${duration} hari. Periksa menu Sirkulasi.`);
+        `${borrower.display_name} mengajukan "${bookTitle}" selama ${trial?"2 menit (UJI LOKAL)":duration+" hari"}. Periksa menu Sirkulasi.`);
     }catch{
       console.error("Gagal mencatat notifikasi pengajuan untuk petugas.");
     }
@@ -38,8 +40,9 @@ export async function circulationRoute(req:Request,env:Env,user:Member,url:URL):
  if(method==="GET" && path==="/api/loans"){
   const where=isStaff&&url.searchParams.get("scope")==="all"?"":"WHERE l.user_id=?";
   const prepared=db.prepare(`${sqlList} ${where} ORDER BY l.requested_at DESC LIMIT 150`);
-  const result=await (where?prepared.bind(user.id):prepared).all();
-  return success({data:result.results});
+  const result=await (where?prepared.bind(user.id):prepared).all<{id:number}>();
+  const data=await annotateLocalBorrowMinutes(db,req,url,result.results);
+  return success({data});
  }
  // A loan QR holds only an identifier, never a login token. Always require
  // authenticated staff access and verify borrower/title before taking action.
@@ -48,15 +51,21 @@ export async function circulationRoute(req:Request,env:Env,user:Member,url:URL):
   if(!isStaff)return fail("Hanya Owner atau Admin dapat memindai QR pengajuan.",403);
   const id=number(lookup[1]);
   if(!Number.isSafeInteger(id)||id<1)return fail("ID pengajuan tidak valid.");
-  const row=await db.prepare(`${sqlList} WHERE l.id=?`).bind(id).first();
+  const row=await db.prepare(`${sqlList} WHERE l.id=?`).bind(id).first<{id:number}>();
   if(!row)return fail("Pengajuan tidak ditemukan.",404);
-  return success({data:row});
+  const [data]=await annotateLocalBorrowMinutes(db,req,url,[row]);
+  return success({data});
  }
  if(method==="POST" && path==="/api/loans"){
-  const data=await req.json().catch(()=>null) as {book_id?:unknown;duration_days?:unknown}|null;
+  const data=await req.json().catch(()=>null) as {book_id?:unknown;duration_days?:unknown;test_duration_minutes?:unknown}|null;
   const bookId=Number(data?.book_id),duration=Number(data?.duration_days??2);
   if(!Number.isInteger(bookId)||bookId<1)return fail("Pilih buku yang benar.");
   if(!Number.isInteger(duration)||duration<1||duration>7)return fail("Durasi peminjaman harus 1 sampai 7 hari.");
+  const trialRequested=data?.test_duration_minutes!==undefined;
+  if(trialRequested&&(data?.test_duration_minutes!==2||duration!==1))
+    return fail("Hanya satu durasi uji 2 menit yang tersedia; durasi normal tetap 1–7 hari.");
+  if(trialRequested&&!isLocalBorrowTestRequest(req,url))
+    return fail("Peminjaman 2 menit hanya boleh digunakan langsung dari localhost.",403);
   const book=await db.prepare("SELECT title,stock,archived_at FROM books WHERE id=?").bind(bookId).first<{title:string;stock:number;archived_at:string|null}>();
   if(!book||book.archived_at)return fail("Buku tidak tersedia.",404);
   if(book.stock<1)return fail("Stok buku sedang habis.",409);
@@ -64,17 +73,28 @@ export async function circulationRoute(req:Request,env:Env,user:Member,url:URL):
    .bind(user.id).first<{n:number}>();
   if((active?.n??0)>=3)return fail("Maksimal tiga pengajuan/pinjaman aktif per anggota.",409);
   try{
-   const created=await db.prepare("INSERT INTO loan_requests(user_id,book_id,duration_days,requested_at) VALUES(?,?,?,?)")
-    .bind(user.id,bookId,duration,Date.now()).run();
-   const loanId=Number(created.meta.last_row_id);
+   const now=Date.now();
+   const insert=db.prepare("INSERT INTO loan_requests(user_id,book_id,duration_days,requested_at) VALUES(?,?,?,?)")
+     .bind(user.id,bookId,duration,now);
+   // The local test marker is inserted transactionally with its pending loan.
+   // Normal loans never create or query this local-only marker table.
+   if(trialRequested)await ensureLocalBorrowTable(db);
+   const created=trialRequested?
+     (await db.batch([insert,prepareLocalBorrowMarker(db,user.id,bookId,now)])):
+     [await insert.run()];
+   if(trialRequested&&created[1]?.meta.changes!==1)
+     throw new Error("Gagal menyimpan durasi lokal 2 menit.");
+   const loanId=Number(created[0].meta.last_row_id);
    try {
      await addNotification(db,user.id,loanId,"loan-requested",
        "Pengajuan peminjaman diterima","Pengajuan buku sudah tercatat. Tunggu konfirmasi petugas.");
    }catch { console.error("Gagal mencatat notifikasi pengajuan peminjam."); }
    try {
-     await notifyActiveStaff(db,loanId,book.title,user,duration);
+     await notifyActiveStaff(db,loanId,book.title,user,duration,trialRequested);
    }catch { console.error("Gagal mencari petugas untuk notifikasi pengajuan."); }
-   return success({message:"Pengajuan tercatat. Tunggu persetujuan dan pemindaian QR oleh petugas.",id:loanId},201);
+   return success({message:trialRequested?
+     "Pengajuan uji 2 menit tercatat di localhost. Durasi dimulai saat petugas menyerahkan buku.":
+     "Pengajuan tercatat. Tunggu persetujuan dan pemindaian QR oleh petugas.",id:loanId},201);
   }catch(error){if(error instanceof Error&&/UNIQUE|constraint/i.test(error.message))return fail("Kamu sudah mengajukan atau meminjam judul buku ini.",409);throw error;}
  }
  // First step: explicit staff approval. This does not change physical stock;
@@ -155,13 +175,14 @@ export async function circulationRoute(req:Request,env:Env,user:Member,url:URL):
     return fail("QR tidak sesuai buku atau pengajuan sudah diproses.",409);
   if(loan.approved_at===null)return fail("ACC pengajuan terlebih dahulu sebelum scan QR buku.",409);
   const now=Date.now();
+  const timing=await checkoutBorrowDuration(db,req,url,loan.id,loan.duration_days,now);
   try{
    const updated=await db.prepare(`UPDATE loan_requests SET status='active',copy_id=?,issued_at=?,due_at=? WHERE id=? AND status='pending'`)
-     .bind(copy.id,now,now+loan.duration_days*DAY,loanId).run();
+     .bind(copy.id,now,timing.dueAt,loanId).run();
    if(!updated.meta.changes)return fail("Pengajuan sudah diproses.",409);
    const issued=await db.prepare("SELECT user_id FROM loan_requests WHERE id=?").bind(loanId).first<{user_id:number}>();
    if(issued){try{await addNotification(db,issued.user_id,loanId,"loan-active",
-     "Peminjaman buku berhasil",`Buku telah diserahkan. Durasi pinjaman ${loan.duration_days} hari.`);
+     "Peminjaman buku berhasil",`Buku telah diserahkan. Durasi pinjaman ${timing.display}.`);
    }catch{console.error("Gagal mencatat notifikasi peminjaman.");}}
    try {
      // Physical checkout is successful independently of the email provider.
@@ -169,7 +190,9 @@ export async function circulationRoute(req:Request,env:Env,user:Member,url:URL):
      await queueLoanCheckoutEmail(db,loanId,now);
      await sendPendingCheckoutEmails(env,Date.now(),loanId,url.origin);
    }catch{console.error("Gagal menyiapkan email bukti pinjam; periksa migrasi 0026.");}
-   return success({message:"Buku fisik telah diserahkan. Stok otomatis berkurang.",due_at:now+loan.duration_days*DAY});
+   return success({message:timing.testTwoMinutes?
+     "Buku uji diserahkan. Tenggat 2 menit dimulai sekarang (hanya localhost).":
+     "Buku fisik telah diserahkan. Stok otomatis berkurang.",due_at:timing.dueAt});
   }catch(error){if(error instanceof Error&&/stock|copy|UNIQUE|constraint/i.test(error.message))return fail("Eksemplar sedang dipinjam atau stok tidak tersedia.",409);throw error;}
  }
  // Preview before confirmation: scanning a QR alone never returns a book.

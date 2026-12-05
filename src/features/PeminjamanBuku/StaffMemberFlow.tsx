@@ -199,7 +199,7 @@ export default function StaffMemberFlow({ user, focusLoanId, onRefresh, onOpenFi
                 aria-pressed={selectedLoanId===loan.id}
                 onClick={()=>setSelectedLoanId(loan.id)}>
                 <strong>{loan.title}</strong>
-                <small>Pengajuan #{loan.id} · {loan.duration_days} hari</small>
+                <small>Pengajuan #{loan.id} · {loan.test_duration_minutes===2?"2 menit (UJI LOKAL)":loan.duration_days+" hari"}</small>
               </button>)}
             </div>
             {selected?.status==="pending" && <>
@@ -384,7 +384,7 @@ export default function StaffMemberFlow({ user, focusLoanId, onRefresh, onOpenFi
         <div className="ls-flow-recent-list">
           {recent.filter(loan=>loan.status==="pending").slice(0,12).map(loan=><article key={loan.id}>
             <div><strong>{loan.title}</strong>
-              <p>{loan.borrower} · {loan.duration_days} hari · {statusLabel(loan)}</p></div>
+              <p>{loan.borrower} · {loan.test_duration_minutes===2?"2 menit (UJI LOKAL)":loan.duration_days+" hari"} · {statusLabel(loan)}</p></div>
             <button type="button" disabled={busy} onClick={()=>void scanMember(memberQrValue(loan.user_id))}>Buka anggota</button>
           </article>)}
         </div>}

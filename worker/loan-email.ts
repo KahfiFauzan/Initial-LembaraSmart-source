@@ -1,5 +1,6 @@
 import { emailProviderReady, sendProviderEmail } from "./email-provider";
 import { isDemoEmail } from "./local-access";
+import {LOCAL_BORROW_TEST_MS} from "./local-two-minute-borrow";
 
 /**
  * Transactional member receipt for a book actually handed over by staff.
@@ -56,6 +57,9 @@ export async function sendPendingCheckoutEmails(
       "AND EXISTS(SELECT 1 FROM loan_requests WHERE id=? AND status='active')"
     ).bind(now,loan.id,now-RETRY_MS,loan.id).run();
     if (!claim.meta.changes) continue;
+    const durationLabel=loan.duration_days===1&&
+      loan.due_at-loan.issued_at===LOCAL_BORROW_TEST_MS?
+      "2 menit (UJI LOKAL)":loan.duration_days+" hari";
     const sent = await sendProviderEmail(env,{
       to: loan.email,
       subject: "LembaraSmart - Bukti peminjaman buku #" + loan.id,
@@ -65,7 +69,7 @@ export async function sendPendingCheckoutEmails(
         "Nomor transaksi: #" + loan.id + "\n" +
         "Kode eksemplar: " + (loan.copy_code || "-") + "\n" +
         "Tanggal pinjam: " + formatWib(loan.issued_at) + "\n" +
-        "Lama pinjam: " + loan.duration_days + " hari\n" +
+        "Lama pinjam: " + durationLabel + "\n" +
         "Batas pengembalian: " + formatWib(loan.due_at) +
         "\n\nSimpan informasi ini sebagai bukti peminjaman. Kembalikan buku melalui petugas sebelum jatuh tempo." +
         appLink(env, origin) +
