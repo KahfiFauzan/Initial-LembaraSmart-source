@@ -283,7 +283,7 @@ export default function AppPages({ state, loginAuthActions, manajemenBukuActions
         )}
 
         {view === "racks" && isStaff(user?.role) && (
-          <RakBukuPage books={catalog} onOpenCatalog={() => setView("catalog")} onOpenDigital={() => setView("favorites")} />
+          <RakBukuPage books={catalog} onOpenCatalog={() => setView("catalog")} onOpenDigital={() => setView("favorites")} canSeedDemo={user?.role === "owner"} />
         )}
         {view === "labels" && isStaff(user?.role) && (
           <QrLabelsPage />
