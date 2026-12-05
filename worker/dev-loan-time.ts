@@ -120,7 +120,8 @@ export async function devLoanTimeRoute(
   // mutation. No production migration, no write to actual cloud D1.
   if(!await hasTable(db)){
     await db.prepare("CREATE TABLE IF NOT EXISTS "+table+" ("+
-      "loan_id INTEGER PRIMARY KEY,original_due_at INTEGER NOT NULL,"+
+      "loan_id INTEGER PRIMARY KEY REFERENCES loan_requests(id) ON DELETE CASCADE,"+
+      "original_due_at INTEGER NOT NULL,"+
       "created_at INTEGER NOT NULL)").run();
   }
   await db.batch([
