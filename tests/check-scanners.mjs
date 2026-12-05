@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { build } from "esbuild";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { rmSync } from "node:fs";
+import { rmSync, readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { join } from "node:path";
 
@@ -40,8 +40,10 @@ try {
     value: "", kind: "loan", onChange: () => {}, onEnter: () => {}
   }));
   assert.ok(html.includes('id="test-scanner"'), "input exists for keyboard scanners");
-  assert.match(html, /Aktifkan input scanner USB \/ Bluetooth/i, "scanner focus action is shown");
-  assert.ok(html.includes("Enter"), "users learn scanner Enter suffix");
+  assert.doesNotMatch(html, /Aktifkan input scanner USB \/ Bluetooth/i, "unwanted scanner focus action is hidden");
+  assert.doesNotMatch(html, /Hubungkan scanner seperti keyboard/i, "verbose scanner tip is removed");
+  assert.match(readFileSync("src/features/PeminjamanBuku/ScannerInput.tsx","utf8"), /event.key !== "Enter"/,
+    "USB/Bluetooth keyboard scanners still submit on Enter");
   console.log("PASS: Webcam failure guidance, QR vs Code128 formats, and USB keyboard scanner input.");
 } finally {
   rmSync(join(process.cwd(), ".scanner-smoke"), {recursive: true, force: true});

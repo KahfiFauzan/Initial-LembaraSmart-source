@@ -221,3 +221,24 @@
     max-width: none;
   }
 }
+
+/* Owner promotion: accessible only on the existing Owner-only page. */
+.owner-create-panel{margin:20px 0 24px;padding:24px;background:var(--ls-paper);border:1px solid var(--ls-border);border-radius:12px;color:var(--ls-navy)}
+.owner-create-heading h3{font:400 28px "Instrument Serif",Georgia,serif;margin:7px 0}
+.owner-create-heading p{max-width:750px;font-size:12px;line-height:1.7;color:var(--ls-muted)}
+.owner-create-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:13px;align-items:end;margin-top:18px}
+.owner-create-form>div{min-width:0}
+.owner-create-form label{display:block;font-size:11px;font-weight:700;margin:0 0 8px}
+.owner-create-form select,.owner-create-form input{display:block;width:100%;min-width:0;padding:11px 12px;border:1px solid var(--ls-border);border-radius:7px;background:var(--ls-input);color:var(--ls-navy);font-size:12px}
+.owner-create-form .button{padding:12px 15px;min-height:40px;white-space:nowrap}
+.owner-create-warning,.owner-create-empty{font-size:11px;line-height:1.65;color:var(--ls-muted);margin:15px 0 0}
+.owner-create-empty{color:var(--ls-danger)}
+/* Keep management usable in dark mode. */
+:root[data-theme="dark"] .owner-page{color:var(--ls-navy)}
+:root[data-theme="dark"] .owner-stats>div,:root[data-theme="dark"] .owner-table-container{background:var(--ls-paper);border-color:var(--ls-border)}
+:root[data-theme="dark"] .owner-stats strong,:root[data-theme="dark"] .owner-table-head input{color:var(--ls-navy)}
+:root[data-theme="dark"] .owner-table-head input{background:var(--ls-input);border-color:var(--ls-border)}
+:root[data-theme="dark"] .owner-table th{background:var(--ls-elevated);color:var(--ls-muted)}
+:root[data-theme="dark"] .owner-table td{border-color:var(--ls-border)}
+@media(max-width:980px){.owner-create-form{grid-template-columns:1fr 1fr}.owner-create-form .button{grid-column:1/-1}}
+@media(max-width:650px){.owner-create-panel{padding:17px}.owner-create-form{grid-template-columns:1fr}.owner-create-form .button{grid-column:auto}}

@@ -8,6 +8,7 @@ import {
 
 import "./ManajemenPenggunaPage.css";
 import OwnerAdminInvites from "./OwnerAdminInvites";
+import { api, jsonRequest } from "../../shared/api";
 
 type Role = "owner" | "admin" | "user";
 
@@ -43,6 +44,9 @@ export default function ManajemenPenggunaPage() {
 
   const [message, setMessage] =
     useState("");
+  const [ownerTargetId, setOwnerTargetId] = useState("");
+  const [ownerPassword, setOwnerPassword] = useState("");
+  const [addingOwner, setAddingOwner] = useState(false);
 
   const loadUsers = useCallback(async () => {
     setLoading(true);
@@ -160,6 +164,27 @@ export default function ManajemenPenggunaPage() {
     }
   }
 
+  async function addOwner() {
+    if (addingOwner) return;
+    const target=members.find(member=>String(member.id)===ownerTargetId && member.role!=="owner");
+    if(!target || !ownerPassword){
+      setError("Pilih akun yang akan dijadikan Owner dan masukkan password Owner saat ini.");
+      return;
+    }
+    if(!window.confirm("Jadikan "+target.display_name+" ("+target.email+") sebagai Owner? Akun ini akan mendapat akses pengelolaan tertinggi.")) return;
+    setAddingOwner(true);setError("");setMessage("");
+    try {
+      const result=await api("/api/owner/users/"+target.id+"/promote-owner",
+        jsonRequest("POST",{password:ownerPassword}));
+      setOwnerPassword("");
+      setOwnerTargetId("");
+      setMessage(result.message??"Owner baru berhasil ditambahkan. Akun tujuan perlu login kembali.");
+      await loadUsers();
+    } catch(cause){
+      setError(cause instanceof Error?cause.message:"Penambahan Owner gagal.");
+    } finally {setOwnerPassword("");setAddingOwner(false);}
+  }
+
   const filtered = useMemo(() => {
     const key =
       search.trim().toLowerCase();
@@ -176,6 +201,10 @@ export default function ManajemenPenggunaPage() {
         .includes(key)
     );
   }, [members, search]);
+
+  const ownerCandidates=members.filter(member=>member.role!=="owner" &&
+    !["owner@example.com","admin@example.com","rexxazstore@example.com"].includes(member.email.toLowerCase()) &&
+    !member.email.toLowerCase().endsWith("@example.com"));
 
   const ownerCount = members.filter(
     (member) => member.role === "owner"
@@ -265,6 +294,41 @@ export default function ManajemenPenggunaPage() {
         </p>
       )}
 
+      <section className="owner-create-panel" id="owner-add" aria-labelledby="owner-create-title">
+        <div className="owner-create-heading">
+          <span className="owner-eyebrow">KELOLA OWNER</span>
+          <h3 id="owner-create-title">Tambah Owner</h3>
+          <p>Pilih akun yang sudah terdaftar dan aktif. Demi keamanan, konfirmasi password Owner saat ini.
+            Akun dummy tidak bisa dipromosikan dan Owner baru perlu login kembali.</p>
+        </div>
+        <form className="owner-create-form" onSubmit={event=>{event.preventDefault();void addOwner();}}>
+          <div>
+            <label htmlFor="owner-candidate">Akun calon Owner</label>
+            <select id="owner-candidate" value={ownerTargetId} onChange={event=>setOwnerTargetId(event.target.value)}
+              disabled={addingOwner} required>
+              <option value="">Pilih anggota atau Admin terdaftar</option>
+              {ownerCandidates.map(member=><option key={member.id} value={member.id}>
+                {member.display_name} — {member.email} ({member.role})
+              </option>)}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="owner-confirm-password">Password Owner kamu</label>
+            <input id="owner-confirm-password" type="password" value={ownerPassword}
+              onChange={event=>setOwnerPassword(event.target.value)} minLength={10} maxLength={128}
+              autoComplete="current-password" placeholder="Konfirmasi password untuk menambahkan Owner"
+              required disabled={addingOwner} />
+          </div>
+          <button className="button button-primary" type="submit"
+            disabled={addingOwner||!ownerTargetId||ownerPassword.length<10}>
+            {addingOwner?"Memproses...":"Tambahkan Owner"}
+          </button>
+        </form>
+        {!ownerCandidates.length&&<p className="owner-create-empty">Belum ada calon Owner. Daftarkan akun anggota asli terlebih dahulu.</p>}
+        <p className="owner-create-warning">Owner memiliki akses tinggi. Hanya tambahkan orang yang dipercaya.
+          Konfirmasi dilakukan server, bukan sekadar mengubah tampilan HTML.</p>
+      </section>
+
       <OwnerAdminInvites />
 
       <div className="owner-table-container">
@@ -350,7 +414,7 @@ export default function ManajemenPenggunaPage() {
                     <td>
                       {member.role === "owner" ? (
                         <span className="owner-protected">
-                          Akun utama
+                          Akses Owner dilindungi
                         </span>
                       ) : (
                         <button
@@ -382,6 +446,7 @@ export default function ManajemenPenggunaPage() {
         Gunakan undangan email untuk calon Admin baru.
         Akun yang sudah terdaftar juga dapat dipromosikan oleh Owner.
         Cabut akses Admin melalui daftar pengguna jika diperlukan.
+        Promosi Owner membutuhkan password Owner dan tercatat dalam audit backend.
       </p>
     </section>
   );
