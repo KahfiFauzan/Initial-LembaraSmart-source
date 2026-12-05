@@ -50,6 +50,8 @@ jobs:
       - name: Security API integration (isolated Worker and local D1)
         timeout-minutes: 5
         run: node tests/security-api.mjs
+      - name: Check EmailJS Worker-only integration (no real email sent)
+        run: node tests/check-emailjs.mjs
       - name: Email-password login OTP regression (local Worker, no real email)
         timeout-minutes: 5
         run: node tests/email-login-otp.mjs

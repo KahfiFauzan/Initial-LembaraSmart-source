@@ -58,43 +58,13 @@ di backend. Aplikasi tetap mengandalkan sesi cookie D1.
 
 ## Persiapan OTP email sungguhan ke Gmail HP
 
-Kode OTP didukung oleh **Resend Email API**: https://resend.com
+LembaraSmart sekarang memakai **EmailJS + Gmail Service**, bukan Resend.
+Pemilik proyek menghubungkan satu Gmail pengirim ke EmailJS lalu membuat
+template dengan penerima dinamis; pengguna boleh memakai Gmail berbeda.
 
-1. Buat akun di Resend dan API key untuk pengiriman email.
-2. Siapkan alamat pengirim. Untuk pengiriman kepada pengguna umum,
-   verifikasi **domain pengirim milikmu** pada Resend (SPF/DKIM sesuai
-   instruksi Resend). Sender testing dari Resend bisa memiliki
-   pembatasan penerima dan tidak cocok sebagai pengiriman publik.
-3. Di lokal, salin `.dev.vars.example` ke `.dev.vars` HANYA jika file
-   tersebut belum ada. Pertahankan secret lama bila file sudah ada.
-   Tambahkan nilai berikut (placeholder harus diganti):
-
-```dotenv
-RESEND_API_KEY="re_API_KEY_ASLI_MILIKMU"
-MAIL_FROM="LembaraSmart <otp@domainmilikmu.id>"
-PASSWORD_RESET_SECRET="secret-random-unik-minimal-32-karakter"
-FIREBASE_PROJECT_ID="project-id-firebase"
-```
-
-Bila `PASSWORD_RESET_SECRET` sudah ada, jangan menggantinya.
-Kode OTP yang diterbitkan memakai secret lama akan menjadi tidak valid
-jika secret itu diganti. **Jangan menyalin API key asli ke chat atau GitHub.**
-
-4. Di Cloudflare Workers & Pages -> `lembarasmart` -> Settings ->
-   Variables and Secrets: tambahkan `RESEND_API_KEY` (Secret),
-   `MAIL_FROM` (Variable), `PASSWORD_RESET_SECRET` (Secret), dan
-   `FIREBASE_PROJECT_ID` (Variable/Secret). Jangan masukkan
-   `RESEND_API_KEY` ke variable Vite yang diawali `VITE_`.
-5. Dengan Resend yang siap, daftar email dan forgot password akan
-   menggunakan email, bahkan jika diuji melalui localhost.
-   Pendaftaran di ngrok/Cloudflare tidak menampilkan OTP di terminal.
-6. Periksa inbox dan Spam di aplikasi Gmail HP penerima. Periksa log
-   pengiriman pada Resend Dashboard jika email belum masuk.
-
-Perhatian: Resend mengembalikan status ketika email **diterima oleh API**.
-Itu tidak selalu berarti sudah masuk inbox; email bisa tertunda/bounce.
-Pengguna tetap harus mengecek inbox/Spam dan pengelola bisa memeriksa
-delivery log/webhook pada Resend.
+**Langkah dan pengaturan lengkap:** [EMAILJS-SETUP.md](./EMAILJS-SETUP.md).
+Semua kredensial EmailJS hanya disimpan di Worker secrets atau `.dev.vars`,
+bukan `VITE_*` atau di GitHub.
 
 ## Mengaktifkan OTP saat login dengan email/password
 
@@ -118,7 +88,7 @@ identitas melalui Firebase, tanpa OTP LembaraSmart.
 
 **Produksi:** sebelum mengaktifkan variabel `LOGIN_EMAIL_OTP_ENABLED=true`
 pada Cloudflare Worker produksi, lakukan migrasi D1 remote sebagai
-operasi terpisah dan pastikan Resend telah berhasil mengirim email nyata.
+operasi terpisah dan pastikan EmailJS telah berhasil mengirim email nyata.
 Aktifkan variabel hanya setelah pengujian selesai. Jika belum, biarkan
 variabel tidak disetel supaya login lama tidak tiba-tiba terkunci.
 
@@ -151,16 +121,14 @@ Data pinjaman pengguna produksi tidak boleh dihapus.
 
 ## Troubleshooting
 
-- **OTP hanya muncul di terminal:** `RESEND_API_KEY` atau `MAIL_FROM`
-  belum lengkap di environment Worker. Jika localhost, itu adalah mode
-  tester; untuk email HP, konfigurasi Resend terlebih dahulu.
-- **Halaman mengatakan kode dikirim tapi belum terlihat:** cek Inbox,
-  Spam, kebenaran alamat email, log Resend, status verifikasi domain
-  dan batas kuota. Kode reset memberi respons generik untuk email
-  terdaftar/tidak agar alamat akun tidak bisa ditebak.
+- **OTP hanya muncul di terminal:** EmailJS belum dikonfigurasi lengkap
+  pada `.dev.vars`; di localhost ini fallback tester. Untuk pengiriman ke
+  Gmail, isi empat variabel EmailJS pada Worker.
+- **EmailJS berhasil tapi Gmail tidak menerima:** cek Inbox, Spam,
+  EmailJS Email History, status Gmail Service, kuota, dan template
+  `To Email: {{to_email}}`.
 - **Login OTP meminta kode tapi pengguna tidak menerima:** periksa
-  layanan Resend; untuk keamanan, sistem tidak mengeluarkan sesi
-  ketika OTP login aktif dan email gagal dikirim.
+  EmailJS. Sistem tidak mengeluarkan sesi sebelum OTP diverifikasi.
 - **Google login gagal di HP:** cek provider Google aktif,
   authorized domain benar, `VITE_FIREBASE_*` saat build,
   dan `FIREBASE_PROJECT_ID` di Worker.
@@ -170,6 +138,6 @@ Data pinjaman pengguna produksi tidak boleh dihapus.
 
 ## Keterbatasan operasional
 
-Commit kode GitHub **tidak** membuat akun Firebase, API key Resend,
+Commit kode GitHub **tidak** membuat akun Firebase, API key EmailJS,
 verifikasi domain, atau menambah Cloudflare Secrets dengan sendirinya.
 Konfigurasi layanan milik pemilik proyek tetap diperlukan.
