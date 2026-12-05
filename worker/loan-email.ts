@@ -41,7 +41,7 @@ export async function sendPendingCheckoutEmails(
     "JOIN loan_requests l ON l.id=e.loan_id JOIN books b ON b.id=l.book_id " +
     "LEFT JOIN book_copies c ON c.id=l.copy_id " +
     "JOIN users u ON u.id=l.user_id " +
-    "WHERE e.email_sent_at IS NULL AND l.status='active' AND l.issued_at IS NOT NULL " +
+    "WHERE e.email_sent_at IS NULL AND l.status='active' AND l.issued_at IS NOT NULL AND LOWER(u.email) NOT IN ('owner@example.com','admin@example.com','rexxazstore@example.com') " +
     (onlyLoanId ? "AND e.loan_id=? " : "") +
     "ORDER BY e.created_at ASC LIMIT 100"
   );
