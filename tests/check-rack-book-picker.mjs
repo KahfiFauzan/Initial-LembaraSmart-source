@@ -37,7 +37,8 @@ try{
     "sort genuine titles and keep same-title distinct ISBN books");
   assert.deepEqual(searchRackBooks(real,"9786024246945").map(book=>book.id),[3],
     "ISBN search precisely selects correct book with duplicate title");
-  assert.deepEqual(searchRackBooks(real,"  clean   "),[]);
+  assert.deepEqual(searchRackBooks(real,"  clean   ").map(book=>book.id),[3,2],
+    "search trims whitespace and still shows same-title books with distinct ISBNs");
   assert.deepEqual(searchRackBooks(real,"james clear").map(book=>book.id),[1]);
   assert.deepEqual(searchRackBooks(real,"pengembangan").map(book=>book.id),[1]);
   assert.deepEqual(realBooksForRacks([books[0],books[1]]).map(book=>book.id),[1,2],
