@@ -1,8 +1,10 @@
-import {useCallback,useEffect,useState} from "react";
+import {useCallback,useEffect,useMemo,useState} from "react";
 import type {FormEvent} from "react";
 import type {Book} from "../../shared/types";
 import {api,jsonRequest} from "../../shared/api";
 import RackGuide from "./RackGuide";
+import RackBookPicker from "./RackBookPicker";
+import {realBooksForRacks} from "./rackBookOptions";
 import "./RackGuide.css";
 import "./RakBukuPage.css";
 
@@ -31,9 +33,14 @@ export default function RakBukuPage({books,onOpenCatalog,onOpenDigital,onAddBook
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState("");
  const [notice,setNotice]=useState("");
+ const rackBooks=useMemo(()=>realBooksForRacks(books),[books]);
  const load=useCallback(async()=>{const data=await api<Rack[]>("/api/racks");setRacks(data.data||[]);},[]);
  const loadCopies=useCallback(async(id:string)=>{if(!id){setCopies([]);return;}const data=await api<Copy[]>("/api/racks/copies?book_id="+encodeURIComponent(id));setCopies(data.data||[]);},[]);
  useEffect(()=>{void load().catch(e=>setError(e instanceof Error?e.message:"Gagal memuat rak."));},[load]);
+ useEffect(()=>{
+   // Never keep a removed/hidden fixture book selected for a physical rack.
+   if(bookId&&!rackBooks.some(book=>String(book.id)===bookId))setBookId("");
+ },[bookId,rackBooks]);
  useEffect(()=>{void loadCopies(bookId).catch(e=>setError(e instanceof Error?e.message:"Gagal memuat eksemplar."));},[loadCopies,bookId]);
  function edit(r:Rack){setEditing(r.id);setForm({code:r.code,name:r.name,room:r.room,notes:r.notes});setError("");setFormOpen(true);}
  function reset(){setEditing(null);setForm(empty);setFormOpen(false);}
@@ -154,9 +161,14 @@ export default function RakBukuPage({books,onOpenCatalog,onOpenDigital,onAddBook
      eksemplar dengan lokasi yang berbeda. Eksemplar yang sedang dipinjam tidak dapat dipindahkan.</p>
    {!racks.length&&<p className="rack-assign-hint">Belum ada lokasi fisik. Gunakan tombol
      <strong> Buat Rak</strong> di atas, atau isi rak contoh bila sedang menguji di localhost.</p>}
-   {!books.length&&<p className="rack-assign-hint">Belum ada judul di katalog.
+   {!rackBooks.length&&<p className="rack-assign-hint">Belum ada buku asli yang dapat ditempatkan di rak.
      <button type="button" onClick={onAddBook}>{canSeedDemo?"Tambah Buku di Kelola Koleksi":"Ajukan Buku ke Owner"}</button> terlebih dahulu.</p>}
-   <label htmlFor="rack-book">Judul buku</label><select id="rack-book" value={bookId} onChange={e=>setBookId(e.target.value)}><option value="">Pilih judul buku...</option>{books.map(b=><option value={b.id} key={b.id}>{b.title}</option>)}</select>
+   {books.length>rackBooks.length&&<p className="rack-assign-hint">
+     {books.length-rackBooks.length} buku simulasi [TEST] tidak ditampilkan di penempatan rak fisik.
+     Buku asli dan data peminjaman tetap aman.
+   </p>}
+   <label htmlFor="rack-book">Judul buku</label>
+   <RackBookPicker books={rackBooks} value={bookId} onChange={setBookId}/>
    {bookId&&<div className="rack-copy-list">{copies.length===0?<p>Judul ini belum mempunyai eksemplar fisik yang dapat ditempatkan. Periksa jumlah stok dan kode eksemplar pada pengelolaan buku / QR &amp; Label.</p>:copies.map(c=><div className="rack-copy" key={c.id}><div><strong>{c.copy_code}</strong><small>{c.borrowed?"Sedang dipinjam":"Tersedia"}{c.retired_at?" • Ditarik dari koleksi":""}</small></div><label>Lokasi<select disabled={busy||!!c.borrowed||!!c.retired_at} value={c.rack_id??""} onChange={e=>void assign(c.id,e.target.value)}><option value="">Belum ditempatkan</option>{racks.map(r=><option key={r.id} value={r.id}>{r.code} · {r.name}</option>)}</select></label></div>)}</div>}
   </section>
  </section>;
