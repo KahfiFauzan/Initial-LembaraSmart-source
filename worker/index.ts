@@ -1101,6 +1101,96 @@ export default {
         });
       }
 
+      // SELF-SERVICE ACCOUNT PROFILE. Never accept role/email/user_id from clients.
+      // The HTTP-only D1 session identifies the account being updated.
+      if (
+        (path === "/api/account/profile" && (method === "GET" || method === "PATCH")) ||
+        (path === "/api/account/password" && method === "POST")
+      ) {
+        const viewer = await getUser(request, env);
+        if (!viewer || (isDemoEmail(viewer.email) && !isDirectLocalRequest(request, url))) {
+          return fail("Masuk ke akun LembaraSmart dahulu.", 401);
+        }
+        if (await accountSetupRequired(env.DB, viewer.id)) {
+          return fail("Selesaikan aktivasi akun sebelum mengubah profil.", 403);
+        }
+
+        if (path === "/api/account/profile" && method === "GET") {
+          const passwordRecord = await env.DB.prepare(
+            "SELECT password_hash FROM users WHERE id=?"
+          ).bind(viewer.id).first<{ password_hash: string }>();
+          return json({
+            success: true,
+            user: viewer,
+            has_password: Boolean(passwordRecord && /^[a-f0-9]{64}$/i.test(passwordRecord.password_hash)),
+            google_linked: await hasGoogleLinked(env.DB, viewer.id),
+          });
+        }
+
+        const body = await request.json().catch(() => null) as Record<string,unknown> | null;
+        if (!body || typeof body !== "object" || Array.isArray(body)) {
+          return fail("Data formulir tidak valid.");
+        }
+
+        if (path === "/api/account/profile") {
+          const displayName = typeof body.display_name === "string"
+            ? body.display_name.trim().replace(/\s+/g, " ") : "";
+          if (displayName.length < 2 || displayName.length > 50) {
+            return fail("Nama profil harus 2-50 karakter.");
+          }
+          const updated = await env.DB.prepare(
+            "UPDATE users SET display_name=? WHERE id=?"
+          ).bind(displayName,viewer.id).run();
+          if (!updated.meta.changes) return fail("Profil tidak ditemukan.",404);
+          return json({
+            success:true, message:"Nama profil berhasil diperbarui.",
+            user:{...viewer,display_name:displayName},
+          });
+        }
+
+        const currentPassword = typeof body.current_password === "string"
+          ? body.current_password : "";
+        const nextPassword = typeof body.new_password === "string"
+          ? body.new_password : "";
+        if (nextPassword.length < 10 || nextPassword.length > 128) {
+          return fail("Password baru harus terdiri dari 10-128 karakter.");
+        }
+        if (!currentPassword) return fail("Masukkan password LembaraSmart saat ini.");
+        const currentRecord = await env.DB.prepare(
+          "SELECT password_hash,password_salt FROM users WHERE id=?"
+        ).bind(viewer.id).first<{password_hash:string;password_salt:string}>();
+        if (!currentRecord) return fail("Akun tidak ditemukan.",404);
+        if (!/^[a-f0-9]{64}$/i.test(currentRecord.password_hash)) {
+          return fail("Akun Google ini belum memiliki password LembaraSmart. Buat password dengan verifikasi email OTP, bukan password Google.",409);
+        }
+        const keys = await loginLimitKeys(request,viewer.email);
+        if (await tooManyLogins(env.DB,keys)) {
+          return fail("Terlalu banyak percobaan. Coba lagi dalam 15 menit.",429);
+        }
+        const candidate = await passwordHash(currentPassword,currentRecord.password_salt);
+        if (!constantTimeEqual(candidate,currentRecord.password_hash)) {
+          await recordFailedLogin(env.DB,keys);
+          return fail("Password LembaraSmart saat ini salah.",401);
+        }
+        if (currentPassword === nextPassword) {
+          return fail("Password baru harus berbeda dari password sebelumnya.");
+        }
+        const salt = randomHex(16);
+        const hashed = await passwordHash(nextPassword,salt);
+        await env.DB.batch([
+          env.DB.prepare("UPDATE users SET password_hash=?,password_salt=? WHERE id=?")
+            .bind(hashed,salt,viewer.id),
+          env.DB.prepare("DELETE FROM sessions WHERE user_id=?").bind(viewer.id),
+          env.DB.prepare("DELETE FROM password_reset_codes WHERE user_id=?").bind(viewer.id),
+        ]);
+        await env.DB.prepare("DELETE FROM password_reset_limits WHERE key_hash=?")
+          .bind(keys[1]).run();
+        return json({
+          success:true,
+          message:"Password LembaraSmart berhasil diubah. Semua sesi lama telah ditutup. Silakan masuk kembali.",
+        },200,{"Set-Cookie":cookieHeader("",url,0)});
+      }
+
       // CURRENT USER
       // --------------------------------------
       if (
