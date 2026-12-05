@@ -69,7 +69,7 @@ try{
   const ui=readFileSync("src/features/RakBuku/RackBookPicker.tsx","utf8");
   assert.match(page,/realBooksForRacks\(books\)/);
   assert.match(page,/<RackBookPicker books=\{rackBooks\}/);
-  assert.match(page,/useEffect\(\(\)=>\{[\s\S]*setBookId\("")/);
+  assert.match(page,/setBookId\(""\)/,"clear a selected book if removed from real shelf catalog");
   assert.doesNotMatch(page,/<select id="rack-book"/);
   assert.match(ui,/BookCover book=\{book\}/,"every search result has a cover thumbnail");
   assert.match(ui,/book\.isbn/);
