@@ -425,6 +425,32 @@ async function main(){
   assert.equal(defaultPreview.amount_idr,150000);
   assert.ok(defaultPreview.qris_payload.includes("5406150000"));
   assert.equal(defaultPreview.auto_settled,false);
+  // Owner merchant sandbox can test many amounts without changing real D1 bills.
+  for (const amount of [50000,100000,120000,150000,200000,250000,300000]){
+    const response=mustStatus(await reqAs(owner,
+      "/api/library-qris/experimental-preview?amount_idr="+amount,"GET"),200,
+      "Owner tests selectable QRIS amount "+amount).json.data;
+    assert.equal(response.amount_idr,amount);
+    assert.equal(response.merchant_name,"Rexxaz Store");
+    assert.equal(response.auto_settled,false);
+    const tag="54"+String(String(amount).length).padStart(2,"0")+amount;
+    assert.ok(response.qris_payload.includes(tag),
+      "generated QR must encode owner-selected sandbox amount "+amount);
+    assert.ok(response.qris_payload.endsWith(qrisCrc(response.qris_payload.slice(0,-4))));
+  }
+  for(const bad of ["0","999","-1000","1.5","1e5","100000001","abc","050000",""]){
+    mustStatus(await reqAs(owner,
+      "/api/library-qris/experimental-preview?amount_idr="+encodeURIComponent(bad),"GET"),400,
+      "reject invalid Owner sandbox amount "+bad);
+  }
+  mustStatus(await reqAs(owner,
+    "/api/library-qris/experimental-preview?amount_idr=50000&amount_idr=250000","GET"),400,
+    "reject conflicting Owner sandbox amounts");
+  mustStatus(await reqAs(reader,
+    "/api/library-qris/experimental-preview?amount_idr=50000","GET"),403,
+    "non-Owner cannot generate arbitrary merchant QR previews");
+  report("Owner can test 50k-300k or custom merchant QRIS amount without changing member bills");
+
   report("Original owner QRIS available by default without seeding; Owner can replace it");
 
   // Experimental amount from the merchant's original QRIS is Owner-only setup
@@ -452,6 +478,12 @@ async function main(){
     "Owner views offline experimental Rp150,000 QRIS").json.data;
   assert.equal(example.amount_idr,150000);
   assert.equal(example.merchant_name,"TEST MERCHANT");
+  const customized=mustStatus(await reqAs(owner,
+    "/api/library-qris/experimental-preview?amount_idr=75000","GET"),200,
+    "custom Owner QRIS remains source for customizable merchant preview").json.data;
+  assert.equal(customized.amount_idr,75000);
+  assert.equal(customized.merchant_name,"TEST MERCHANT");
+  assert.ok(customized.qris_payload.includes("540575000"));
   assert.equal(example.experimental,true);
   assert.equal(example.auto_settled,false);
   assert.ok(example.qris_payload.includes("5406150000"));

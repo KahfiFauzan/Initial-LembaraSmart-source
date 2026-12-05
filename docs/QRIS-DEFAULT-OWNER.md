@@ -27,9 +27,16 @@ git pull --ff-only origin main
 npm run dev
 ```
 Login sebagai Owner dan buka `http://localhost:5173/owner/qris-statis`.
-QRIS default langsung terlihat. Pilih **Uji pratinjau nominal Rp150.000**
-untuk melihat QRIS bernominal otomatis *eksperimen* yang terpisah dari QRIS
-statis asli. Lalu login sebagai anggota dengan pinjaman tertagih di `/denda`.
+QRIS default langsung terlihat. Pada panel **Uji QRIS dengan nominal pilihan**
+klik salah satu contoh Rp50.000, Rp100.000, Rp150.000, Rp200.000, Rp250.000,
+Rp300.000, atau masukkan **nominal sendiri** minimal Rp1.000 dan maksimal
+Rp100.000.000, lalu tekan **Generate QRIS uji**. Pratinjau QR bernominal
+muncul di samping QRIS statis asli.
+
+Pratinjau Owner adalah alat menguji QRIS merchant, bukan menagih anggota:
+nilainya **tidak** mengubah jumlah tagihan D1. Pada halaman `/denda`,
+QR bernominal tetap otomatis mengikuti saldo tagihan yang benar-benar
+tercatat pada pinjaman.
 
 Bila menguji QR dengan akun seed yang sudah pernah dibuat, email anggota
 `@demo.invalid` hanya merupakan **email login dummy** — tidak ada kaitan

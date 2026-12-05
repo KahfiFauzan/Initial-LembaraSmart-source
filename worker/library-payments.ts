@@ -93,15 +93,23 @@ async function sums(db:D1Database, loanId:number){
 }
 export async function libraryPaymentsRoute(request:Request,env:Env,user:User,url:URL):Promise<Response|null>{
   const db=env.DB,path=url.pathname,method=request.method;
-  // Owner-only preview for checking a sample Rp150.000 charge.
-  // The result is not an issuer-approved dynamic QRIS and is NOT a receipt.
+  // Owner-only merchant compatibility sandbox. An optional amount_idr allows
+  // testing arbitrary amounts without changing an actual loan or payment claim.
+  // No query parameter on /api/loans/:id/qris-preview may override its D1 bill.
+  // The result is NOT an issuer-approved dynamic QRIS or proof of settlement.
   if(method==="GET"&&path==="/api/library-qris/experimental-preview"){
     if(user.role!=="owner")return fail("Hanya Owner dapat menguji QRIS merchant.",403);
+    const inputs=url.searchParams.getAll("amount_idr");
+    const raw=inputs.length?inputs[0]:null;
+    const amount=raw===null?150000:
+      (/^[1-9]\d{0,8}$/.test(raw)?Number(raw):NaN);
+    if(inputs.length>1||!Number.isSafeInteger(amount)||amount<1000||amount>100_000_000)
+      return fail("Nominal uji harus bilangan bulat Rp1.000 sampai Rp100.000.000.",400);
     const merchant=await effectiveMerchantQris(db);
     if(!merchant.payload)
       return fail("QRIS pilihan Owner belum memiliki data merchant yang bisa diuji. Unggah ulang gambar QRIS asli.",409);
     try{
-      const sample=previewQrisWithAmount(merchant.payload,150000);
+      const sample=previewQrisWithAmount(merchant.payload,amount);
       return ok({data:{qris_payload:sample.payload,amount_idr:sample.amountIdr,
         merchant_name:sample.merchantName,experimental:true,auto_settled:false}});
     }catch(cause){if(cause instanceof QrisPayloadError)return fail(cause.message,409);throw cause;}

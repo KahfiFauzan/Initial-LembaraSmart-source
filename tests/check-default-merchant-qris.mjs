@@ -69,7 +69,17 @@ try{
   assert.match(fine,/details className="ls-qris-experiment"/);
   assert.match(settings,/settings\?\.using_default\?<DefaultMerchantQris\/>/);
   assert.match(settings,/Ganti QRIS default/);
-  console.log("PASS: real Rexxaz Store default QRIS, EMV CRC, 6 fines, scannable vector display and Owner override.");
+  assert.match(settings,/previewAmount,setPreviewAmount/);
+  assert.match(settings,/amount_idr=/);
+  assert.match(settings,/Nominal uji harus Rp1.000/);
+  assert.match(settings,/\[50000,100000,150000,200000,250000,300000\]/);
+  assert.match(settings,/Atau masukkan nominal sendiri/);
+  const paymentBackend=readFileSync("worker/library-payments.ts","utf8");
+  assert.match(paymentBackend,/searchParams.getAll\("amount_idr"\)/);
+  assert.match(paymentBackend,/amount<1000\|\|amount>100_000_000/);
+  assert.match(paymentBackend,/previewQrisWithAmount\(merchant.payload,amount\)/);
+  assert.doesNotMatch(paymentBackend,/previewQrisWithAmount\(merchant.payload,150000\)/);
+  console.log("PASS: real Rexxaz Store QRIS, Owner preset/custom preview amounts, CRC and member bill isolation.");
 }finally{
   rmSync(directory,{recursive:true,force:true});
 }
