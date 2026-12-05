@@ -16,6 +16,7 @@ import AdminDashboardPage from "../features/Admin/AdminDashboardPage";
 import VerifyRegistration from "../features/LoginAuth/VerifyRegistration";
 import VerifyEmailLogin from "../features/LoginAuth/VerifyEmailLogin";
 import PeminjamanBukuPage from "../features/PeminjamanBuku/PeminjamanBukuPage";
+import OwnerLoansPage from "../features/Owner/OwnerLoansPage";
 import FinesPage from "../features/Pembayaran/FinesPage";
 import QrisSettingsPage from "../features/Pembayaran/QrisSettingsPage";
 import {canOpenPaymentView,paymentViewFromPath} from "./paymentRoutes";
@@ -284,7 +285,10 @@ export default function AppPages({ state, loginAuthActions, manajemenBukuActions
             onBorrow={user && isStaff(user.role) ? undefined : requestLoan} onSave={toggleFavorite} />
         )}
 
-        {view === "loans" && user && (
+        {view === "loans" && user?.role === "owner" && !setupRequired && (
+          <OwnerLoansPage onBack={() => setView("owner-dashboard")} onOpenFines={() => setView("fines")} />
+        )}
+        {view === "loans" && user && user.role !== "owner" && !setupRequired && (
           <PeminjamanBukuPage user={user} focusLoanId={selectedLoanId} onOpenFines={() => setView("fines")} refresh={async () => {
             await loadCatalog();
             if (isStaff(user.role)) await loadAdmin();

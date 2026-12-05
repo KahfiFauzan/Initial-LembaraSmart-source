@@ -134,7 +134,7 @@ export default function OwnerDashboardPage({ onGo, onAddBook, user }: { onGo: (v
       <section className="owner-dashboard-operations" aria-labelledby="owner-dashboard-activity">
         <header>
           <div><span>AKTIVITAS</span><h2 id="owner-dashboard-activity">Status peminjaman saat ini</h2></div>
-          <button type="button" onClick={() => onGo("loans")}>Buka sirkulasi</button>
+          <button type="button" onClick={() => onGo("loans")}>Pantau semua transaksi</button>
         </header>
         <div className="owner-dashboard-operational-numbers">
           <p><strong>{loading ? "—" : pending.length}</strong><span>Pengajuan menunggu</span></p>

@@ -6,6 +6,7 @@ import { adminInvitationsRoute } from "./admin-invitations";
 import { ownerTeamRoute } from "./owner-team";
 import { ownerInvitationsRoute } from "./owner-invitations";
 import { ownerAnalyticsRoute } from "./owner-analytics";
+import { ownerMemberLoansRoute } from "./owner-member-loans";
 import { parseBook } from "./book-validation";
 import { bookApprovalsRoute } from "./book-approvals";
 import { registrationRoute } from "./registration";
@@ -1206,6 +1207,8 @@ export default {
       const devTime = await devLoanTimeRoute(request, env, user, url);
       if (devTime) return devTime;
 
+      const ownerMemberLoans = await ownerMemberLoansRoute(request, env, user, url);
+      if (ownerMemberLoans) return ownerMemberLoans;
       const ownerAnalytics = await ownerAnalyticsRoute(request, env, user);
       if (ownerAnalytics) return ownerAnalytics;
 
