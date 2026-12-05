@@ -59,7 +59,7 @@ try{
 
   // Any time after due date is charged first 50k tier, even if 1ms late.
   const billSource=read("worker/library-payments.ts");
-  assert.match(billSource,/Math\.ceil\(overdueMs\s*\/\s*\(2\s*\*\s*DAY\)\)/);
+  assert.match(billSource,/Math\.ceil\(\(at - dueAt\) \/ \(2 \* DAY\)\)/);
   console.log("PASS: localhost-only 5-minute tester, dashboard UI, 50k first overdue tier and original date restoration.");
 }finally{
   if(originalWindow===undefined)delete globalThis.window;
