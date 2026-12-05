@@ -63,7 +63,7 @@ export default function PeminjamanBukuPage({user,focusLoanId,refresh}:Props){
       <header className="ls-cv-header">
         <span>PERPUSTAKAAN / ANGGOTA</span>
         <h2>Pinjaman Saya</h2>
-        <p>Satu QR akun digunakan untuk semua pinjaman, maksimal tiga pengajuan/pinjaman aktif sekaligus. Kode fisik buku dicatat petugas ketika diserahkan.</p>
+        <p>Satu QR akun digunakan untuk semua pinjaman, maksimal tiga pengajuan/pinjaman aktif sekaligus. Kode fisik buku dicatat petugas ketika diserahkan. Jika layanan email aktif, bukti pinjam dikirim ke email akun setelah serah-terima, disusul pengingat menjelang jatuh tempo.</p>
       </header>
       <MemberCard user={user}/>
       {error&&<p role="alert" className="ls-flow-error">{error}</p>}
