@@ -10,7 +10,17 @@ type Rack={id:number;code:string;name:string;room:string;notes:string;total_copi
 type Copy={id:number;book_id:number;copy_code:string;copy_number:number;rack_id:number|null;rack_code:string|null;rack_name:string|null;borrowed:number;retired_at:number|null};
 type RackForm={code:string;name:string;room:string;notes:string};
 const empty:RackForm={code:"",name:"",room:"",notes:""};
-export default function RakBukuPage({books,onOpenCatalog,onOpenDigital}:{books:Book[];onOpenCatalog:()=>void;onOpenDigital:()=>void}){
+const DEMO_RACKS=[
+ {code:"A-01",name:"Fiksi dan Novel",room:"Ruang Baca 1"},
+ {code:"A-02",name:"Pengembangan Diri",room:"Ruang Baca 1"},
+ {code:"B-01",name:"Sejarah dan Referensi",room:"Ruang Referensi"},
+ {code:"B-02",name:"Teknologi",room:"Ruang Referensi"},
+ {code:"C-01",name:"Bisnis dan Keuangan",room:"Ruang Baca 2"},
+ {code:"C-02",name:"Pendidikan",room:"Ruang Baca 2"}
+] as const;
+export default function RakBukuPage({books,onOpenCatalog,onOpenDigital,canSeedDemo}:{
+ books:Book[];onOpenCatalog:()=>void;onOpenDigital:()=>void;canSeedDemo:boolean
+}){
  const [racks,setRacks]=useState<Rack[]>([]);
  const [copies,setCopies]=useState<Copy[]>([]);
  const [bookId,setBookId]=useState("");
@@ -45,6 +55,18 @@ export default function RakBukuPage({books,onOpenCatalog,onOpenDigital}:{books:B
   }catch(e){setError(e instanceof Error?e.message:"Tidak dapat memindahkan eksemplar.");}
   finally{setBusy(false);}
  }
+ async function seedDemo(){
+  if(!canSeedDemo || !["localhost","127.0.0.1"].includes(window.location.hostname))return;
+  if(!window.confirm("Buat enam rak contoh di D1 LOKAL? Buku yang sedang dipinjam dan lokasi yang sudah diisi tidak akan diubah."))return;
+  setBusy(true);setError("");setNotice("");
+  try{
+   const result=await api("/api/racks/demo-seed",jsonRequest("POST",{}));
+   setNotice(result.message||"Enam rak contoh berhasil disiapkan.");
+   await load();
+   if(bookId)await loadCopies(bookId);
+  }catch(e){setError(e instanceof Error?e.message:"Gagal menambah rak contoh lokal.");}
+  finally{setBusy(false);}
+ }
  async function archive(r:Rack){
   if(!window.confirm("Arsipkan rak "+r.code+"? Rak yang masih berisi buku tidak dapat diarsipkan."))return;
   setBusy(true);setError("");setNotice("");
@@ -75,9 +97,26 @@ export default function RakBukuPage({books,onOpenCatalog,onOpenDigital}:{books:B
       <input type="search" placeholder="Contoh: A-02 atau Teknologi" value={rackQuery} onChange={event=>setRackQuery(event.target.value)} />
     </label>}
     {racks.length===0?<div className="rack-empty">
-       <p>Belum ada rak fisik. Tambah rak secara manual atau gunakan enam rak contoh khusus untuk tester lokal.</p>
-       <code>.&#92;scripts&#92;seed-local-demo-racks.ps1 -ConfirmSeed</code>
-       <small>Jalankan perintah di PowerShell dari folder proyek, setelah migrasi D1 lokal. Jangan gunakan database remote.</small>
+       <div className="rack-empty-head"><strong>Belum ada rak fisik tersimpan</strong>
+        <p>Berikut enam contoh penataan ruang perpustakaan. Data di bawah hanya pratinjau,
+        belum masuk database. Kamu bisa menambahkan rak sendiri atau mengisi contoh
+        khusus di localhost.</p>
+       </div>
+       <div className="rack-demo-grid" aria-label="Pratinjau enam contoh rak">
+        {DEMO_RACKS.map(example=><div className="rack-demo-card" key={example.code}>
+         <b>{example.code}</b><strong>{example.name}</strong><small>{example.room}</small>
+        </div>)}
+       </div>
+       <div className="rack-demo-actions">
+        {canSeedDemo&&["localhost","127.0.0.1"].includes(window.location.hostname)?
+          <button className="button button-primary" type="button" disabled={busy} onClick={()=>void seedDemo()}>
+            {busy?"Mengisi rak contoh...":"Isi 6 rak contoh di database lokal"}
+          </button>:
+          <p>Untuk mengisi database lokal melalui tombol, login sebagai Owner di localhost.
+          Pada website online, buat lokasi menggunakan tombol <strong>Tambah rak</strong>.</p>}
+       </div>
+       <small>Pratinjau tidak dihitung sebagai stok atau lokasi asli. Pembuatan rak contoh
+       lewat tombol hanya tersedia di localhost dan tidak mereset data peminjaman.</small>
      </div>:filteredRacks.length===0?<p className="rack-muted">Tidak ada rak yang cocok. Coba kata kunci lain.</p>:<div className="rack-card-list">{filteredRacks.map(r=><article className="rack-card" key={r.id}>
      <div><strong>{r.code} — {r.name}</strong><small>{r.room||"Lokasi belum ditentukan"}</small><span>{r.available_copies} tersedia dari {r.total_copies} eksemplar</span>{r.notes&&<small>{r.notes}</small>}</div>
      <div className="rack-card-actions"><button type="button" disabled={busy} onClick={()=>edit(r)}>Edit</button><button type="button" disabled={busy||r.total_copies>0} title={r.total_copies>0?"Pindahkan semua buku terlebih dahulu":"Arsipkan rak"} onClick={()=>void archive(r)}>Arsipkan</button></div>
