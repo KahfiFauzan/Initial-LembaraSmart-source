@@ -12,18 +12,23 @@ import {pathToFileURL} from "node:url";
 
 const directory=join(process.cwd(),".default-qris-test");
 try{
-  await build({
-    entryPoints:["src/shared/defaultMerchantQris.ts","worker/qris-amount-preview.ts",
-      "src/features/Pembayaran/DefaultMerchantQris.tsx"],
-    bundle:true,platform:"node",format:"esm",jsx:"automatic",
-    outdir:directory,entryNames:"[name]",logLevel:"silent",loader:{".css":"empty"},
-    external:["react","react/*","react-dom","react-dom/*","qrcode.react"]
-  });
-  const {DEFAULT_MERCHANT_QRIS}=await import(pathToFileURL(join(directory,"defaultMerchantQris.js")).href);
+  const builds=[
+    ["src/shared/defaultMerchantQris.ts","defaultMerchantQris.mjs"],
+    ["worker/qris-amount-preview.ts","qris-preview.mjs"],
+    ["src/features/Pembayaran/DefaultMerchantQris.tsx","DefaultMerchantQris.mjs"]
+  ];
+  for(const [entry,out] of builds){
+    await build({
+      entryPoints:[entry],bundle:true,platform:"node",format:"esm",jsx:"automatic",
+      outfile:join(directory,out),logLevel:"silent",loader:{".css":"empty"},
+      external:["react","react/*","react-dom","react-dom/*","qrcode.react"]
+    });
+  }
+  const {DEFAULT_MERCHANT_QRIS}=await import(pathToFileURL(join(directory,"defaultMerchantQris.mjs")).href);
   const {parseMerchantStaticQris,previewQrisWithAmount,crc16Qris}=await import(
-    pathToFileURL(join(directory,"qris-amount-preview.js")).href);
+    pathToFileURL(join(directory,"qris-preview.mjs")).href);
   const {default:DefaultMerchantQris}=await import(
-    pathToFileURL(join(directory,"DefaultMerchantQris.js")).href);
+    pathToFileURL(join(directory,"DefaultMerchantQris.mjs")).href);
 
   const actual=parseMerchantStaticQris(DEFAULT_MERCHANT_QRIS.payload);
   assert.equal(actual.merchantName,"Rexxaz Store");
