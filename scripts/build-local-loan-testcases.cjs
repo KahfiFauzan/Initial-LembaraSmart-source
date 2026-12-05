@@ -187,7 +187,9 @@ function generate() {
           "COALESCE((SELECT MAX(copy_number) FROM book_copies WHERE book_id=b.id),0)+1," +
           "printf('LSB-%06d-%04d',b.id," +
           "COALESCE((SELECT MAX(copy_number) FROM book_copies WHERE book_id=b.id),0)+1)" +
-          " FROM books b WHERE b.isbn=" + q(isbn) + ";",
+          " FROM books b WHERE b.isbn=" + q(isbn) +
+          " AND EXISTS(SELECT 1 FROM local_loan_test_scenarios WHERE scenario=" +
+            q(s.key) + " AND run_id=" + q(RUN_ID) + ");",
         "UPDATE book_copies SET retired_at=" + t.returned +
           " WHERE id=(SELECT copy_id FROM loan_requests WHERE id=" + mapping + ");",
         "UPDATE book_loss_cases SET status='replaced',resolved_at=" + t.returned +
@@ -204,7 +206,9 @@ function generate() {
           " WHERE loan_id=" + mapping + " AND status='open';",
         "UPDATE loan_requests SET status='returned',returned_at=" + t.returned +
           ",fine_idr=0 WHERE id=" + mapping + " AND status='active';",
-        "UPDATE books SET stock=stock+1 WHERE isbn=" + q(isbn) + ";"
+        "UPDATE books SET stock=stock+1 WHERE isbn=" + q(isbn) +
+          " AND EXISTS(SELECT 1 FROM local_loan_test_scenarios WHERE scenario=" +
+          q(s.key) + " AND run_id=" + q(RUN_ID) + ");"
       );
     }
     if (s.kind === "damage-paid") {
