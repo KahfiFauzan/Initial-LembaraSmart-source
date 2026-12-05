@@ -4,6 +4,8 @@ import type {User} from "../../shared/types";
 import type {Loan,DamageCase,LossCase,PaymentClaim} from "../PeminjamanBuku/memberTypes";
 import {idr,localDate} from "../PeminjamanBuku/memberTypes";
 import LibraryFines from "../PeminjamanBuku/LibraryFines";
+import StaffPresetQris from "./StaffPresetQris";
+import StaffCaseQris from "./StaffCaseQris";
 import "../PeminjamanBuku/PeminjamanBukuPage.css";
 import "./StaffIncidentDesk.css";
 
@@ -82,8 +84,9 @@ export default function StaffIncidentDesk({user,onCirculation}:{
     <div className="ls-incidents-heading">
       <div><span>OPERASIONAL PERPUSTAKAAN · ADMIN &amp; OWNER</span>
         <h2 id="ls-incidents-title">Denda, buku rusak, dan buku hilang</h2>
-        <p>Admin dan Owner bisa memeriksa kasus serta pembayaran dari satu meja kerja.
-          Owner tetap memiliki hak tambahan untuk menyetujui laporan kerusakan dan memantau statistik.</p></div>
+        <p>Admin dan Owner bisa memeriksa kasus, pembayaran, dan QRIS kategori
+          yang sudah siap dipakai tanpa Generate berulang kali. Owner tetap
+          memiliki hak menyetujui kerusakan dan memantau statistik.</p></div>
       <button type="button" className="ls-incidents-toggle" aria-expanded={open}
         onClick={()=>setOpen(!open)}>{open?"Tutup pekerjaan":"Buka meja kerja"}</button>
     </div>
@@ -114,12 +117,28 @@ export default function StaffIncidentDesk({user,onCirculation}:{
           onClick={()=>void reload()}>{loading?"Memuat...":"Perbarui"}</button>
       </nav>
 
+      <StaffPresetQris tab={tab}/>
+
       {tab==="denda"&&<section className="ls-incidents-section" aria-label="Verifikasi denda anggota">
         <div className="ls-incidents-intro">
           <strong>Pembayaran tidak lunas otomatis</strong>
           <p>Cocokkan bukti pembayaran dengan mutasi QRIS merchant sebelum menandai
             klaim terverifikasi. Kasus yang sudah dibayar dapat diselesaikan di tab Rusak/Hilang.</p>
         </div>
+        {overdue.length>0&&<div className="ls-incidents-overdue">
+          <strong>Pinjaman yang sedang terlambat ({overdue.length})</strong>
+          <p>Nominal untuk setiap anggota mengikuti sisa denda terbaru di D1.
+            Buka QRIS tagihan di bawah tanpa Generate manual.</p>
+          <div className="ls-incidents-list">{overdue.map(item=>
+            <article key={item.id}>
+              <div className="ls-incidents-row-title">
+                <strong>{item.title}</strong><small>#{item.id}</small>
+              </div>
+              <p>{item.borrower} · Kode {item.copy_code??"Belum ada kode"}
+                · Tenggat: {localDate(item.due_at)}</p>
+              <StaffCaseQris loanId={item.id} category="denda"/>
+            </article>)}</div>
+        </div>}
         <LibraryFines user={user} loans={data.loans}/>
       </section>}
 
@@ -139,6 +158,7 @@ export default function StaffIncidentDesk({user,onCirculation}:{
             <div><dt>Telat</dt><dd>{idr(item.late_idr)}</dd></div>
             <div><dt>Tagihan</dt><dd>{idr(item.amount_idr+item.late_idr)}</dd></div></dl>
           <p>Catatan: {item.notes}</p>
+          <StaffCaseQris loanId={item.loan_id} category="rusak"/>
           <button type="button" disabled={busy} onClick={()=>void settle(item.loan_id,"rusak")}>
             Selesaikan setelah pembayaran terverifikasi
           </button>
@@ -162,6 +182,7 @@ export default function StaffIncidentDesk({user,onCirculation}:{
             <dd>{item.compensation_idr?idr(item.compensation_idr):"Kasus sebelum kebijakan Rp150.000"}</dd></div>
             <div><dt>Status</dt><dd>{item.compensation_status==="open"?"Belum selesai":"Penggantian asli"}</dd></div></dl>
           {item.compensation_status==="open"?<>
+            <StaffCaseQris loanId={item.loan_id} category="hilang"/>
             <button type="button" disabled={busy} onClick={()=>void settle(item.loan_id,"hilang")}>
               Selesaikan kompensasi setelah bayar diverifikasi
             </button>
