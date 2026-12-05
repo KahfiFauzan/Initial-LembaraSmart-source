@@ -1,0 +1,27 @@
+/** Static verification: cleanup is opt-in, local-only, and protects real data. */
+import assert from "node:assert/strict";
+import {createRequire} from "node:module";
+import {readFileSync} from "node:fs";
+const require=createRequire(import.meta.url);
+const {entries,previewSql,cleanupSql}=require("../scripts/build-local-seed-cleanup.cjs");
+const read=path=>readFileSync(path,"utf8");
+const preview=previewSql(),clean=cleanupSql(),wrapper=read("scripts/clean-local-seed.ps1");
+assert.equal(entries.length,60);
+assert.equal(new Set(entries.map(row=>row.isbn)).size,60);
+assert.doesNotMatch(read("migrations/0001_create_books.sql"),/INSERT INTO books/i);
+assert.match(preview,/BOLEH_DIHAPUS/);
+assert.doesNotMatch(preview,/\bDELETE FROM /);
+assert.match(clean,/DELETE FROM book_copies/);
+assert.match(clean,/DELETE FROM books/);
+assert.match(clean,/DELETE FROM library_racks/);
+assert.match(clean,/NOT EXISTS\(SELECT 1 FROM loan_requests/);
+assert.match(clean,/NOT EXISTS\(SELECT 1 FROM favorites/);
+assert.match(clean,/NOT EXISTS\(SELECT 1 FROM book_change_requests/);
+assert.match(clean,/c\.rack_id IS NOT NULL/);
+assert.match(clean,/b\.stock=seed\.initial_stock/);
+assert.doesNotMatch(clean,/DELETE FROM (users|loan_requests|fine_payment_claims|owner_accounts|sessions)/);
+assert.match(wrapper,/d1 export lembarasmart-db --local/);
+assert.match(wrapper,/d1 execute lembarasmart-db --local/);
+assert.match(wrapper,/-ConfirmCleanup/);
+assert.doesNotMatch(wrapper,/d1 execute lembarasmart-db --remote/);
+console.log("PASS: schema-only DB; 60 catalog fixtures; backup-first safe local seed cleanup.");
