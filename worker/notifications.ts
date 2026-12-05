@@ -19,7 +19,16 @@ const json = (data: unknown, status = 200) =>
   Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
 
 export function reminderLeadDays(duration: number): number {
-  return duration >= 5 ? 3 : duration === 4 ? 2 : 1;
+  return duration >= 4 ? 2 : 1;
+}
+
+/** A one-day loan should not receive a reminder immediately after checkout.
+ * For 2-3 days send ~24h before the deadline; for 4-7 days ~48h before.
+ */
+export function shouldRemind(now: number, dueAt: number, duration: number): boolean {
+  if (dueAt <= now) return false;
+  const leadMs = duration === 1 ? 6 * 60 * 60_000 : reminderLeadDays(duration) * DAY;
+  return dueAt - now <= leadMs;
 }
 
 export function daysUntilWibDate(now: number, dueAt: number): number {
@@ -143,7 +152,7 @@ async function sendReminderEmail(
 ): Promise<boolean> {
   if (!emailProviderReady(env)) return false;
   const origin = appUrl(env, checkoutOrigin);
-  const days = leadDays === 1 ? "1 hari" : `${leadDays} hari`;
+  const days = loan.duration_days === 1 ? "6 jam" : (leadDays === 1 ? "1 hari" : `${leadDays} hari`);
   const appLine = origin ? `\n\nBuka LembaraSmart: ${origin}` : "";
   return sendProviderEmail(env, {
     to: loan.email,
@@ -152,7 +161,7 @@ async function sendReminderEmail(
   });
 }
 
-/** Schedule a single H-1/H-2/H-3 reminder per active loan. Failed email attempts are retried. */
+/** Schedule one near-deadline reminder per active loan. Failed email attempts are retried. */
 export async function runDueReminders(
   env: ReminderEnv,
   now = Date.now(),
@@ -172,7 +181,6 @@ export async function runDueReminders(
   const result = await (onlyLoanId ? candidates.bind(onlyLoanId) : candidates).all<DueLoan>();
 
   for (const loan of result.results) {
-    const daysRemaining = daysUntilWibDate(now, loan.due_at);
     const threshold = reminderLeadDays(loan.duration_days);
 
     if (loan.due_at <= now) {
@@ -181,14 +189,14 @@ export async function runDueReminders(
         `Buku ${loan.title} melewati batas pengembalian. Silakan hubungi petugas perpustakaan.`, now);
       continue;
     }
-    if (daysRemaining > threshold) continue;
+    if (!shouldRemind(now, loan.due_at, loan.duration_days)) continue;
 
     await env.DB.prepare(`
       INSERT OR IGNORE INTO loan_reminders (loan_id, reminder_days, created_at)
       VALUES (?, ?, ?)
     `).bind(loan.id, threshold, now).run();
     await addNotification(env.DB, loan.user_id, loan.id, "loan-reminder",
-      `Pengingat pengembalian: H-${threshold}`,
+      loan.duration_days === 1 ? "Pengingat pengembalian: 6 jam lagi" : `Pengingat pengembalian: H-${threshold}`,
       `Buku ${loan.title} perlu dikembalikan pada ${dateInWib(loan.due_at)} WIB.`, now);
 
     // Atomic claim: avoid two workers sending the same email simultaneously.
