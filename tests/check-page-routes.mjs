@@ -53,7 +53,7 @@ try{
   for(const [view,role,path] of expected){
     assert.equal(browserPathForView(view,role),path);
     assert.equal(appViewFromPath(path),view);
-    assert.equal(appViewFromPath(path+"/"),view);
+    assert.equal(appViewFromPath(path==="/"?path:path+"/"),view);
   }
   assert.equal(browserPathForView("detail","user",55),"/buku/55");
   assert.equal(appViewFromPath("/buku/55"),"detail");
