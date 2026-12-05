@@ -15,6 +15,10 @@ db.execute("PRAGMA foreign_keys=ON")
 for migration in sorted(MIGRATIONS.glob("*.sql")):
     db.executescript(migration.read_text(encoding="utf-8"))
 
+# Schema migrations deliberately do not seed catalog content. Only this
+# disposable in-memory test explicitly loads the 3 starter fixtures.
+assert db.execute("SELECT COUNT(*) FROM books").fetchone()[0] == 0
+db.executescript((ROOT / "tests" / "fixtures" / "initial-books.sql").read_text(encoding="utf-8"))
 assert db.execute("SELECT COUNT(*) FROM books").fetchone()[0] == 3
 db.execute("UPDATE books SET stock=2 WHERE isbn='9780735211292'")
 db.execute(
