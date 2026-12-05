@@ -37,6 +37,13 @@ export const QRIS_FINE_GROUPS:readonly QrisFineGroup[]=[
 ];
 
 export const QRIS_FINE_PRESETS:readonly QrisFinePreset[]=[
+  {
+    id:"local-2-minute",
+    category:"overdue",
+    title:"Uji lokal 2 menit",
+    description:"Denda dummy Rp20.000 satu kali setelah jatuh tempo (hanya localhost)",
+    amountIdr:20_000
+  },
   ...OVERDUE_TIERS.map(tier=>({
     id:"late-"+tier.days.replace("–","-").replace("+","plus"),
     category:"overdue" as const,

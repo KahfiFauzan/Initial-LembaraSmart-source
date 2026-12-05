@@ -44,7 +44,7 @@ export default function BorrowDialog({ book, busy, onClose, onConfirm }: Props) 
           <p className="borrow-dialog-book">{book.title}<span>{book.author}</span></p>
           <label htmlFor="borrow-days">Lama peminjaman</label>
           <select id="borrow-days" value={days} onChange={(event) => setDays(Number(event.target.value))}>
-            {allowLocalTrial&&<option value={0}>2 menit (uji lokal · denda Rp50.000 setelah lewat)</option>}
+            {allowLocalTrial&&<option value={0}>2 menit (uji lokal · denda Rp20.000 setelah lewat)</option>}
             {Array.from({ length: 7 }, (_, index) => index + 1).map((n) => (
               <option key={n} value={n}>{n} hari</option>
             ))}
@@ -52,7 +52,7 @@ export default function BorrowDialog({ book, busy, onClose, onConfirm }: Props) 
           <div className="borrow-dialog-policy">
             <strong>Aturan pengingat</strong>
             <p>{days===0?
-              "Mode uji: tenggat 2 menit dihitung sejak buku diserahkan Admin. Setelah lewat 2 menit, denda pertama Rp50.000. Kenaikan berikutnya tetap mengikuti aturan dua hari keterlambatan, bukan setiap 2 menit.":
+              "Mode uji localhost: tenggat 2 menit sejak buku diserahkan Admin. Lewat tenggat, denda dummy tetap Rp20.000 sekali, tidak bertambah tiap menit atau hari.":
               days >= 5 ? "Pengingat dikirim 3 hari sebelum tenggat (H-3)." :
               days === 4 ? "Pengingat dikirim 2 hari sebelum tenggat (H-2)." :
               days === 1 ? "Pengingat diberikan saat buku diserahkan (H-1)." :

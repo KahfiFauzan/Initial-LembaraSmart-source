@@ -1,6 +1,6 @@
 import { addNotification } from "./notifications";
 import { queueLoanCheckoutEmail, sendPendingCheckoutEmails } from "./loan-email";
-import { calculateLateFine } from "./library-payments";
+import { calculateFineForLoan } from "./library-payments";
 import {annotateLocalBorrowMinutes,checkoutBorrowDuration,ensureLocalBorrowTable,
   isLocalBorrowTestRequest,prepareLocalBorrowMarker} from "./local-two-minute-borrow";
 /** Library circulation for physical books, same Worker auth/roles as the main API. */
@@ -211,7 +211,7 @@ export async function circulationRoute(req:Request,env:Env,user:Member,url:URL):
     }>();
   if(!row)return fail("Tidak ada pinjaman aktif untuk label QR ini.",404);
   const lateDays=Math.max(0,Math.ceil((Date.now()-row.due_at)/DAY));
-  return success({data:{...row,late_days:lateDays,fine_idr_estimate:calculateLateFine(row.due_at)}});
+  return success({data:{...row,late_days:lateDays,fine_idr_estimate:await calculateFineForLoan(db,req,url,row.id,row.due_at)}});
  }
  if(method==="POST"&&path==="/api/loans/return"){
   if(!isStaff)return fail("Hanya petugas dapat mengonfirmasi pengembalian.",403);
@@ -227,7 +227,7 @@ export async function circulationRoute(req:Request,env:Env,user:Member,url:URL):
   const lateDays=Math.max(0,Math.ceil((now-active.due_at)/DAY));
   const inspection=await db.prepare("SELECT MIN(created_at) AS received_at FROM book_change_requests "+
      "WHERE loan_id=? AND kind='damage'").bind(active.id).first<{received_at:number|null}>();
-  const fine=calculateLateFine(active.due_at,inspection?.received_at??now); // Stop at physical receipt, not Owner review
+  const fine=await calculateFineForLoan(db,req,url,active.id,active.due_at,inspection?.received_at??now); // Stop at physical receipt, not Owner review
   const updated=await db.prepare("UPDATE loan_requests SET status='returned',returned_at=?,fine_idr=? "+
      "WHERE id=? AND status='active' AND NOT EXISTS "+
      "(SELECT 1 FROM book_change_requests proposal WHERE proposal.loan_id=loan_requests.id "+

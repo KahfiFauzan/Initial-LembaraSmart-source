@@ -106,8 +106,10 @@ export default function PeminjamanBukuPage({user,focusLoanId,refresh,onOpenFines
                 <p><span>{loan.status==="returned"?"Denda tercatat":"Estimasi denda keterlambatan"}</span>
                   <b>{loan.status==="returned"?idr(loan.fine_idr):
                     loan.status==="active"&&loan.due_at!==null?
-                      idr(clock<=loan.due_at?0:Math.min(250000,
-                        Math.ceil((clock-loan.due_at)/(2*86400000))*50000)):
+                      idr(loan.test_duration_minutes===2
+                        ? (clock>loan.due_at?20_000:0)
+                        : clock<=loan.due_at?0:Math.min(250000,
+                          Math.ceil((clock-loan.due_at)/(2*86400000))*50000)):
                       "Belum ditentukan"}</b></p>
                 {loan.status==="active"&&loan.due_at!==null&&loan.due_at>clock&&
                   loan.due_at-clock<=3600000&&<p>

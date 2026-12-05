@@ -1,6 +1,6 @@
 /**
  * Duration-smoke: one local-only 2-minute choice, genuine 1–7 day choices,
- * and the existing 50k per started 2-day overdue block remain unchanged.
+ * and a fixed 20k trial overdue fine (normal 50k / 2-day policy unchanged).
  * No real DB/clock/email/merchant is used by this smoke check.
  */
 import assert from "node:assert/strict";
@@ -26,7 +26,8 @@ try {
     outdir:join(dir,"utils"),logLevel:"silent"
   });
   const {default:BorrowDialog}=await import(pathToFileURL(join(dir,"BorrowDialog.mjs")).href);
-  const {LOCAL_BORROW_TEST_MS,isLocalBorrowTestRequest}=await import(
+  const {LOCAL_BORROW_TEST_MS,isLocalBorrowTestRequest,LOCAL_TEST_LATE_FINE_IDR,
+    calculateLocalTestLateFine}=await import(
     pathToFileURL(join(dir,"utils","local-two-minute-borrow.js")).href);
   const {calculateLateFine}=await import(pathToFileURL(join(dir,"utils","library-payments.js")).href);
 
@@ -45,6 +46,7 @@ try {
   const localOpts=(localHtml.match(/<option /g)||[]).length;
   assert.equal(localOpts,8,"7 normal options + exactly ONE 2-minute local trial");
   assert.match(localHtml,/value="0">2 menit \(uji lokal/);
+  assert.match(localHtml,/denda Rp20.000 setelah lewat/);
   assert.equal(LOCAL_BORROW_TEST_MS,120000);
   const url=new URL("http://localhost:5173/api/loans");
   assert.equal(isLocalBorrowTestRequest(new Request(url),url),true);
@@ -57,6 +59,12 @@ try {
   const due=start+LOCAL_BORROW_TEST_MS;
   assert.equal(calculateLateFine(due,due),0);
   assert.equal(calculateLateFine(due,due-1),0);
+  assert.equal(LOCAL_TEST_LATE_FINE_IDR,20000);
+  assert.equal(calculateLocalTestLateFine(due,due),0);
+  assert.equal(calculateLocalTestLateFine(due,due+1),20000);
+  assert.equal(calculateLocalTestLateFine(due,due+5*60_000),20000);
+  assert.equal(calculateLocalTestLateFine(due,due+10*86400000),20000,
+    "trial fine must remain flat even after 10 overdue days");
   assert.equal(calculateLateFine(due,due+1),50000);
   assert.equal(calculateLateFine(due,due+5*60_000),50000);
   assert.equal(calculateLateFine(due,due+2*86_400_000),50000,
@@ -88,7 +96,7 @@ try {
   assert.match(helper,/ON DELETE CASCADE/);
   assert.match(helper,/CREATE TABLE IF NOT EXISTS/);
   assert.match(helper,/isDirectLocalRequest/);
-  console.log("PASS: one two-minute localhost choice, normal 1-7 days, due at physical handoff and 50k/2-day fine tiers.");
+  console.log("PASS: localhost two-minute trial uses flat Rp20k; normal 1-7 days retain Rp50k/two-day tiers.");
 }finally{
   if(originalWindow===undefined)delete globalThis.window;
   else globalThis.window=originalWindow;

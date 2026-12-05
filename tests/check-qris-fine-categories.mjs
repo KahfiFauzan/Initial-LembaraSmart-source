@@ -32,7 +32,8 @@ try {
   assert.deepEqual(QRIS_FINE_GROUPS.map(group=>group.id),
     ["overdue","incident","damage-overdue","custom"]);
   assert.equal(new Set(QRIS_FINE_PRESETS.map(p=>p.id)).size,QRIS_FINE_PRESETS.length);
-  assert.equal(QRIS_FINE_PRESETS.length,12);
+  assert.equal(QRIS_FINE_PRESETS.length,13);
+  assert.equal(QRIS_FINE_PRESETS.find(p=>p.id==="local-2-minute")?.amountIdr,20_000);
   assert.equal(qrisFinePresetsFor("custom").length,0);
   assert.equal(DAMAGED_BOOK_FLAT_IDR,150000);
 
@@ -72,7 +73,7 @@ try {
     assert.ok(qrisFinePresetsFor(group.id).length>=2,
       "category should offer multiple clearly labelled choices");
 
-  console.log("PASS: 12 QRIS preview categories match current D1 fine policy, flat damage/loss and valid merchant amounts.");
+  console.log("PASS: normal QRIS fee categories plus one localhost Rp20k trial, flat damage/loss and merchant amounts.");
 }finally{
   rmSync(dir,{recursive:true,force:true});
 }

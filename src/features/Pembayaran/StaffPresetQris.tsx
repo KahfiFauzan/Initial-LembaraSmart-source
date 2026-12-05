@@ -21,7 +21,7 @@ type StaffQrPreset=QrisFinePreset&{
 export default function StaffPresetQris({tab}:{tab:DeskTab}){
   const [presets,setPresets]=useState<StaffQrPreset[]>([]);
   const [settings,setSettings]=useState<QrisSettings|null>(null);
-  const [selectedId,setSelectedId]=useState<string|null>("late-3-4");
+  const [selectedId,setSelectedId]=useState<string|null>(null);
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState("");
   const load=useCallback(async()=>{
@@ -33,7 +33,7 @@ export default function StaffPresetQris({tab}:{tab:DeskTab}){
       ]);
       setPresets(catalog.data??[]);
       setSettings(merchant as unknown as QrisSettings);
-      setSelectedId("late-3-4");
+      setSelectedId(null);
     }catch(cause){
       setPresets([]);
       setError(cause instanceof Error?cause.message:"QRIS kategori belum tersedia.");

@@ -1,6 +1,8 @@
 import {parseMerchantStaticQris,previewQrisWithAmount,QrisPayloadError} from "./qris-amount-preview";
 import {DEFAULT_MERCHANT_QRIS} from "../src/shared/defaultMerchantQris";
 import {QRIS_FINE_PRESETS} from "../src/features/Pembayaran/qrisFineCategories";
+import {calculateLocalTestLateFine,isLocalTwoMinuteLoan,isLocalBorrowTestRequest,LOCAL_TEST_LATE_FINE_IDR}
+  from "./local-two-minute-borrow";
 /** Late fines are examples of library policy, not automatic merchant charges. */
 const DAY = 86_400_000;
 export const LATE_FINE_PER_2_DAYS = 50_000;
@@ -9,6 +11,15 @@ export function calculateLateFine(dueAt: number | null, at = Date.now()): number
   if (!dueAt || at <= dueAt) return 0;
   const blocks = Math.max(0, Math.ceil((at - dueAt) / (2 * DAY)));
   return Math.min(blocks * LATE_FINE_PER_2_DAYS, LATE_FINE_CAP);
+}
+/** One authoritative calculator for both circulation and payment APIs. */
+export async function calculateFineForLoan(
+  db:D1Database,request:Request,url:URL,loanId:number,
+  dueAt:number|null,at=Date.now()
+):Promise<number>{
+  return await isLocalTwoMinuteLoan(db,request,url,loanId)
+    ? calculateLocalTestLateFine(dueAt,at)
+    : calculateLateFine(dueAt,at);
 }
 
 type User = { id:number; role:"user"|"admin"|"owner" };
@@ -69,7 +80,7 @@ async function getLoan(db:D1Database, id:number):Promise<LoanForFine|null>{
   ).bind(id).first<LoanForFine>();
 }
 export const LOST_BOOK_FLAT_IDR = 150_000;
-export function fineBillForLoan(loan:LoanForFine,at=Date.now()){
+export function fineBillForLoan(loan:LoanForFine,at=Date.now(),localTest=false){
   // For newly reported lost books, the fixed compensation is an alternative
   // to an original physical replacement, never an additional overdue charge.
   // The original replacement waives it. Old loss history remains unbilled.
@@ -77,9 +88,11 @@ export function fineBillForLoan(loan:LoanForFine,at=Date.now()){
     const loss = loan.lost_status==="waived" ? 0 : loan.lost_amount_idr;
     return {late:0,damage:0,loss,total:loss};
   }
+  const effectiveAt=Math.min(at,loan.pending_damage_at??at);
   const late = loan.status==="active"
     ? (loan.damage_reported_at!==null ? loan.fine_idr :
-      calculateLateFine(loan.due_at,Math.min(at,loan.pending_damage_at??at)))
+      localTest ? calculateLocalTestLateFine(loan.due_at,effectiveAt)
+        : calculateLateFine(loan.due_at,effectiveAt))
     : loan.fine_idr;
   const damage = loan.damage_amount_idr??0;
   return {late,damage,loss:0,total:late+damage};
@@ -106,6 +119,7 @@ export async function libraryPaymentsRoute(request:Request,env:Env,user:User,url
       return fail("QRIS pilihan Owner belum dapat dibaca. Minta Owner memperbarui QRIS statis.",409);
     try{
       const data=QRIS_FINE_PRESETS.map(preset=>{
+        if(preset.id==="local-2-minute"&&!isLocalBorrowTestRequest(request,url))return null;
         const generated=previewQrisWithAmount(staticPayload,preset.amountIdr);
         return {
           id:preset.id,category:preset.category,title:preset.title,
@@ -113,7 +127,7 @@ export async function libraryPaymentsRoute(request:Request,env:Env,user:User,url
           qris_payload:generated.payload,merchant_name:generated.merchantName,
           experimental:true,auto_settled:false
         };
-      });
+      }).filter(item=>item!==null);
       return ok({data,using_default:merchant.usingDefault,
         warning:"Katalog ini hanya uji pemindaian, bukan tagihan anggota atau QRIS dinamis resmi."});
     }catch(cause){if(cause instanceof QrisPayloadError)return fail(cause.message,409);throw cause;}
@@ -197,7 +211,8 @@ export async function libraryPaymentsRoute(request:Request,env:Env,user:User,url
     const loan=await getLoan(db,loanId);
     if(!loan)return fail("Pinjaman tidak ditemukan.",404);
     if(!staff(user)&&loan.user_id!==user.id)return fail("Bukan tagihan milik akun ini.",403);
-    const bill=fineBillForLoan(loan);
+    const localTest=await isLocalTwoMinuteLoan(db,request,url,loanId);
+    const bill=fineBillForLoan(loan,Date.now(),localTest);
     const amount=bill.total;
     const totals=await sums(db,loanId);
     const claims=await db.prepare(
@@ -210,7 +225,9 @@ export async function libraryPaymentsRoute(request:Request,env:Env,user:User,url
       verified_idr:totals.verified,
       pending_idr:totals.pending,balance_idr:Math.max(0,amount-totals.verified),
       damage_review_pending:loan.pending_damage_at!==null,
-      every_two_days_idr:LATE_FINE_PER_2_DAYS,max_idr:LATE_FINE_CAP,claims:claims.results}});
+      every_two_days_idr:localTest?0:LATE_FINE_PER_2_DAYS,
+      max_idr:localTest?LOCAL_TEST_LATE_FINE_IDR:LATE_FINE_CAP,
+      test_duration_minutes:localTest?2:null,claims:claims.results}});
   }
 
   // Amount is ALWAYS derived from server-side D1, not from client parameters.
@@ -222,7 +239,8 @@ export async function libraryPaymentsRoute(request:Request,env:Env,user:User,url
     if(!loan)return fail("Pinjaman tidak ditemukan.",404);
     if(!staff(user)&&loan.user_id!==user.id)return fail("Bukan tagihan milik akun ini.",403);
     const totals=await sums(db,id);
-    const amount=fineBillForLoan(loan).total-totals.verified-totals.pending;
+    const localTest=await isLocalTwoMinuteLoan(db,request,url,id);
+    const amount=fineBillForLoan(loan,Date.now(),localTest).total-totals.verified-totals.pending;
     if(loan.pending_damage_at!==null)
       return fail("Laporan buku rusak menunggu persetujuan Owner; QR nominal baru tersedia setelah disetujui.",409);
     if(totals.pending>0)return fail("Masih ada pembayaran menunggu verifikasi. Periksa dahulu agar tidak dibayar dua kali.",409);
@@ -251,7 +269,8 @@ export async function libraryPaymentsRoute(request:Request,env:Env,user:User,url
       reference.length<4||reference.length>120)return fail("Isi nominal dan referensi transaksi QRIS yang valid.");
     if(loan.pending_damage_at!==null)
       return fail("Tunggu persetujuan Owner atas kondisi buku rusak sebelum melaporkan pembayaran.",409);
-    const due=fineBillForLoan(loan).total;
+    const localTest=await isLocalTwoMinuteLoan(db,request,url,loanId);
+    const due=fineBillForLoan(loan,Date.now(),localTest).total;
     const totals=await sums(db,loanId);
     const outstanding=due-totals.verified-totals.pending;
     if(amount>outstanding||outstanding<=0)return fail("Nominal melebihi sisa denda atau sudah ada pembayaran yang menunggu verifikasi.",409);
@@ -295,7 +314,8 @@ export async function libraryPaymentsRoute(request:Request,env:Env,user:User,url
     if(!claim||claim.status!=="submitted")return fail("Laporan pembayaran sudah ditangani.",409);
     const loan=await getLoan(db,claim.loan_id);
     if(!loan)return fail("Pinjaman tidak ditemukan.",404);
-    const due=fineBillForLoan(loan).total;
+    const localTest=await isLocalTwoMinuteLoan(db,request,url,claim.loan_id);
+    const due=fineBillForLoan(loan,Date.now(),localTest).total;
     const totals=await sums(db,claim.loan_id);
     if(decision==="verified"&&claim.claimed_idr>due-totals.verified)
       return fail("Nominal lebih besar daripada denda yang belum dibayar. Jangan verifikasi ganda.",409);

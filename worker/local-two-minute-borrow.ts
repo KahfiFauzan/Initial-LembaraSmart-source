@@ -44,6 +44,20 @@ export function prepareLocalBorrowMarker(
     "ORDER BY id DESC LIMIT 1").bind(now,userId,bookId);
 }
 
+/** Fixed fine for a direct-localhost two-minute loan, never for normal 1-7 day loans. */
+export const LOCAL_TEST_LATE_FINE_IDR=20_000;
+export function calculateLocalTestLateFine(dueAt:number|null,at=Date.now()):number{
+  return dueAt!==null && at>dueAt?LOCAL_TEST_LATE_FINE_IDR:0;
+}
+/** A loan is a trial ONLY when the server finds its marker in local D1. */
+export async function isLocalTwoMinuteLoan(
+  db:D1Database,request:Request,url:URL,loanId:number
+):Promise<boolean>{
+  if(!isLocalBorrowTestRequest(request,url)||!await exists(db))return false;
+  const row=await db.prepare("SELECT 1 AS trial FROM "+TABLE+
+    " WHERE loan_id=? AND duration_minutes=2").bind(loanId).first<{trial:number}>();
+  return row?.trial===1;
+}
 export type BorrowDuration={dueAt:number;display:string;testTwoMinutes:boolean};
 export async function checkoutBorrowDuration(
   db:D1Database,request:Request,url:URL,

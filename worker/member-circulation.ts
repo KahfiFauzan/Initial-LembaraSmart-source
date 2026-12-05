@@ -1,5 +1,5 @@
 import { addNotification, runDueReminders } from "./notifications";
-import { calculateLateFine } from "./library-payments";
+import { calculateFineForLoan } from "./library-payments";
 import {annotateLocalBorrowMinutes,checkoutBorrowDuration} from "./local-two-minute-borrow";
 
 /** Staff-scanned member QR. Never trust a QR as authorization on its own. */
@@ -135,7 +135,7 @@ export async function memberCirculationRoute(
       loss:number;damage:number;pending_damage:number}>();
     if(!row||row.status!=="active")
       return err("Pinjaman tidak sedang aktif atau pengembalian sudah selesai.",409);
-    const late=calculateLateFine(row.due_at);
+    const late=await calculateFineForLoan(db,request,url,loanId,row.due_at);
     return ok({data:{
       loan_id:row.id,late_idr:late,
       normal_total_idr:late,
@@ -168,7 +168,7 @@ export async function memberCirculationRoute(
     const now = Date.now();
     const inspection = await db.prepare("SELECT MIN(created_at) AS received_at FROM book_change_requests "+
       "WHERE loan_id=? AND kind='damage'").bind(loanId).first<{received_at:number|null}>();
-    const fine = calculateLateFine(loan.due_at, inspection?.received_at ?? now);
+    const fine = await calculateFineForLoan(db,request,url,loanId,loan.due_at,inspection?.received_at ?? now);
     const update = await db.prepare(
       "UPDATE loan_requests SET status='returned',returned_at=?,fine_idr=? " +
       "WHERE id=? AND user_id=? AND status='active' " +
@@ -330,7 +330,7 @@ export async function memberCirculationRoute(
         return err("Ada laporan pembayaran QRIS. Selesaikan pemeriksaan atau pembatalan klaim " +
           "sebelum memilih penggantian buku asli.",409);
     }
-    const now=Date.now(),fine=compensation?0:calculateLateFine(row.due_at,now);
+    const now=Date.now(),fine=compensation?0:await calculateFineForLoan(db,request,url,loanId,row.due_at,now);
     try {
       // D1 batch is transactional: either replacement, retirement and loan
       // closure all succeed or all are rolled back.
@@ -385,7 +385,7 @@ export async function memberCirculationRoute(
   }
 
 
-  // 50,000 IDR late fine (once per two days overdue) is assessed separately.
+  // Normal loans use Rp50,000 per two overdue days; local two-minute trials have a flat Rp20,000 late fee.
   // Newly inspected damaged books use a fixed Rp150,000 charge.
   const damaged = path.match(/^\/api\/loans\/(\d+)\/damage-report$/);
   if(method==="POST"&&damaged){
@@ -411,7 +411,7 @@ export async function memberCirculationRoute(
     ).bind(loanId,loanId).first<{lost:number;damaged:number}>();
     if((previous?.lost??0)>0||(previous?.damaged??0)>0)
       return err("Buku sudah mempunyai laporan kehilangan atau kerusakan.",409);
-    const now=trustedDamageInspectionAt ?? Date.now(), lateFine=calculateLateFine(row.due_at,now);
+    const now=trustedDamageInspectionAt ?? Date.now(), lateFine=await calculateFineForLoan(db,request,url,loanId,row.due_at,now);
     try {
       await db.batch([
         db.prepare("INSERT INTO book_damage_cases("+

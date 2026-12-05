@@ -130,8 +130,10 @@ export default function LibraryFines({user,loans}:Props) {
           <div><dt>Pembayaran terverifikasi</dt><dd>{idr(fine.verified_idr)}</dd></div>
           <div><dt>Menunggu konfirmasi</dt><dd>{idr(fine.pending_idr)}</dd></div>
         </dl>
-        <p>Tarif yang sedang digunakan: {idr(fine.every_two_days_idr)} setiap 2 hari keterlambatan,
-          maksimal {idr(fine.max_idr)}. Untuk pinjaman aktif, jumlahnya dapat bertambah hingga batas tersebut.</p>
+        <p>{fine.test_duration_minutes===2
+          ? "MODE UJI LOKAL: denda tetap Rp20.000 sekali setelah batas 2 menit, tidak bertambah tiap menit atau hari. Jangan melakukan pembayaran nyata untuk simulasi."
+          : <>Tarif yang sedang digunakan: {idr(fine.every_two_days_idr)} setiap 2 hari keterlambatan,
+            maksimal {idr(fine.max_idr)}. Untuk pinjaman aktif, jumlahnya dapat bertambah hingga batas tersebut.</>}</p>
         {fine.damage_review_pending&&<p className="ls-flow-warning">
           Laporan buku rusak masih menunggu persetujuan Owner. QRIS dan laporan pembayaran
           untuk kasus ini belum dapat digunakan sampai Owner menyetujuinya.

@@ -27,7 +27,7 @@ export type FineSummary = {
  loan_id:number;book:string;copy_code:string|null;status:string;due_at:number|null;
  assessed_idr:number;verified_idr:number;pending_idr:number;balance_idr:number;
  damage_review_pending?:boolean;
- every_two_days_idr:number;late_idr:number;damage_idr:number;loss_idr:number;max_idr:number;
+ every_two_days_idr:number;late_idr:number;damage_idr:number;loss_idr:number;max_idr:number;test_duration_minutes?:2|null;
  claims:{id:number;claimed_idr:number;reference:string;status:string;submitted_at:number;reviewed_at:number|null;review_note:string}[];
 };
 export type QrisSettings = {configured:boolean;using_default:boolean;experimental_amount_ready:boolean;

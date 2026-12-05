@@ -1,5 +1,6 @@
 import {isDirectLocalRequest} from "./local-access";
-import {calculateLateFine} from "./library-payments";
+import {calculateFineForLoan} from "./library-payments";
+import {isLocalTwoMinuteLoan} from "./local-two-minute-borrow";
 
 /**
  * LOCAL DEV-ONLY: move one active loan's due date to test overdue fines.
@@ -65,16 +66,16 @@ export async function devLoanTimeRoute(
       await db.prepare("SELECT loan_id,original_due_at,created_at FROM "+table).all<Snapshot>():
       {results:[] as Snapshot[]};
     const snapshots=new Map((saved.results??[]).map(item=>[item.loan_id,item]));
-    return ok({data:(active.results??[]).map(loan=>{
+    return ok({data:await Promise.all((active.results??[]).map(async loan=>{
       const snapshot=snapshots.get(loan.id);
       return {
         id:loan.id,title:loan.title,borrower:loan.borrower,
         due_at:loan.due_at,original_due_at:snapshot?.original_due_at??loan.due_at,
         simulated:Boolean(snapshot),editable:clean(loan),
-        current_late_idr:calculateLateFine(loan.due_at),
+        current_late_idr:await calculateFineForLoan(db,request,url,loan.id,loan.due_at),
         issued_at:loan.issued_at
       };
-    }),allowed_late_days:[...DAYS],five_minutes_modes:["due_in_5_minutes","overdue_5_minutes"],local_only:true});
+    })),allowed_late_days:[...DAYS],five_minutes_modes:["due_in_5_minutes","overdue_5_minutes"],local_only:true});
   }
   if(method!=="POST")return fail("Metode simulasi tidak didukung.",405);
   const body=await request.json().catch(()=>null) as {
@@ -100,7 +101,7 @@ export async function devLoanTimeRoute(
     ]);
     return ok({message:"Tanggal jatuh tempo asli berhasil dipulihkan.",
       loan_id:row.id,due_at:saved.original_due_at,simulated:false,
-      fine_idr:calculateLateFine(saved.original_due_at)});
+      fine_idr:await calculateFineForLoan(db,request,url,row.id,saved.original_due_at)});
   }
   const mode=body?.five_minutes_mode;
   const days=body?.days_late;
@@ -110,7 +111,7 @@ export async function devLoanTimeRoute(
     return fail("Pilih jatuh tempo 5 menit lagi, sudah telat 5 menit, atau telat 1/3/5/7/11 hari.");
   if(mode!==undefined&&!fiveMinutes)
     return fail("Mode simulasi 5 menit tidak valid.");
-  // Running the normal return endpoint AFTER due_at charges exactly Rp50k.
+  // Real loans still use Rp50k/two days; two-minute trials incur flat Rp20k.
   // No system clock override; D1 still keeps all real event timestamps.
   const now=Date.now();
   const dueAt=mode==="due_in_5_minutes"?now+FIVE_MINUTES:
@@ -131,15 +132,17 @@ export async function devLoanTimeRoute(
     db.prepare("UPDATE loan_requests SET due_at=? WHERE id=? AND status='active'").
       bind(dueAt,row.id)
   ]);
+  const trial=await isLocalTwoMinuteLoan(db,request,url,row.id);
+  const firstFine=trial?"Rp20.000":"Rp50.000";
   const message=mode==="due_in_5_minutes"?
-    "Jatuh tempo dalam 5 menit. Sesudah lewat, denda mulai Rp50.000.":
+    "Jatuh tempo dalam 5 menit. Sesudah lewat, denda mulai "+firstFine+".":
     mode==="overdue_5_minutes"?
-      "Buku sudah terlambat 5 menit. Estimasi denda Rp50.000.":
+      "Buku sudah terlambat 5 menit. Estimasi denda "+firstFine+".":
       days===0?"Mode tepat waktu diaktifkan.":
         "Simulasi telat "+days+" hari diaktifkan (LOCAL ONLY).";
   return ok({message,loan_id:row.id,
     original_due_at:saved?.original_due_at??row.due_at,
     due_at:dueAt,days_late:fiveMinutes?null:days,
     five_minutes_mode:fiveMinutes?mode:null,
-    fine_idr:calculateLateFine(dueAt,now),simulated:true});
+    fine_idr:await calculateFineForLoan(db,request,url,row.id,dueAt,now),simulated:true});
 }
