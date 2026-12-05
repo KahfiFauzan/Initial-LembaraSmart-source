@@ -440,6 +440,14 @@ async function main(){
     {notes:"Sampul sobek berat pada pemeriksaan fisik",physically_received:true}),201,
     "Admin submits physical damage report for Owner review").json;
   assert.ok(Number.isInteger(damageRequest.id));
+  mustStatus(await reqAs(admin,"/api/loans/"+cardLoan+"/return-by-member","POST",
+    {member_id:readerId,physically_received:true}),409,
+    "damaged book pending Owner review cannot be returned normally");
+  mustStatus(await reqAs(admin,"/api/loans/return","POST",{copy_code:copy.copy_code}),404,
+    "QR return cannot bypass pending damage approval");
+  assert.equal(mustStatus(await reqAs(reader,"/api/loans","GET"),200,
+    "loan held during damage review").json.data.find(x=>x.id===cardLoan).status,"active");
+
   const beforeDamageBill=mustStatus(await reqAs(reader,"/api/loans/"+cardLoan+"/fine-summary","GET"),200,
     "no damage charge before Owner approval").json.data;
   assert.equal(beforeDamageBill.damage_idr,0);

@@ -16,7 +16,7 @@ assert.match(server, /user\.role!=="owner"/);
 assert.match(server, /book_change_requests/);
 assert.match(server, /status='pending'/);
 assert.match(server, /return stageDamage/);
-assert.match(server, /memberCirculationRoute\(internal,env,user,url,change\.created_at\)/);
+assert.match(server, /memberCirculationRoute\(internal,env,user,new URL\(internal\.url\),change\.created_at\)/);
 assert.match(server, /parseBook/);
 assert.match(server, /getBook\(db,change\.book_id\)/);
 assert.match(migration, /CHECK\(kind IN \('add','edit','damage'\)\)/);
