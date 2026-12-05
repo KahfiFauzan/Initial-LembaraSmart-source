@@ -3,6 +3,7 @@ import { api } from "../../shared/api";
 import type { View } from "../../shared/types";
 import type { Loan } from "../PeminjamanBuku/memberTypes";
 import OwnerAnalyticsPanel from "./OwnerAnalyticsPanel";
+import OwnerBookApprovals from "./OwnerBookApprovals";
 import "./OwnerDashboardPage.css";
 
 /**
@@ -74,6 +75,7 @@ export default function OwnerDashboardPage({ onGo }: { onGo: (view: View) => voi
         <article><span>Anggota</span><strong>{loading ? "—" : members.length}</strong><small>Akun peminjam</small></article>
       </div>
 
+      <OwnerBookApprovals onApproved={() => void refresh()} />
       <OwnerAnalyticsPanel />
 
       <div className="owner-dashboard-columns">
