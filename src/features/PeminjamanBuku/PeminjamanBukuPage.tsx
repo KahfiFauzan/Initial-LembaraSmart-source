@@ -8,6 +8,11 @@ import type { Loan, LossCase, DamageCase } from "./memberTypes";
 import { idr, localDate, statusLabel } from "./memberTypes";
 import "./PeminjamanBukuPage.css";
 
+function remainClock(dueAt:number,now:number){
+  const seconds=Math.max(0,Math.ceil((dueAt-now)/1000));
+  return Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");
+}
+
 /** Reader loan history and staff circulation dashboard. */
 type Props={user:User;focusLoanId?:number|null;refresh:()=>Promise<void>;onOpenFines:()=>void};
 
@@ -20,6 +25,8 @@ export default function PeminjamanBukuPage({user,focusLoanId,refresh,onOpenFines
   const [error,setError]=useState("");
   const [busy,setBusy]=useState(false);
   const [clock,setClock]=useState(Date.now());
+  const localShortTrialActive=loans.some(
+    loan=>loan.status==="active"&&loan.test_duration_minutes===2);
   const load=useCallback(async()=>{
     if(staff)return;
     const [all,losses,dmg]=await Promise.all([
@@ -36,9 +43,9 @@ export default function PeminjamanBukuPage({user,focusLoanId,refresh,onOpenFines
   // book is actually returned or a QR payment is requested.
   useEffect(()=>{
     if(staff)return;
-    const timer=window.setInterval(()=>setClock(Date.now()),15_000);
+    const timer=window.setInterval(()=>setClock(Date.now()),localShortTrialActive?1_000:15_000);
     return ()=>window.clearInterval(timer);
-  },[staff]);
+  },[staff,localShortTrialActive]);
 
   useEffect(()=>{void load().catch(cause=>{
     setError(cause instanceof Error?cause.message:"Data peminjaman gagal dimuat.");
@@ -91,6 +98,10 @@ export default function PeminjamanBukuPage({user,focusLoanId,refresh,onOpenFines
                 <p><span>Nomor transaksi</span><b>#{loan.id}</b></p>
                 <p><span>Kode eksemplar</span><b>{loan.copy_code??"Belum diberikan"}</b></p>
                 <p><span>Mulai pinjam</span><b>{localDate(loan.issued_at)}</b></p>
+                {loan.test_duration_minutes===2&&<p>
+                  <span>Durasi peminjaman</span>
+                  <b>2 menit · UJI LOKAL</b>
+                </p>}
                 <p><span>Batas pengembalian</span><b>{localDate(loan.due_at)}</b></p>
                 <p><span>{loan.status==="returned"?"Denda tercatat":"Estimasi denda keterlambatan"}</span>
                   <b>{loan.status==="returned"?idr(loan.fine_idr):
@@ -101,7 +112,9 @@ export default function PeminjamanBukuPage({user,focusLoanId,refresh,onOpenFines
                 {loan.status==="active"&&loan.due_at!==null&&loan.due_at>clock&&
                   loan.due_at-clock<=3600000&&<p>
                     <span>Waktu menuju jatuh tempo</span>
-                    <b>{Math.ceil((loan.due_at-clock)/60000)} menit lagi</b>
+                    <b>{loan.test_duration_minutes===2?
+                      remainClock(loan.due_at,clock):
+                      Math.ceil((loan.due_at-clock)/60000)+" menit lagi"}</b>
                   </p>}
               </div>
               {damages.filter(item=>item.loan_id===loan.id).map(item=><div className="ls-cv-replacement" key={item.id}>
