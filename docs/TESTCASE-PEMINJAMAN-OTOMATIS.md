@@ -99,3 +99,30 @@ angka pada tabel di atas adalah **nominal saat testcase baru dibuat**.
 - Kalau mau testcase kembali ke kondisi awal setelah mengubahnya, gunakan
   cadangan D1 lokal sebelum tester bekerja atau gunakan DB lokal baru.
   Seed ulang tidak menghapus perubahan simulasi yang sudah diproses.
+
+
+## Menghapus semua testcase setelah mencoba di localhost
+
+Sesudah selesai melihat dashboard User/Admin/Owner, **jangan** reset seluruh
+database D1. Perintah di bawah menghapus hanya 25 pinjaman fixture, buku
+`[TEST]`, salinan fisiknya, pembayaran simulasi, dan tujuh akun `@demo.invalid`.
+
+```powershell
+npm run seed:testcases:clean
+```
+
+Sebelum menghapus, skrip membuat **backup D1 lokal** dalam
+`Documents/LembaraSmart-D1-Backups`. Ia hanya menggunakan `--local`, dan
+menolak cleanup jika akun tester sudah kamu pakai untuk meminjam buku
+sungguhan, mengelola transaksi nyata, atau akun asli memiliki pinjaman
+pada buku `[TEST]`. Periksa kasus itu secara manual terlebih dulu;
+**jangan memaksa penghapusan**.
+
+Backup disimpan, bukan otomatis dihapus. Password dan transaksi nyata
+tidak dipindahkan ke backup remote. Setelah selesai, refresh
+`http://localhost:5173`. Owner/Admin asli, katalog asli, rak,
+dan pinjaman di luar testcase tetap ada.
+
+> Untuk mengisi kembali testcase setelah dibersihkan, jalankan
+> `npm run seed:testcases` lagi. Akan dibuat akun dan password TEST baru.
+
