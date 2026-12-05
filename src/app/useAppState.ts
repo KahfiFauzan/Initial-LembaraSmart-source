@@ -153,7 +153,7 @@ export function useAppState() {
 
   // Close login/register back to the public homepage when there is no OTP step.
   useEffect(()=>{
-    if(user||authMode||forgotOpen||pendingLoginEmail||registerEmail)return;
+    if(loading||user||authMode||forgotOpen||pendingLoginEmail||registerEmail)return;
     const path=window.location.pathname;
     const route=appViewFromPath(path);
     if(authModeFromPath(path)||forgotPasswordFromPath(path)||
@@ -161,7 +161,7 @@ export function useAppState() {
       window.history.replaceState({lsView:"home"},"","/");
       setViewState("home");
     }
-  },[user,authMode,forgotOpen,pendingLoginEmail,registerEmail]);
+  },[loading,user,authMode,forgotOpen,pendingLoginEmail,registerEmail]);
 
   const [detailsBackView, setDetailsBackView] = useState<"home" | "catalog" | "favorites">("home");
   const [selectedLoanId, setSelectedLoanId] = useState<number | null>(null);
