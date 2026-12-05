@@ -108,6 +108,10 @@ async function main(){
   console.log("Security test target: " + host + " only; no public URLs.");
   console.log("Applying isolated D1 migrations...");
   wrangler(["d1","migrations","apply","lembarasmart-db","--local"]);
+  // The initial migration is schema-only; populate disposable test fixtures
+  // explicitly inside this isolated Worker+D1 test environment.
+  console.log("Seeding three test-only catalog books...");
+  wrangler(["d1","execute","lembarasmart-db","--local","--file",join("tests","fixtures","initial-books.sql")]);
   console.log("Seeding test-only accounts...");
   seed();
   console.log("Launching local Worker server...");

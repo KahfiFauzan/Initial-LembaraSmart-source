@@ -12,6 +12,12 @@ for sql in sorted(MIGRATIONS.glob("*.sql")):
         break
     DB.executescript(sql.read_text(encoding="utf-8"))
 
+# The initial migration creates ONLY the schema. Fixture books are loaded in
+# this disposable in-memory test database, never into a user or remote D1.
+assert DB.execute("SELECT COUNT(*) FROM books").fetchone()[0] == 0
+DB.executescript((ROOT / "tests" / "fixtures" / "initial-books.sql").read_text(encoding="utf-8"))
+assert DB.execute("SELECT COUNT(*) FROM books").fetchone()[0] == 3
+
 DB.execute(
     "INSERT INTO users (display_name,email,password_hash,password_salt,role) VALUES (?,?,?,?,?)",
     ("Example Reader", "reader@example.invalid", "demo", "demo", "user"),
