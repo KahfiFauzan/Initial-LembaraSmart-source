@@ -135,26 +135,28 @@ export default function LibraryFines({user,loans}:Props) {
         {fine.balance_idr>0&&<>
           {qris?.configured?
             <div className="ls-fines-pay-image">
-              <strong>QRIS statis {qris.using_default?"default":"pilihan Owner"} — {qris.merchant_name}</strong>
-              {qris.using_default?<DefaultMerchantQris/>:
-                qris.image_data_url?<img src={qris.image_data_url} alt="QRIS statis pilihan Owner"/>:
-                <p>Gambar QRIS belum tersedia.</p>}
-              <p>Masukkan nominal tagihan <b>{idr(fine.balance_idr)}</b> secara manual
-                saat memindai QRIS melalui aplikasi pembayaran. Pembayaran belum
-                otomatis terdeteksi di LembaraSmart.</p>
-              {autoQr&&<details className="ls-qris-experiment">
-                <summary>Lihat pratinjau QRIS nominal otomatis (MODE UJI)</summary>
-                <div className="ls-qris-test-preview">
-                  <strong>Pratinjau eksperimen: {idr(autoQr.amount_idr)}</strong>
-                  <QRCodeSVG value={autoQr.qris_payload} size={242} level="M" marginSize={3}
-                    fgColor="#112D46" bgColor="#FFFFFF"/>
-                  <p>Merchant: <b>{autoQr.merchant_name}</b>.
-                    Nominal mengikuti tagihan dari database.</p>
-                  <p><strong>Bukan QRIS dinamis resmi.</strong>
-                    Jangan gunakan QRIS pratinjau untuk transfer uang sungguhan.
-                    Penerimaan merchant tidak dijamin.</p>
-                </div>
-              </details>}
+              {autoQr&&<div className="ls-qris-test-preview">
+                <span>QRIS NOMINAL OTOMATIS · MODE UJI</span>
+                <strong>{idr(autoQr.amount_idr)}</strong>
+                <QRCodeSVG value={autoQr.qris_payload} size={242} level="M" marginSize={4}
+                  fgColor="#111111" bgColor="#FFFFFF"/>
+                <p>Merchant: <b>{autoQr.merchant_name}</b>. Nominal dari tagihan
+                  database, bukan diisi pengguna.</p>
+                <p><strong>Pratinjau saja, bukan QRIS dinamis resmi GoPay.</strong>
+                  Jangan lakukan transfer sungguhan lewat QR mode uji;
+                  penerimaan transaksi tidak dijamin.</p>
+              </div>}
+              <details className="ls-qris-experiment" open={!autoQr}>
+                <summary>QRIS statis asli REXXAZ STORE / pilihan Owner
+                  (nominal diisi manual)</summary>
+                <strong>QRIS pembayaran: {qris.merchant_name}</strong>
+                {qris.using_default?<DefaultMerchantQris/>:
+                  qris.image_data_url?<img src={qris.image_data_url} alt="QRIS statis pilihan Owner"/>:
+                  <p>Gambar QRIS belum tersedia.</p>}
+                <p>Jika hendak membayar sungguhan, gunakan QRIS statis asli.
+                  Masukkan nominal <b>{idr(fine.balance_idr)}</b> secara manual
+                  di aplikasi pembayaran dan periksa nama merchant.</p>
+              </details>
               {qrisMessage&&<small>{qrisMessage}</small>}
             </div>:
             <p className="ls-flow-warning">QRIS merchant belum tersedia. Hubungi Owner.</p>}
