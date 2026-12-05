@@ -11,6 +11,14 @@
 .ls-return-choice>span{display:grid;gap:5px}
 .ls-return-choice strong{font-size:12px;color:var(--ls-navy)}
 .ls-return-choice small{font-size:11px;color:var(--ls-muted);line-height:1.5}
+
+/* Scope radio controls inside the return cards. Generic circulation inputs are width:100%,
+   which otherwise pushes the condition descriptions outside their cards. */
+.ls-return-choices .ls-return-choice{display:flex;align-items:flex-start;min-width:0;margin:0;gap:10px}
+.ls-return-choices .ls-return-choice>input[type="radio"]{display:block;box-sizing:border-box;width:16px;min-width:16px;height:16px;flex:0 0 16px;margin:2px 0 0;padding:0;border:0;background:transparent;accent-color:var(--ls-blue)}
+.ls-return-choices .ls-return-choice>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.ls-return-choices .ls-return-choice strong,.ls-return-choices .ls-return-choice small{display:block}
+
 .ls-return-bill{border:1px solid var(--ls-border);background:var(--ls-elevated);border-radius:8px;padding:15px;display:grid;gap:12px}
 .ls-return-bill>span{font-weight:800;font-size:10px;letter-spacing:.1em;color:var(--ls-blue)}
 .ls-return-bill dl{display:grid;gap:9px;margin:0}
