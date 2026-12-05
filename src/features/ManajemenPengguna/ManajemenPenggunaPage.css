@@ -242,3 +242,6 @@
 :root[data-theme="dark"] .owner-table td{border-color:var(--ls-border)}
 @media(max-width:980px){.owner-create-form{grid-template-columns:1fr 1fr}.owner-create-form .button{grid-column:1/-1}}
 @media(max-width:650px){.owner-create-panel{padding:17px}.owner-create-form{grid-template-columns:1fr}.owner-create-form .button{grid-column:auto}}
+
+.owner-create-identity{display:inline-flex;flex-wrap:wrap;gap:5px;margin:8px 0 0!important;padding:8px 11px;border:1px solid var(--ls-border);border-radius:7px;background:var(--ls-elevated);color:var(--ls-muted);font-size:11px;overflow-wrap:anywhere}
+.owner-create-identity strong{color:var(--ls-navy)}

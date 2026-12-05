@@ -26,7 +26,7 @@ type MemberResponse = {
   data?: Member[];
 };
 
-export default function ManajemenPenggunaPage() {
+export default function ManajemenPenggunaPage({ currentOwnerEmail }: { currentOwnerEmail: string }) {
   const [members, setMembers] =
     useState<Member[]>([]);
 
@@ -298,8 +298,10 @@ export default function ManajemenPenggunaPage() {
         <div className="owner-create-heading">
           <span className="owner-eyebrow">KELOLA OWNER</span>
           <h3 id="owner-create-title">Tambah Owner</h3>
-          <p>Pilih akun yang sudah terdaftar dan aktif. Demi keamanan, konfirmasi password Owner saat ini.
-            Akun dummy tidak bisa dipromosikan dan Owner baru perlu login kembali.</p>
+          <p>Pilih akun yang sudah terdaftar dan aktif. Demi keamanan, konfirmasi password LembaraSmart
+            milik Owner yang sedang login, bukan password calon Owner. Akun dummy tidak bisa dipromosikan
+            dan Owner baru perlu login kembali.</p>
+          <p className="owner-create-identity">Owner yang sedang login: <strong>{currentOwnerEmail}</strong></p>
         </div>
         <form className="owner-create-form" onSubmit={event=>{event.preventDefault();void addOwner();}}>
           <div>
@@ -313,10 +315,10 @@ export default function ManajemenPenggunaPage() {
             </select>
           </div>
           <div>
-            <label htmlFor="owner-confirm-password">Password Owner kamu</label>
+            <label htmlFor="owner-confirm-password">Password akun Owner yang sedang login</label>
             <input id="owner-confirm-password" type="password" value={ownerPassword}
               onChange={event=>setOwnerPassword(event.target.value)} minLength={10} maxLength={128}
-              autoComplete="current-password" placeholder="Konfirmasi password untuk menambahkan Owner"
+              autoComplete="current-password" placeholder="Masukkan password Owner saat ini"
               required disabled={addingOwner} />
           </div>
           <button className="button button-primary" type="submit"

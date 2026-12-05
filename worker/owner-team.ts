@@ -49,9 +49,13 @@ export async function ownerTeamRoute(request:Request,env:Env,user:Person,url:URL
   if(!await rateLimit(env.DB,user.id))return fail("Terlalu banyak percobaan. Coba lagi dalam 15 menit.",429);
   const actor=await env.DB.prepare("SELECT password_hash,password_salt FROM users WHERE id=?")
     .bind(user.id).first<{password_hash:string;password_salt:string}>();
-  if(!actor || !await verifyPassword(password,actor.password_salt,actor.password_hash)){
+  if(!actor)return fail("Akun Owner tidak ditemukan.",404);
+  if(!/^[a-f0-9]{64}$/i.test(actor.password_hash)){
+    return fail("Akun Owner ini belum memiliki password LembaraSmart. Atur melalui verifikasi email sebelum menambah Owner.",409);
+  }
+  if(!await verifyPassword(password,actor.password_salt,actor.password_hash)){
     await rateLimit(env.DB,user.id,true);
-    return fail("Konfirmasi password Owner tidak cocok.",403);
+    return fail("Password akun Owner yang sedang login tidak cocok. Gunakan password LembaraSmart akun ini, bukan akun calon Owner.",403);
   }
   const target=await env.DB.prepare(`SELECT u.email,u.must_complete_setup,
       CASE WHEN oa.user_id IS NOT NULL THEN 'owner' ELSE u.role END AS role

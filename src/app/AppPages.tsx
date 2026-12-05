@@ -282,7 +282,7 @@ export default function AppPages({ state, loginAuthActions, manajemenBukuActions
             <ManajemenBukuPage adminBooks={adminBooks} busy={busy} uploadingId={uploadingId} formOpen={formOpen} setFormOpen={setFormOpen} editId={editId} bookForm={bookForm} setBookForm={setBookForm} newCover={newCover} setNewCover={setNewCover} preview={preview} setError={setError} startAdd={startAdd} startEdit={startEdit} saveBook={saveBook} changeArchive={changeArchive} changeExistingCover={changeExistingCover} />
           )}
         {view === "owner" && user?.role === "owner" && (
-          <ManajemenPenggunaPage />
+          <ManajemenPenggunaPage currentOwnerEmail={user.email} />
         )}
         </>)}
       </main>

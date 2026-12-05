@@ -1,0 +1,16 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+const read=p=>readFileSync(p,"utf8");
+const page=read("src/features/ManajemenPengguna/ManajemenPenggunaPage.tsx");
+const parent=read("src/app/AppPages.tsx");
+const route=read("worker/owner-team.ts");
+const seed=read("scripts/seed-local-accounts.cjs");
+assert.match(parent, /<ManajemenPenggunaPage currentOwnerEmail=\{user\.email\}/);
+assert.match(page, /Owner yang sedang login:/);
+assert.match(page, /bukan password calon Owner/);
+assert.match(page, /jsonRequest\("POST",\{password:ownerPassword\}\)/);
+assert.match(route, /verifyPassword\(password,actor\.password_salt,actor\.password_hash\)/);
+assert.match(route, /iterations:210_000/);
+assert.match(route, /belum memiliki password LembaraSmart/);
+assert.match(seed, /crypto\.pbkdf2Sync\(password, salt, 210000, 32, 'sha256'\)/);
+console.log("PASS: Owner confirmation prompts for current Owner account password with matching PBKDF2 scheme.");
