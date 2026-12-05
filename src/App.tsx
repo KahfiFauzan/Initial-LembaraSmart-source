@@ -25,6 +25,8 @@ import AuthPanel from "./features/auth/AuthPanel";
 import CatalogPage from "./features/catalog/CatalogPage";
 import BookDetail from "./features/catalog/BookDetail";
 import HomePage from "./features/home/HomePage";
+import WelcomePanel from "./features/home/WelcomePanel";
+import ProfilePage from "./features/account/ProfilePage";
 import BookManager from "./features/admin/BookManager";
 import ForgotPassword from "./features/auth/ForgotPassword";
 import OwnerUsers from "./features/owner/OwnerUsers";
@@ -56,6 +58,7 @@ export default function App() {
   const [pendingLoginDelivery, setPendingLoginDelivery] = useState<"local"|"email"|null>(null);
   const [user, setUser] =
     useState<User | null>(null);
+  const [welcomeMember, setWelcomeMember] = useState<User | null>(null);
   const [, setGoogleLinked] = useState(false);
   const [setupRequired, setSetupRequired] = useState(false);
   const [adminInviteToken, setAdminInviteToken] = useState("");
@@ -361,6 +364,7 @@ export default function App() {
       } else {
         if (!result.user) throw new Error("Akun dari backend belum diterima.");
         setUser(result.user);
+        setWelcomeMember(result.new_account ? result.user : null);
         const me = await api("/api/auth/me");
         setSetupRequired(Boolean(me.setup_required));
         setGoogleLinked(true);
@@ -396,6 +400,7 @@ export default function App() {
       });
 
       setUser(null);
+      setWelcomeMember(null);
       setGoogleLinked(false);
       setSetupRequired(false);
       setFavorites([]);
@@ -802,12 +807,13 @@ export default function App() {
 
   return (
     <div className="site">
-      <SiteHeader user={user} setupRequired={setupRequired} view={view} busy={busy} setView={setView} setFormOpen={setFormOpen} onLogin={() => {resetMessages();setAuthMode("login");setForgotOpen(false);}} onLogout={() => void logout()} onViewLoan={(id) => { setSelectedLoanId(id); setView("loans"); }} />
+      <SiteHeader user={user} setupRequired={setupRequired} view={view} busy={busy} setView={setView} setFormOpen={setFormOpen} onLogin={() => {resetMessages();setAuthMode("login");setForgotOpen(false);}} onLogout={() => void logout()} onProfile={() => {resetMessages();setAuthMode(null);setForgotOpen(false);setView("profile");window.scrollTo({top:0,behavior:"smooth"});}} onViewLoan={(id) => { setSelectedLoanId(id); setView("loans"); }} />
 
       <main className="main">
         {setupRequired && user ? (
           <AccountSetup user={user} onComplete={() => {
             setUser(null);
+            setWelcomeMember(null);
             setGoogleLinked(false);
             setSetupRequired(false);
             setFavorites([]);
@@ -879,13 +885,35 @@ export default function App() {
         {registerEmail && !user && (
           <VerifyRegistration email={registerEmail} delivery={registrationDelivery} onBack={() => {setRegisterEmail("");setRegistrationDelivery(null);setAuthMode("login");resetMessages();}} onVerified={async (account) => {
             setUser(account);setGoogleLinked(false);setRegisterEmail("");setRegistrationDelivery(null);setAuthForm({display_name:"",email:"",password:""});
-            await loadFavorites();setMessage(`Akun berhasil diverifikasi. Selamat datang, ${account.display_name}!`);
+            await loadFavorites();setWelcomeMember(account);setView("home");setMessage(`Akun berhasil diverifikasi. Selamat datang, ${account.display_name}!`);
           }} />
         )}
 
         {/* FORM LOGIN / REGISTER */}
         {authMode && !user && !registerEmail && !pendingLoginEmail && (
           <AuthPanel authMode={authMode} authForm={authForm} setAuthForm={setAuthForm} busy={busy} handleAuth={handleAuth} setAuthMode={setAuthMode} setForgotOpen={setForgotOpen} resetMessages={resetMessages} handleGoogle={() => handleGoogle(false)} />
+        )}
+
+        {view === "home" && user && !setupRequired && welcomeMember?.id === user.id && (
+          <WelcomePanel member={user}
+            onExplore={() => {setWelcomeMember(null);setQuery("");setCategory("Semua");setView("catalog");}}
+            onFavorites={() => {setWelcomeMember(null);setQuery("");setCategory("Semua");setView("favorites");}}
+            onClose={() => setWelcomeMember(null)}
+          />
+        )}
+
+        {view === "profile" && user && (
+          <ProfilePage user={user} onUserUpdated={updated => setUser(updated)}
+            onPasswordChanged={() => {
+              setUser(null);setWelcomeMember(null);setGoogleLinked(false);
+              setSetupRequired(false);setFavorites([]);setAdminBooks([]);
+              setView("home");setForgotOpen(false);setAuthMode("login");
+              setAuthForm({display_name:"",email:"",password:""});
+              resetMessages();
+              setMessage("Password LembaraSmart berhasil diperbarui. Semua sesi lama sudah ditutup. Silakan login kembali.");
+            }}
+            onBack={() => setView("home")}
+          />
         )}
 
         {view === "home" && (
