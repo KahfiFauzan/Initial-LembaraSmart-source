@@ -126,3 +126,11 @@
 .ls-qris-test-preview>p{max-width:420px;font-size:11px;line-height:1.8;color:var(--ls-muted);margin:0}
 .ls-qris-test-preview>small{font-size:11px;color:var(--ls-muted);line-height:1.6}
 .ls-qris-test-preview p>strong{color:var(--ls-danger)}
+
+/* Loans page links out to payments instead of embedding a second workflow. */
+.ls-cv-payment-link{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;background:var(--ls-paper);border:1px solid var(--ls-border);border-radius:9px;padding:17px 19px;margin:0 0 22px}
+.ls-cv-payment-link>div{flex:1 1 290px}
+.ls-cv-payment-link strong{font-size:12px;color:var(--ls-navy)}
+.ls-cv-payment-link p{font-size:11px;line-height:1.7;color:var(--ls-muted);margin:7px 0 0}
+.ls-cv-payment-link button{border:1px solid var(--ls-brand-navy);background:var(--ls-brand-navy);color:white;padding:11px 14px;border-radius:7px;font-weight:750;font-size:11px;cursor:pointer}
+.ls-cv-payment-link button:focus-visible{outline:2px solid var(--ls-blue);outline-offset:2px}
