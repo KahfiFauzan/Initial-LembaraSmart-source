@@ -14,6 +14,10 @@ import "./QrisSettingsPage.css";
 export default function QrisSettingsPage({onFines}:{onFines:()=>void}) {
   const [settings,setSettings]=useState<QrisSettings|null>(null);
   const [sample,setSample]=useState<QrisAmountPreview|null>(null);
+  const [previewAmount,setPreviewAmount]=useState("150000");
+  const amountValue=Number(previewAmount);
+  const validAmount=/^[1-9]\\d*$/.test(previewAmount)&&Number.isSafeInteger(amountValue)&&
+    amountValue>=1000&&amountValue<=100_000_000;
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
@@ -61,9 +65,11 @@ export default function QrisSettingsPage({onFines}:{onFines:()=>void}) {
   }
 
   async function testAmount(){
+    if(!validAmount){setError("Nominal uji harus Rp1.000 sampai Rp100.000.000.");return;}
     setBusy(true);setError("");setSample(null);
     try{
-      const result=await api<QrisAmountPreview>("/api/library-qris/experimental-preview");
+      const result=await api<QrisAmountPreview>(
+        "/api/library-qris/experimental-preview?amount_idr="+encodeURIComponent(previewAmount));
       setSample(result.data??null);
     }catch(cause){
       setError(cause instanceof Error?cause.message:"Uji QRIS bernominal belum dapat ditampilkan.");
@@ -107,8 +113,35 @@ export default function QrisSettingsPage({onFines}:{onFines:()=>void}) {
         <div id={readerId} className="ls-merchant-scanner" aria-hidden="true"/>
         <p className="ls-merchant-help">Jangan unggah kode QR kartu anggota atau label buku di sini.
           Keduanya berbeda dari QRIS yang dipakai untuk pembayaran.</p>
-        {settings?.experimental_amount_ready&&<button className="ls-merchant-test" type="button" disabled={busy}
-          onClick={()=>void testAmount()}>{busy?"Memuat...":"Uji pratinjau nominal Rp150.000"}</button>}
+        {settings?.experimental_amount_ready&&<div className="ls-merchant-amount-test">
+          <h3>Uji QRIS dengan nominal pilihan</h3>
+          <p>Nominal ini hanya untuk mencoba apakah QR dapat dipindai.
+            Tidak mengubah denda atau tagihan anggota.</p>
+          <div className="ls-merchant-amount-picks" role="group" aria-label="Contoh nominal">
+            {[50000,100000,150000,200000,250000,300000].map(value=>
+              <button key={value} type="button" disabled={busy}
+                aria-pressed={previewAmount===String(value)}
+                onClick={()=>{setPreviewAmount(String(value));setSample(null);setError("");}}>
+                {idr(value)}
+              </button>)}
+          </div>
+          <label className="ls-merchant-amount-label" htmlFor="ls-merchant-custom-amount">
+            Atau masukkan nominal sendiri (rupiah)
+            <input id="ls-merchant-custom-amount" type="number"
+              inputMode="numeric" min={1000} max={100000000} step={1}
+              value={previewAmount} disabled={busy}
+              onChange={event=>{
+                setPreviewAmount(event.currentTarget.value);setSample(null);setError("");
+              }}/>
+          </label>
+          {!validAmount&&<p className="ls-merchant-amount-warning">
+            Masukkan nominal bulat antara Rp1.000 dan Rp100.000.000.</p>}
+          <button className="ls-merchant-test" type="button" disabled={busy||!validAmount}
+            onClick={()=>void testAmount()}>{busy?"Membuat QR...":
+              "Generate QRIS uji "+(validAmount?idr(amountValue):"")}</button>
+          <small>Pratinjau nominal otomatis ini bukan QRIS dinamis resmi GoPay.
+            QRIS statis asli di sebelah kanan tetap digunakan untuk pembayaran sungguhan.</small>
+        </div>}
       </section>
 
       <aside className="ls-merchant-panel ls-merchant-preview" aria-label="Pratinjau QRIS merchant">
