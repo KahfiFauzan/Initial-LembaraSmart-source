@@ -30,13 +30,16 @@ export function useAppState() {
   const [, setGoogleLinked] = useState(false);
   const [setupRequired, setSetupRequired] = useState(false);
   const [adminInviteToken, setAdminInviteToken] = useState("");
+  const [ownerInviteToken, setOwnerInviteToken] = useState("");
 
   // Invitation link uses URL fragment; remove it from the browser address bar.
   useEffect(() => {
     const params = new URLSearchParams(window.location.hash.slice(1));
-    const token = params.get("admin_invite") || "";
-    if (token) {
-      setAdminInviteToken(token);
+    const adminToken = params.get("admin_invite") || "";
+    const ownerToken = params.get("owner_invite") || "";
+    if (adminToken || ownerToken) {
+      setAdminInviteToken(adminToken);
+      setOwnerInviteToken(ownerToken);
       window.history.replaceState(null, "", window.location.pathname + window.location.search);
     }
   }, []);
@@ -244,6 +247,8 @@ export function useAppState() {
     setSetupRequired,
     adminInviteToken,
     setAdminInviteToken,
+    ownerInviteToken,
+    setOwnerInviteToken,
     view,
     setView,
     authMode,
