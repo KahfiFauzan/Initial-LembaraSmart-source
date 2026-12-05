@@ -5,6 +5,8 @@ import {readImageCode} from "../PeminjamanBuku/imageCodeReader";
 import {api, jsonRequest} from "../../shared/api";
 import type {QrisAmountPreview, QrisSettings} from "../PeminjamanBuku/memberTypes";
 import {idr, localDate} from "../PeminjamanBuku/memberTypes";
+import {QRIS_FINE_GROUPS,QRIS_FINE_PRESETS,qrisFinePresetsFor} from "./qrisFineCategories";
+import type {QrisFineCategoryId,QrisFinePreset} from "./qrisFineCategories";
 import "./QrisSettingsPage.css";
 
 /**
@@ -14,7 +16,23 @@ import "./QrisSettingsPage.css";
 export default function QrisSettingsPage({onFines}:{onFines:()=>void}) {
   const [settings,setSettings]=useState<QrisSettings|null>(null);
   const [sample,setSample]=useState<QrisAmountPreview|null>(null);
-  const [previewAmount,setPreviewAmount]=useState("150000");
+  const [previewCategory,setPreviewCategory]=useState<QrisFineCategoryId>("overdue");
+  const [selectedPresetId,setSelectedPresetId]=useState<string|null>("late-1-2");
+  const [previewAmount,setPreviewAmount]=useState("50000");
+  const selectedPreset=QRIS_FINE_PRESETS.find(item=>item.id===selectedPresetId);
+  const visiblePresets=qrisFinePresetsFor(previewCategory);
+  function choosePreset(preset:QrisFinePreset){
+    setSelectedPresetId(preset.id);
+    setPreviewAmount(String(preset.amountIdr));
+    setSample(null);setError("");
+  }
+  function chooseCategory(category:QrisFineCategoryId){
+    setPreviewCategory(category);
+    setSample(null);setError("");
+    const first=qrisFinePresetsFor(category)[0];
+    if(first)choosePreset(first);
+    else setSelectedPresetId(null);
+  }
   const amountValue=Number(previewAmount);
   const validAmount=/^[1-9]\d*$/.test(previewAmount)&&Number.isSafeInteger(amountValue)&&
     amountValue>=1000&&amountValue<=100_000_000;
@@ -114,26 +132,49 @@ export default function QrisSettingsPage({onFines}:{onFines:()=>void}) {
         <p className="ls-merchant-help">Jangan unggah kode QR kartu anggota atau label buku di sini.
           Keduanya berbeda dari QRIS yang dipakai untuk pembayaran.</p>
         {settings?.experimental_amount_ready&&<div className="ls-merchant-amount-test">
-          <h3>Uji QRIS dengan nominal pilihan</h3>
-          <p>Nominal ini hanya untuk mencoba apakah QR dapat dipindai.
-            Tidak mengubah denda atau tagihan anggota.</p>
-          <div className="ls-merchant-amount-picks" role="group" aria-label="Contoh nominal">
-            {[50000,100000,150000,200000,250000,300000].map(value=>
-              <button key={value} type="button" disabled={busy}
-                aria-pressed={previewAmount===String(value)}
-                onClick={()=>{setPreviewAmount(String(value));setSample(null);setError("");}}>
-                {idr(value)}
-              </button>)}
+          <h3>Pilih kategori denda untuk generate QRIS</h3>
+          <p>Tiap kategori langsung punya tarif. Pilih kasusnya, nominal akan terisi
+            otomatis dari kebijakan LembaraSmart. Ini hanya pratinjau QRIS,
+            bukan pengaturan tarif baru atau tagihan anggota.</p>
+          <div className="ls-merchant-fine-tabs" role="group" aria-label="Jenis denda atau kompensasi">
+            {QRIS_FINE_GROUPS.map(group=><button key={group.id}
+              type="button" disabled={busy}
+              className={previewCategory===group.id?"is-current":""}
+              aria-pressed={previewCategory===group.id}
+              onClick={()=>chooseCategory(group.id)}>{group.title}</button>)}
           </div>
-          <label className="ls-merchant-amount-label" htmlFor="ls-merchant-custom-amount">
-            Atau masukkan nominal sendiri (rupiah)
+          <p className="ls-merchant-fine-description">
+            {QRIS_FINE_GROUPS.find(group=>group.id===previewCategory)?.description}
+          </p>
+          {previewCategory!=="custom"&&<div className="ls-merchant-fine-presets"
+            role="group" aria-label="Tarif tetap berdasarkan kategori denda">
+            {visiblePresets.map(preset=><button key={preset.id} type="button"
+              className="ls-merchant-fine-preset"
+              aria-pressed={selectedPresetId===preset.id}
+              disabled={busy} onClick={()=>choosePreset(preset)}>
+              <span className="ls-merchant-fine-preset-text">
+                <strong>{preset.title}</strong>
+                <small>{preset.description}</small>
+              </span>
+              <b>{idr(preset.amountIdr)}</b>
+            </button>)}
+          </div>}
+          {previewCategory==="custom"&&<label className="ls-merchant-amount-label"
+            htmlFor="ls-merchant-custom-amount">
+            Masukkan nominal sendiri (rupiah)
             <input id="ls-merchant-custom-amount" type="number"
               inputMode="numeric" min={1000} max={100000000} step={1}
               value={previewAmount} disabled={busy}
               onChange={event=>{
-                setPreviewAmount(event.currentTarget.value);setSample(null);setError("");
+                setPreviewAmount(event.currentTarget.value);
+                setSelectedPresetId(null);
+                setSample(null);setError("");
               }}/>
-          </label>
+          </label>}
+          <div className="ls-merchant-fine-summary" aria-live="polite">
+            <span>{selectedPreset?.title??"Nominal pilihan sendiri"}</span>
+            <strong>{validAmount?idr(amountValue):"Nominal belum valid"}</strong>
+          </div>
           {!validAmount&&<p className="ls-merchant-amount-warning">
             Masukkan nominal bulat antara Rp1.000 dan Rp100.000.000.</p>}
           <button className="ls-merchant-test" type="button" disabled={busy||!validAmount}
@@ -153,6 +194,7 @@ export default function QrisSettingsPage({onFines}:{onFines:()=>void}) {
           bukan kode pembayaran dummy. QR digambar ulang sebagai vektor agar tetap tajam.</p>}
         {sample&&<div className="ls-merchant-trial">
           <strong>Pratinjau eksperimen: {idr(sample.amount_idr)}</strong>
+          <span className="ls-merchant-trial-category">Kategori: {selectedPreset?.title??"Nominal pilihan sendiri"}</span>
           <div className="ls-merchant-qr">
             <QRCodeSVG value={sample.qris_payload} size={230} level="M" marginSize={3} fgColor="#112D46" bgColor="#FFFFFF"/>
           </div>
