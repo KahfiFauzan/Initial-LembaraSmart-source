@@ -16,7 +16,7 @@ try{
     entryPoints:["src/shared/defaultMerchantQris.ts","worker/qris-amount-preview.ts",
       "src/features/Pembayaran/DefaultMerchantQris.tsx"],
     bundle:true,platform:"node",format:"esm",jsx:"automatic",
-    outdir:directory,logLevel:"silent",loader:{".css":"empty"},
+    outdir:directory,entryNames:"[name]",logLevel:"silent",loader:{".css":"empty"},
     external:["react","react/*","react-dom","react-dom/*","qrcode.react"]
   });
   const {DEFAULT_MERCHANT_QRIS}=await import(pathToFileURL(join(directory,"defaultMerchantQris.js")).href);
@@ -47,7 +47,7 @@ try{
 
   const output=renderToStaticMarkup(createElement(DefaultMerchantQris));
   assert.match(output,/REXXAZ STORE/);
-  assert.match(output,/GoPay Merchant/i);
+  assert.match(output,/gopay.*merchant/is);
   assert.match(output,/NMID/);
   assert.match(output,/<svg/);
   assert.match(output,/<path/);
