@@ -1,0 +1,45 @@
+/** Static navigation and copy-to-shelf workflow regression; no production data. */
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+const read=path=>readFileSync(path,"utf8");
+const types=read("src/shared/types.ts");
+const pages=read("src/app/AppPages.tsx");
+const header=read("src/components/layout/SiteHeader.tsx");
+const owner=read("src/features/Owner/OwnerDashboardPage.tsx");
+const admin=read("src/features/Admin/AdminDashboardPage.tsx");
+const reports=read("src/features/Owner/OwnerReportsPage.tsx");
+const chart=read("src/features/Owner/OwnerAnalyticsPanel.tsx");
+const guide=read("src/features/LibraryWorkflow/LibraryWorkflowGuide.tsx");
+const racks=read("src/features/RakBuku/RakBukuPage.tsx");
+const rackGuide=read("src/features/RakBuku/RackGuide.tsx");
+const bookManager=read("src/features/ManajemenBuku/ManajemenBukuPage.tsx");
+const proposals=read("src/features/Admin/AdminBookProposals.tsx");
+
+assert.match(types, /"owner-reports"/);
+assert.match(header, /Grafik Peminjaman"[\s\S]*"owner-reports"/);
+assert.match(pages, /view === "owner-reports" && user\?\.role === "owner"/);
+assert.doesNotMatch(admin,/owner-reports|OwnerAnalyticsPanel|OwnerReportsPage/);
+assert.match(owner, /LibraryWorkflowGuide role="owner"/);
+assert.match(admin, /LibraryWorkflowGuide role="admin"/);
+assert.match(guide, /onAddBook/);
+assert.match(guide, /Tambah buku dulu/);
+assert.match(guide, /Rak Fisik adalah lokasi buku asli/);
+assert.match(guide, /Lihat Grafik Peminjaman/);
+assert.match(reports, /OwnerAnalyticsPanel/);
+assert.match(chart, /"daily".*"weekly".*"monthly".*"yearly"/s);
+assert.match(chart, /owner-analytics-table/);
+assert.match(pages, /startAdd\(\);setView\("admin"\)/,
+  "Owner's add-book action should open actual new-book form");
+assert.match(pages, /onOpenRacks=\{\(\) => setView\("racks"\)\}/);
+assert.match(bookManager, /onOpenRacks/);
+assert.match(bookManager, /Jumlah eksemplar fisik/);
+assert.match(racks,/onAddBook/);
+assert.match(racks, /rack-assignment/);
+assert.match(racks, /Rak adalah alamat penyimpanan buku asli/);
+assert.match(rackGuide, /Lihat Katalog \(daftar judul\)/);
+assert.match(rackGuide, /Tambah Buku · Kelola Koleksi/);
+assert.match(rackGuide, /Ajukan Buku · Dashboard Admin/);
+assert.match(admin, /ls-admin-proposal-add/);
+assert.match(proposals,/addEventListener\("ls-admin-proposal-add"/);
+assert.match(proposals, /setMode\("add"\)/);
+console.log("PASS: Owner reporting is easy to find, roles are separated, and book/rack workflows navigate correctly.");
