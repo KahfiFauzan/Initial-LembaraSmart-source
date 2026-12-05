@@ -14,3 +14,7 @@
 .ls-fines-page-loading{font-size:12px;color:var(--ls-muted)}
 .ls-fines-page button:focus-visible{outline:2px solid var(--ls-blue);outline-offset:2px}
 @media(max-width:630px){.ls-fines-page-summary{grid-template-columns:1fr 1fr}.ls-fines-page-summary article:last-child{grid-column:1/-1}.ls-fines-page-actions{width:100%}}
+
+.ls-feature-login-notice{max-width:710px;margin:30px auto 70px;padding:25px;border-radius:10px;border:1px solid var(--ls-border);background:var(--ls-paper);color:var(--ls-navy)}
+.ls-feature-login-notice h2{font:400 31px/1.2 "Instrument Serif",Georgia,serif;margin:0 0 10px}
+.ls-feature-login-notice p{font-size:12px;line-height:1.7;color:var(--ls-muted);margin:0 0 17px}
