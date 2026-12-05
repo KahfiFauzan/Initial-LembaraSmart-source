@@ -17,7 +17,7 @@ export default function ReturnPaymentPreview({receipt,onOpenFines,onDismiss}:Pro
   const [error,setError]=useState("");
   useEffect(()=>{
     let active=true;
-    setFine(null);setPreview(null);setError("");setLoading(true);
+    setFine(null);setMerchant(null);setPreview(null);setError("");setLoading(true);
     // For Admin damage report, no invoice until Owner approves the report.
     if(receipt.pendingOwner){setLoading(false);return()=>{active=false;};}
     void (async()=>{
