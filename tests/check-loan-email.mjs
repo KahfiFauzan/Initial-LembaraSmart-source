@@ -37,11 +37,16 @@ try {
   const DAY=86400000,now=Date.UTC(2026,11,5,2);
   assert.equal(reminderLeadDays(1),1);
   assert.equal(reminderLeadDays(3),1);
-  assert.equal(reminderLeadDays(4),2);
-  assert.equal(reminderLeadDays(7),2);
+  assert.equal(reminderLeadDays(4),1);
+  assert.equal(reminderLeadDays(7),1);
   assert.equal(shouldRemind(now,now+DAY*7,7),false);
-  assert.equal(shouldRemind(now,now+DAY*2,7),true);
+  assert.equal(shouldRemind(now,now+DAY*2,7),false);
   assert.equal(shouldRemind(now,now+DAY*2+1,7),false);
+  assert.equal(shouldRemind(now,now+DAY,7),true,"seven-day loan sends at H-1");
+  assert.equal(shouldRemind(now,now+DAY,4),true,"four-day loan sends at H-1");
+  assert.equal(shouldRemind(now,now+DAY,2),true,"two-day loan sends the following day");
+  assert.equal(shouldRemind(now,now+DAY+1,4),false,"do not send early");
+  assert.equal(shouldRemind(now,now+1,4),true,"eligible within the final day");
   assert.equal(shouldRemind(now,now+DAY*1,3),true);
   assert.equal(shouldRemind(now,now+DAY*1+1,3),false);
   assert.equal(shouldRemind(now,now+DAY,1),false,"one-day reminder must not send on checkout");
@@ -50,4 +55,4 @@ try {
 } finally {
   rmSync(outfile,{force:true});
 }
-console.log("PASS: receipts after checkout, scheduled retries, H-2/H-1 and short-loan reminder policy.");
+console.log("PASS: checkout receipt, one H-1 reminder for 2-7 days, six-hour reminder for one day.");
