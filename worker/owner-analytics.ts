@@ -94,15 +94,17 @@ export async function ownerAnalyticsRoute(
     prevYear,year,now
   ).first<OwnerOverview>();
 
-  // 8 weeks of daily aggregates feed both the last-seven-days and weekly charts.
+  // 365 days of real handoff records support selectable 3/7/14/30/60/90-day charts.
+  // The existing weekly chart still covers the last eight calendar weeks.
   const oldestWeek = currentWeek - 7 * 7 * DAY;
+  const dailyStart = midnight - 364 * DAY;
   const daily = await env.DB.prepare(`
     SELECT strftime('%Y-%m-%d',issued_at/1000,'unixepoch','+7 hours') key,
       COUNT(*) count
     FROM loan_requests WHERE issued_at IS NOT NULL AND issued_at >= ?
     GROUP BY key ORDER BY key
-  `).bind(oldestWeek).all<DayRow>();
-  const monthlyStart = dateAt(today.getUTCFullYear(), today.getUTCMonth() - 11, 1);
+  `).bind(dailyStart).all<DayRow>();
+  const monthlyStart = dateAt(today.getUTCFullYear(), today.getUTCMonth() - 23, 1);
   const monthly = await env.DB.prepare(`
     SELECT strftime('%Y-%m',issued_at/1000,'unixepoch','+7 hours') key,
       COUNT(*) count
@@ -148,9 +150,9 @@ export async function ownerAnalyticsRoute(
       timezone: "Asia/Jakarta",
       overview: overview ?? {},
       trends: {
-        daily: buckets(midnight - 6 * DAY,7,"day",dayCounts),
+        daily: buckets(dailyStart,365,"day",dayCounts),
         weekly: buckets(oldestWeek,8,"week",weekCounts),
-        monthly: buckets(monthlyStart,12,"month",rowsToMap(monthly.results)),
+        monthly: buckets(monthlyStart,24,"month",rowsToMap(monthly.results)),
         yearly: buckets(yearlyStart,5,"year",rowsToMap(yearly.results)),
       },
       top_books: topBooks.results,
