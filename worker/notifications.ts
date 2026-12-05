@@ -18,7 +18,7 @@ const WIB_OFFSET = 7 * 60 * 60 * 1000;
 const json = (data: unknown, status = 200) =>
   Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
 
-/** One calendar-day reminder for loans of 2-7 days, not hourly. */
+/** A single reminder when the due time approaches; each loan has one reminder record. */
 export function reminderLeadDays(_duration: number): number {
   return 1;
 }
@@ -27,15 +27,17 @@ export function daysUntilWibDate(now: number, dueAt: number): number {
   return Math.floor((dueAt + WIB_OFFSET) / DAY) - Math.floor((now + WIB_OFFSET) / DAY);
 }
 
-/** Invoked by a once-daily Cron (08:00 WIB).
- * 2-7 day loans: notify on the calendar date before the due date (H-1).
- * One-day loans: notify on the due date itself (H-0), if still before due.
- * A just-created one-day loan never receives a duplicate immediate reminder.
+/**
+ * The hourly scheduler only checks eligibility; it does NOT send hourly emails.
+ * 2-7 day loans: first check within 24 hours of the exact deadline (H-1).
+ * One-day loans: first check within 6 hours of the exact deadline.
+ * All reminders are unique per loan, with retry only after a failed send.
  */
 export function shouldRemind(now: number, dueAt: number, duration: number): boolean {
-  if (dueAt <= now) return false;
-  const remaining = daysUntilWibDate(now, dueAt);
-  return duration === 1 ? remaining === 0 : remaining === 1;
+  if (dueAt <= now || duration < 1 || duration > 7) return false;
+  const remainingMs = dueAt - now;
+  const leadMs = duration === 1 ? 6 * 60 * 60_000 : DAY;
+  return remainingMs <= leadMs;
 }
 
 export async function addNotification(
@@ -150,12 +152,12 @@ function appUrl(env: ReminderEnv, checkoutOrigin?: string): string | null {
 async function sendReminderEmail(
   env: ReminderEnv,
   loan: DueLoan,
-  leadDays: number,
+  _leadDays: number,
   checkoutOrigin?: string,
 ): Promise<boolean> {
   if (!emailProviderReady(env)) return false;
   const origin = appUrl(env, checkoutOrigin);
-  const days = loan.duration_days === 1 ? "hari ini" : "besok (H-1)";
+  const days = loan.duration_days === 1 ? "6 jam" : "1 hari (H-1)";
   const appLine = origin ? `\n\nBuka LembaraSmart: ${origin}` : "";
   return sendProviderEmail(env, {
     to: loan.email,
@@ -199,7 +201,7 @@ export async function runDueReminders(
       VALUES (?, ?, ?)
     `).bind(loan.id, threshold, now).run();
     await addNotification(env.DB, loan.user_id, loan.id, "loan-reminder",
-      loan.duration_days === 1 ? "Batas pengembalian hari ini" : "Pengingat pengembalian: H-1",
+      loan.duration_days === 1 ? "Pengingat pengembalian: 6 jam lagi" : "Pengingat pengembalian: H-1",
       `Buku ${loan.title} perlu dikembalikan pada ${dateInWib(loan.due_at)} WIB.`, now);
 
     // Atomic claim: avoid two workers sending the same email simultaneously.
