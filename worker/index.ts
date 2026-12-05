@@ -1,4 +1,5 @@
 import { notificationsRoute, runDueReminders, backfillPendingStaffNotifications } from "./notifications";
+import { sendPendingCheckoutEmails } from "./loan-email";
 import { isDemoEmail, isDirectLocalRequest } from "./local-access";
 import { accountSetupRequired, accountSetupRoute } from "./account-setup";
 import { adminInvitationsRoute } from "./admin-invitations";
@@ -454,7 +455,8 @@ async function sendResetEmail(
 }
 export default {
   async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
-    ctx.waitUntil(runDueReminders(env));
+    // Run both jobs independently; email provider failures must not suppress reminders.
+    ctx.waitUntil(Promise.all([sendPendingCheckoutEmails(env), runDueReminders(env)]).then(() => {}));
   },
   async fetch(
     request: Request,
