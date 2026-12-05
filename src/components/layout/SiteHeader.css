@@ -206,3 +206,79 @@
 .ls-account-profile{display:block;width:100%;padding:11px 12px;margin-top:15px;border:1px solid var(--ls-blue);background:var(--ls-elevated);color:var(--ls-navy);border-radius:8px;font-size:12px;font-weight:700;text-align:left}
 .ls-account-profile:hover{background:var(--ls-paper);color:var(--ls-blue)}
 .ls-account-profile:focus-visible{outline:2px solid var(--ls-blue);outline-offset:2px}
+
+/* Clean v6 navigation: fixed utility area, compact primary links, grouped staff tools.
+ * Overrides the legacy scrollable nav without hiding Owner or Admin actions. */
+.header .header-inner{max-width:1360px;display:grid;grid-template-columns:170px minmax(0,1fr) auto;
+  align-items:center;justify-content:space-between;column-gap:22px;row-gap:0;min-height:78px;padding:11px 24px}
+.header .brand{width:170px;min-width:0;grid-column:1}
+.header .nav{grid-column:2;grid-row:1;display:flex;align-items:center;justify-content:center;
+  min-width:0;width:100%;flex:none;gap:5px;overflow:visible;border:0;margin:0;white-space:nowrap}
+.header .nav>button{font-size:12px;font-weight:650;padding:13px 10px;min-height:43px;flex:none;border-bottom:2px solid transparent;
+  border-radius:0;line-height:1.25}
+.header .nav>button.nav-active{border-bottom-color:var(--ls-blue)}
+.header .account{grid-column:3;grid-row:1;min-width:0;flex-shrink:0;gap:9px;justify-self:end}
+.header .nav-more{position:relative;flex:none}
+.header .nav-more summary{list-style:none;display:flex;align-items:center;gap:6px;cursor:pointer;
+  font:650 12px "DM Sans","Segoe UI",sans-serif;color:var(--ls-muted);
+  padding:13px 10px;min-height:43px;border-bottom:2px solid transparent}
+.header .nav-more summary::-webkit-details-marker{display:none}
+.header .nav-more summary svg{transition:transform .15s ease}
+.header .nav-more[open] summary svg{transform:rotate(180deg)}
+.header .nav-more[open] summary,.header .nav-more-active summary,.header .nav-more summary:hover{
+  color:var(--ls-navy);border-bottom-color:var(--ls-blue)}
+.header .nav-more summary:focus-visible,.header .nav-more-panel button:focus-visible{
+  outline:2px solid var(--ls-blue);outline-offset:2px}
+.header .nav-more-panel{position:absolute;right:0;top:calc(100% + 9px);z-index:65;display:flex;flex-direction:column;
+  width:230px;max-width:calc(100vw - 28px);padding:10px;overflow:visible;
+  background:var(--ls-paper);border:1px solid var(--ls-border);border-radius:11px;
+  box-shadow:0 15px 35px var(--ls-shadow)}
+.header .nav-more-heading{font-size:10px;letter-spacing:.12em;font-weight:800;color:var(--ls-blue);
+  padding:7px 10px 9px;margin:0}
+.header .nav .nav-more-panel button{display:block;width:100%;text-align:left;background:transparent;color:var(--ls-navy);
+  border:0;border-radius:7px;min-height:40px;padding:11px 10px;font-size:12px;white-space:normal;line-height:1.4}
+.header .nav .nav-more-panel button:hover,.header .nav .nav-more-panel button.is-current{
+  background:var(--ls-elevated);color:var(--ls-navy)}
+.header .nav-more-mobile-home{display:none!important}
+.header .ls-account-identity{max-width:115px}
+.header .ls-account-menu{flex:0 0 auto}
+.header .ls-account-trigger{max-width:205px}
+@media(max-width:1220px){
+  .header .header-inner{grid-template-columns:minmax(0,1fr) auto;row-gap:7px;padding:12px 22px 0;min-height:0}
+  .header .brand{grid-column:1;grid-row:1;width:175px}
+  .header .account{grid-column:2;grid-row:1}
+  .header .nav{grid-column:1/-1;grid-row:2;justify-content:flex-start;
+    width:100%;min-height:48px;border-top:1px solid var(--ls-border);gap:8px}
+  .header .nav>button{padding:13px 12px}
+  .header .nav-more summary{padding:13px 12px}
+}
+@media(max-width:700px){
+  .header .header-inner{grid-template-columns:minmax(0,1fr) auto;gap:5px 10px;padding:12px 16px 0}
+  .header .brand{width:165px}
+  .header .account{gap:7px;flex-shrink:0}
+  .header .nav{gap:3px;min-height:45px;justify-content:flex-start;
+    overflow:visible;overscroll-behavior:auto;-webkit-overflow-scrolling:auto;scrollbar-width:auto;margin-top:4px}
+  .header .nav>button{font-size:12px;padding:12px 10px;min-height:44px}
+  .header .nav-more summary{font-size:12px;padding:12px 10px;min-height:44px}
+  .header .nav>button.nav-staff-home{display:none}
+  .header .nav-more-mobile-home{display:block!important}
+  .header .ls-account-identity,.header .ls-account-chevron{display:none}
+  .header .ls-account-trigger{padding:5px;min-height:40px}
+}
+@media(max-width:480px){
+  .header .brand{width:142px;max-width:100%}
+  .header .account{gap:5px}
+  .header .account .ls-theme-switch{position:relative;width:40px;height:40px;min-width:40px;
+    padding:5px;justify-content:center;cursor:pointer}
+  .header .account .ls-theme-switch select{position:absolute;inset:0;width:100%;height:100%;
+    opacity:0;min-width:0;padding:0;cursor:pointer}
+  .header .nav>button{font-size:11px;padding:12px 8px}
+  .header .nav-more summary{font-size:11px;padding:12px 8px}
+  .header .nav{gap:2px}
+}
+@media(max-width:350px){
+  .header .header-inner{padding:10px 12px 0}
+  .header .brand{width:126px}
+  .header .nav>button{padding:11px 6px}
+  .header .nav-more summary{padding:11px 6px}
+}

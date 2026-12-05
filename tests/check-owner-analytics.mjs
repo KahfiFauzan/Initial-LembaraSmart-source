@@ -27,6 +27,6 @@ assert.match(backend, /Asia\/Jakarta/);
 assert.match(backend, /top_books: topBooks\.results/);
 assert.match(worker, /ownerAnalyticsRoute\(request, env, user\)/);
 assert.match(worker, /bookWrite && user\.role !== "owner"/);
-assert.match(header, /user\?\.role === "owner" && <button[^\n]*view === "admin"/);
+assert.match(header, /user\?\.role === "owner"[\s\S]*"Kelola Koleksi"[\s\S]*"admin"/);
 
 console.log("PASS: analytics visible to Owner only, Admin operational, and book catalog mutations restricted by Worker.");

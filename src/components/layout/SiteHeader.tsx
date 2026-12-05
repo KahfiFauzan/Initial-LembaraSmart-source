@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import type { User, View } from "../../shared/types";
 import { isStaff } from "../../shared/types";
 import ThemeSwitch from "../../theme/ThemeSwitch";
@@ -17,68 +18,133 @@ type Props = {
   onViewLoan: (loanId: number) => void;
 };
 
-export default function SiteHeader({ user, setupRequired, view, busy, setView, setFormOpen, onLogin, onLogout, onProfile, onViewLoan }: Props) {
-  const navigation = [
-    ...(user?.role === "owner" ? [{ label: "Dashboard Owner", view: "owner-dashboard" as View }] :
-      user?.role === "admin" ? [{ label: "Dashboard Admin", view: "admin-dashboard" as View }] : []),
-    { label: "Beranda", view: "home" as View },
-    { label: "Jelajahi Buku", view: "catalog" as View },
-    { label: isStaff(user?.role) ? "Sirkulasi" : "Pinjaman Saya", view: "loans" as View, login: true },
-    { label: "Rak Tersimpan", view: "favorites" as View, login: true },
+type NavItem = { label: string; view: View; login?: boolean; accessibility?: string; mobileHideForStaff?: boolean };
+
+export default function SiteHeader({
+  user, setupRequired, view, busy, setView, setFormOpen, onLogin, onLogout, onProfile, onViewLoan
+}: Props) {
+  const moreMenu = useRef<HTMLDetailsElement>(null);
+  const staff = isStaff(user?.role);
+  const dashboard: NavItem[] = user?.role === "owner"
+    ? [{ label: "Dashboard", accessibility: "Dashboard Owner", view: "owner-dashboard" }]
+    : user?.role === "admin"
+      ? [{ label: "Dashboard", accessibility: "Dashboard Admin", view: "admin-dashboard" }]
+      : [];
+
+  const primary: NavItem[] = [
+    ...dashboard,
+    { label: "Beranda", view: "home", mobileHideForStaff: staff },
+    { label: "Buku", accessibility: "Jelajahi Buku", view: "catalog" },
+    { label: staff ? "Sirkulasi" : "Pinjaman", accessibility: staff ? "Sirkulasi" : "Pinjaman Saya",
+      view: "loans", login: true },
   ];
+  const more: NavItem[] = [
+    { label: "Rak Tersimpan", view: "favorites", login: true },
+    ...(staff ? [
+      { label: "Rak Fisik", view: "racks" as View },
+      { label: "QR & Label", view: "labels" as View },
+    ] : []),
+    ...(user?.role === "owner" ? [
+      { label: "Kelola Koleksi", view: "admin" as View },
+      { label: "Tim & Akses", view: "owner" as View },
+    ] : []),
+  ];
+
+  useEffect(() => {
+    const closeOnOutside = (event: PointerEvent) => {
+      if (moreMenu.current && !moreMenu.current.contains(event.target as Node)) {
+        moreMenu.current.open = false;
+      }
+    };
+    document.addEventListener("pointerdown", closeOnOutside);
+    return () => document.removeEventListener("pointerdown", closeOnOutside);
+  }, []);
+
   const goTo = (page: View, requiresLogin = false) => {
+    if (moreMenu.current) moreMenu.current.open = false;
     if (requiresLogin && !user) { onLogin(); return; }
+    if (page === "admin") setFormOpen(false);
     setView(page);
   };
+
+  const moreIsActive = more.some(item => item.view === view);
   return (
     <header className="header">
       <div className="header-inner">
-        <button className="brand" onClick={() => setView("home")} type="button" aria-label="LembaraSmart — kembali ke beranda">
+        <button className="brand" onClick={() => goTo("home")} type="button"
+          aria-label="LembaraSmart — kembali ke beranda">
           <img className="brand-logo brand-logo--light" src="/lembarasmart-horizontal.svg" alt="LembaraSmart" />
           <img className="brand-logo brand-logo--dark" src="/lembarasmart-horizontal-dark.svg" alt="" aria-hidden="true" />
         </button>
+
         {!setupRequired && <nav className="nav" aria-label="Navigasi utama">
-          {navigation.map(item => <button key={item.view} type="button" className={view === item.view ? "nav-active" : ""} aria-current={view === item.view ? "page" : undefined} onClick={() => goTo(item.view, item.login)}>{item.label}</button>)}
-          {isStaff(user?.role) && <button type="button" className={view === "racks" ? "nav-active" : ""} aria-current={view === "racks" ? "page" : undefined} onClick={() => setView("racks")}>Rak Fisik</button>}
-          {isStaff(user?.role) && <button type="button" className={view === "labels" ? "nav-active" : ""} aria-current={view === "labels" ? "page" : undefined} onClick={() => setView("labels")}>QR & Label</button>}
-          {user?.role === "owner" && <button type="button" className={view === "admin" ? "nav-active" : ""} aria-current={view === "admin" ? "page" : undefined} onClick={() => {setView("admin");setFormOpen(false);}}>Kelola Koleksi</button>}
-          {user?.role === "owner" && <button type="button" className={view === "owner" ? "nav-active" : ""} aria-current={view === "owner" ? "page" : undefined} onClick={() => setView("owner")}>Tim & Akses</button>}
+          {primary.map(item => (
+            <button key={item.view} type="button"
+              className={[
+                view === item.view ? "nav-active" : "",
+                item.mobileHideForStaff ? "nav-staff-home" : "",
+              ].filter(Boolean).join(" ")}
+              aria-label={item.accessibility ?? item.label}
+              aria-current={view === item.view ? "page" : undefined}
+              onClick={() => goTo(item.view, item.login)}>
+              {item.label}
+            </button>
+          ))}
+
+          <details ref={moreMenu} className={`nav-more ${moreIsActive ? "nav-more-active" : ""}`}
+            onKeyDown={(event) => { if (event.key === "Escape") moreMenu.current!.open = false; }}>
+            <summary aria-label="Buka menu navigasi lainnya" aria-current={moreIsActive ? "page" : undefined}>
+              Lainnya
+              <svg viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor"
+                strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
+                <path d="m5 7 5 5 5-5" />
+              </svg>
+            </summary>
+            <div className="nav-more-panel">
+              <p className="nav-more-heading">{staff ? "PERPUSTAKAAN" : "NAVIGASI"}</p>
+              {staff && <button className="nav-more-mobile-home" type="button"
+                onClick={() => goTo("home")}>Beranda</button>}
+              {more.map(item => (
+                <button type="button" key={item.view}
+                  className={view === item.view ? "is-current" : ""}
+                  aria-current={view === item.view ? "page" : undefined}
+                  onClick={() => goTo(item.view, item.login)}>
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          </details>
         </nav>}
+
         <div className="account">
           <ThemeSwitch />
           {user && !setupRequired && <NotificationBell userId={user.id} onViewLoan={onViewLoan} />}
           {user ? (
             <details className="ls-account-menu">
               <summary className="ls-account-trigger" aria-label="Buka pengaturan akun">
-                <span className="ls-account-avatar" aria-hidden="true">{user.display_name.slice(0, 1).toUpperCase()}</span>
+                <span className="ls-account-avatar" aria-hidden="true">
+                  {user.display_name.slice(0, 1).toUpperCase()}
+                </span>
                 <span className="ls-account-identity">
-                  <strong>{user.display_name}</strong>
+                  <strong title={user.display_name}>{user.display_name}</strong>
                   <small>{user.role === "owner" ? "Owner" : user.role === "admin" ? "Admin" : "Anggota"}</small>
                 </span>
-                <svg className="ls-account-chevron" aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="m6 9 6 6 6-6" /></svg>
+                <svg className="ls-account-chevron" aria-hidden="true" viewBox="0 0 24 24"
+                  width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8"
+                  strokeLinecap="round"><path d="m6 9 6 6 6-6" /></svg>
               </summary>
 
               <div className="ls-account-dropdown">
                 <p className="ls-account-kicker">PENGATURAN AKUN</p>
                 <strong className="ls-account-email" title={user.email}>{user.email}</strong>
-
-                {setupRequired && (
-                  <p className="ls-account-connected">Selesaikan aktivasi akun dahulu.</p>
-                )}
-                <p className="ls-account-description">Email akun dipakai untuk notifikasi perpustakaan. Kelola peminjaman dari menu Pinjaman Saya.</p>
-
+                {setupRequired && <p className="ls-account-connected">Selesaikan aktivasi akun dahulu.</p>}
+                <p className="ls-account-description">Email dipakai untuk notifikasi perpustakaan dan keamanan akun.</p>
                 {!setupRequired && <button className="ls-account-profile" type="button" onClick={(event) => {
                   const menu = event.currentTarget.closest("details");
                   if (menu) menu.open = false;
                   onProfile();
                 }}>Edit profil & keamanan</button>}
-
-                <button
-                  className="ls-account-logout"
-                  type="button"
-                  onClick={onLogout}
-                  disabled={busy}
-                >
+                <button className="ls-account-logout" type="button" onClick={onLogout} disabled={busy}>
                   Keluar dari akun
                 </button>
               </div>
