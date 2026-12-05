@@ -64,9 +64,9 @@ export default function RackBookPicker({books,value,onChange}:Props){
 
   return <div className="rack-book-picker" ref={container}>
     <button id="rack-book" type="button" className={"rack-picker-trigger"+(open?" is-open":"")}
-      ref={trigger} aria-expanded={open} aria-controls={id+"-results"}
+      ref={trigger} aria-expanded={open} aria-controls={open?id+"-results":undefined}
       onClick={()=>{setQuery("");setOpen(current=>!current);}}>
-      {selected?<BookCover book={selected} compact/>:
+      {selected?<BookCover key={selected.id} book={selected} compact/>:
         <span className="rack-picker-cover rack-picker-cover-placeholder" aria-hidden="true">
           <span className="rack-picker-cover-symbol"/>
         </span>}
