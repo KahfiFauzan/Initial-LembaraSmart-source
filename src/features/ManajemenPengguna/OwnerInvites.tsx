@@ -3,7 +3,7 @@ import type { FormEvent } from "react";
 import { api, jsonRequest } from "../../shared/api";
 import "./OwnerInvites.css";
 
-type Candidate = { id: number; display_name: string; email: string; role: "admin" | "user" };
+type Candidate = { id: number; display_name: string; email: string; role: "owner" | "admin" | "user" };
 type Invitation = {
   id: number;
   invited_email: string;
