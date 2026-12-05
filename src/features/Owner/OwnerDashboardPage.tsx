@@ -114,6 +114,12 @@ export default function OwnerDashboardPage({ onGo, onAddBook }: { onGo: (view: V
           <button type="button" onClick={() => onGo("owner")}>
             <strong>Periksa semua anggota</strong><small>Daftar akun dan status peran</small>
           </button>
+          <button type="button" onClick={() => onGo("fines")}>
+            <strong>Denda & Pembayaran</strong><small>Tagihan, laporan pembayaran dan verifikasi mutasi</small>
+          </button>
+          <button type="button" onClick={() => onGo("qris-settings")}>
+            <strong>Pengaturan QRIS Statis</strong><small>Unggah gambar QRIS Merchant dan lihat mode uji nominal</small>
+          </button>
           <button type="button" onClick={() => onGo("racks")}>
             <strong>Rak fisik & eksemplar</strong><small>Lokasi dan ketersediaan buku di setiap rak</small>
           </button>
