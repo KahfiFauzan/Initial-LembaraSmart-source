@@ -29,3 +29,19 @@
 .ls-merchant-page button:focus-visible,.ls-merchant-page input:focus-visible{outline:2px solid var(--ls-blue);outline-offset:3px}
 @media(max-width:860px){.ls-merchant-layout{grid-template-columns:1fr}}
 @media(max-width:580px){.ls-merchant-panel{padding:16px}.ls-merchant-status{grid-template-columns:1fr}.ls-merchant-header>button{width:100%}}
+
+/* Owner-only QRIS amount sandbox. Does not control actual member invoices. */
+.ls-merchant-amount-test{margin-top:19px;border-top:1px solid var(--ls-border);padding-top:16px;display:grid;gap:11px}
+.ls-merchant-amount-test h3{font-size:13px;line-height:1.5;color:var(--ls-navy);margin:0;font-weight:750}
+.ls-merchant-amount-test>p{margin:0}
+.ls-merchant-amount-picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ls-merchant-amount-picks>button{padding:9px 7px;border-radius:7px;background:var(--ls-elevated);border:1px solid var(--ls-border);color:var(--ls-navy);font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap}
+.ls-merchant-amount-picks>button[aria-pressed="true"]{border-color:var(--ls-blue);box-shadow:inset 0 0 0 1px var(--ls-blue);background:var(--ls-paper)}
+.ls-merchant-amount-picks>button:disabled{cursor:wait;opacity:.65}
+.ls-merchant-amount-label{display:grid;gap:8px;color:var(--ls-navy);font-size:11px;font-weight:750}
+.ls-merchant-amount-label>input{width:100%;max-width:380px;padding:11px 12px;border-radius:7px;border:1px solid var(--ls-border);color:var(--ls-navy);background:var(--ls-input);font:inherit;font-size:14px;font-weight:600}
+.ls-merchant-amount-test>.ls-merchant-test{justify-self:start;margin-top:0}
+.ls-merchant-amount-test>.ls-merchant-test:disabled{opacity:.55;cursor:not-allowed}
+.ls-merchant-amount-test>small{font-size:11px;line-height:1.7;color:var(--ls-muted)}
+.ls-merchant-amount-test>.ls-merchant-amount-warning{color:var(--ls-danger);font-weight:600}
+@media(max-width:580px){.ls-merchant-amount-picks{grid-template-columns:repeat(2,minmax(0,1fr))}.ls-merchant-amount-test>.ls-merchant-test{width:100%}}
