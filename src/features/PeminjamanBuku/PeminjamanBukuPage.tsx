@@ -79,7 +79,7 @@ export default function PeminjamanBukuPage({user,focusLoanId,refresh,onOpenFines
     </div>
       <StaffMemberFlow user={user} focusLoanId={focusLoanId} onRefresh={refresh} onOpenFines={onOpenFines}/>
     </>:<>
-      <MemberLoanTabs active="loans" onLoans={()=>{}} onFines={onOpenFines}
+      <MemberLoanTabs active="loans" onLoans={()=>void load().catch(cause=>setError(cause instanceof Error?cause.message:"Gagal memuat pinjaman."))} onFines={onOpenFines}
         shouldCheckFines={shouldCheckFines}/>
       <header className="ls-cv-header">
         <span>PERPUSTAKAAN / ANGGOTA</span>

@@ -30,7 +30,7 @@ export default function FinesPage({user,onCirculation,onQrisSettings}:{
   const returned=loans.filter(loan=>loan.status==="returned");
   const overdue=active.filter(loan=>loan.due_at!==null && loan.due_at<Date.now());
   return <section className="ls-fines-page ls-circulation-v2" aria-labelledby="ls-fines-page-title">
-    {!staff&&<MemberLoanTabs active="fines" onLoans={onCirculation} onFines={()=>{}}/>}
+    {!staff&&<MemberLoanTabs active="fines" onLoans={onCirculation} onFines={()=>void load()}/>}
     <header className="ls-fines-page-head">
       <div><span>LEMBARASMART / PEMBAYARAN</span>
         <h1 id="ls-fines-page-title">{staff?"Denda & Verifikasi Pembayaran":"Tagihan & Denda Saya"}</h1>
