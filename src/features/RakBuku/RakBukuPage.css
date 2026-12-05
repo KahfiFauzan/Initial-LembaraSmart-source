@@ -20,3 +20,20 @@
 .rack-list-heading button:focus-visible,.rack-card-actions button:focus-visible{outline:2px solid var(--ls-blue);outline-offset:2px}
 @media(max-width:960px){.rack-layout.has-form{grid-template-columns:1fr}}
 @media(max-width:580px){.rack-overview{grid-template-columns:1fr 1fr}.rack-overview article:last-child{grid-column:1/-1}.rack-list-heading{align-items:flex-start}.rack-list-heading h3{font-size:18px}.rack-list-heading .button{font-size:11px}}
+
+/* Preview-only examples when no physical racks exist in the current D1. */
+.rack-empty{align-items:stretch}
+.rack-empty-head{display:grid;gap:7px}
+.rack-empty-head>strong{font-size:14px;color:var(--ls-navy)}
+.rack-empty-head p{max-width:690px}
+.rack-demo-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;width:100%}
+.rack-demo-card{display:flex;flex-direction:column;gap:7px;min-width:0;background:var(--ls-paper);border:1px solid var(--ls-border);border-radius:8px;padding:14px}
+.rack-demo-card b{font-size:11px;letter-spacing:.04em;color:var(--ls-blue)}
+.rack-demo-card strong{font-size:12px;line-height:1.45;color:var(--ls-navy);overflow-wrap:anywhere}
+.rack-demo-card small{font-size:10px;color:var(--ls-muted);margin:0;line-height:1.4}
+.rack-demo-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.rack-demo-actions>p{font-size:11px;line-height:1.65;color:var(--ls-muted)}
+.rack-demo-actions .button{min-height:40px}
+.rack-demo-actions button:focus-visible{outline:2px solid var(--ls-blue);outline-offset:2px}
+@media(max-width:720px){.rack-demo-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:430px){.rack-demo-grid{grid-template-columns:1fr}}
