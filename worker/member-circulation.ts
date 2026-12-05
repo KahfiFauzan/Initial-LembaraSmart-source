@@ -140,6 +140,7 @@ export async function memberCirculationRoute(
       damage_total_idr:DAMAGED_BOOK_FLAT_IDR+late,
       loss_flat_idr:150000,loss_total_idr:150000,
       damage_approval_required:user.role==="admin",
+      approval_pending:Boolean(row.pending_damage),
       incident_exists:Boolean(row.loss||row.damage||row.pending_damage)
     }});
   }
