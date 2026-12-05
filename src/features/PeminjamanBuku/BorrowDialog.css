@@ -13,4 +13,5 @@
 .borrow-dialog-policy p{font-size:12px;margin:7px 0;color:var(--ls-navy);line-height:1.6}
 .borrow-dialog-policy small{font-size:11px;color:var(--ls-muted);line-height:1.55;display:block}
 .borrow-dialog-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:24px}
+.borrow-dialog-policy .borrow-dialog-test-hint{margin-top:10px;font-weight:750;color:var(--ls-navy);font-size:11px;line-height:1.65}
 @media(max-width:520px){.borrow-dialog{padding:22px}.borrow-dialog-heading h2{font-size:30px}}
