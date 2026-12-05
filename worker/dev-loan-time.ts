@@ -14,10 +14,11 @@ type User={id:number;role:"owner"|"admin"|"user"};
 type LoanRow={
   id:number;title:string;borrower:string;status:string;issued_at:number|null;
   due_at:number|null;claim_count:number;loss_count:number;damage_count:number;
-  proposal_count:number;
+  proposal_count:number;fine_idr:number;
 };
 type Snapshot={loan_id:number;original_due_at:number;created_at:number};
 const DAY=86_400_000;
+const FIVE_MINUTES=5*60_000;
 const DAYS=[0,1,3,5,7,11] as const;
 const table="local_only_loan_time_snapshots";
 const ok=(data:Record<string,unknown>,status=200)=>
@@ -26,7 +27,7 @@ const fail=(message:string,status=400)=>
   Response.json({success:false,message},{status,headers:{"Cache-Control":"no-store"}});
 const clean=(loan:LoanRow)=>loan.status==="active"&&loan.due_at!==null&&
   loan.claim_count===0&&loan.loss_count===0&&loan.damage_count===0&&
-  loan.proposal_count===0;
+  loan.proposal_count===0&&loan.fine_idr===0;
 async function hasTable(db:D1Database){
   const row=await db.prepare(
     "SELECT 1 AS found FROM sqlite_master WHERE type='table' AND name=?"
@@ -38,7 +39,7 @@ async function snapshotOf(db:D1Database,id:number):Promise<Snapshot|null>{
   return db.prepare("SELECT loan_id,original_due_at,created_at FROM "+table+
     " WHERE loan_id=?").bind(id).first<Snapshot>();
 }
-const readLoan="SELECT l.id,l.status,l.issued_at,l.due_at,b.title,"+
+const readLoan="SELECT l.id,l.status,l.issued_at,l.due_at,l.fine_idr,b.title,"+
   "u.display_name AS borrower,"+
   "(SELECT COUNT(*) FROM fine_payment_claims p WHERE p.loan_id=l.id) AS claim_count,"+
   "(SELECT COUNT(*) FROM book_loss_cases c WHERE c.loan_id=l.id) AS loss_count,"+
@@ -73,11 +74,11 @@ export async function devLoanTimeRoute(
         current_late_idr:calculateLateFine(loan.due_at),
         issued_at:loan.issued_at
       };
-    }),allowed_late_days:[...DAYS],local_only:true});
+    }),allowed_late_days:[...DAYS],five_minutes_modes:["due_in_5_minutes","overdue_5_minutes"],local_only:true});
   }
   if(method!=="POST")return fail("Metode simulasi tidak didukung.",405);
   const body=await request.json().catch(()=>null) as {
-    loan_id?:unknown;action?:unknown;days_late?:unknown
+    loan_id?:unknown;action?:unknown;days_late?:unknown;five_minutes_mode?:unknown
   }|null;
   const loanId=body?.loan_id,action=body?.action;
   if(!Number.isSafeInteger(loanId)||Number(loanId)<=0)
@@ -101,11 +102,20 @@ export async function devLoanTimeRoute(
       loan_id:row.id,due_at:saved.original_due_at,simulated:false,
       fine_idr:calculateLateFine(saved.original_due_at)});
   }
+  const mode=body?.five_minutes_mode;
   const days=body?.days_late;
-  if(typeof days!=="number"||!DAYS.some(value=>value===days))
-    return fail("Pilih tepat waktu, atau telat 1, 3, 5, 7, atau 11 hari.");
+  const fiveMinutes=mode==="due_in_5_minutes"||mode==="overdue_5_minutes";
+  if(!fiveMinutes&&
+    (typeof days!=="number"||!DAYS.some(value=>value===days)))
+    return fail("Pilih jatuh tempo 5 menit lagi, sudah telat 5 menit, atau telat 1/3/5/7/11 hari.");
+  if(mode!==undefined&&!fiveMinutes)
+    return fail("Mode simulasi 5 menit tidak valid.");
+  // Running the normal return endpoint AFTER due_at charges exactly Rp50k.
+  // No system clock override; D1 still keeps all real event timestamps.
   const now=Date.now();
-  const dueAt=days===0?now+DAY:now-days*DAY;
+  const dueAt=mode==="due_in_5_minutes"?now+FIVE_MINUTES:
+    mode==="overdue_5_minutes"?now-FIVE_MINUTES:
+      days===0?now+DAY:now-Number(days)*DAY;
   // A table is created ONLY after direct local request + authenticated staff
   // mutation. No production migration, no write to actual cloud D1.
   if(!await hasTable(db)){
@@ -120,9 +130,15 @@ export async function devLoanTimeRoute(
     db.prepare("UPDATE loan_requests SET due_at=? WHERE id=? AND status='active'").
       bind(dueAt,row.id)
   ]);
-  return ok({message:days===0?"Mode tepat waktu diaktifkan.":
-    "Simulasi telat "+days+" hari diaktifkan (LOCAL ONLY).",
-    loan_id:row.id,original_due_at:saved?.original_due_at??row.due_at,
-    due_at:dueAt,days_late:days,fine_idr:calculateLateFine(dueAt,now),
-    simulated:true});
+  const message=mode==="due_in_5_minutes"?
+    "Jatuh tempo dalam 5 menit. Sesudah lewat, denda mulai Rp50.000.":
+    mode==="overdue_5_minutes"?
+      "Buku sudah terlambat 5 menit. Estimasi denda Rp50.000.":
+      days===0?"Mode tepat waktu diaktifkan.":
+        "Simulasi telat "+days+" hari diaktifkan (LOCAL ONLY).";
+  return ok({message,loan_id:row.id,
+    original_due_at:saved?.original_due_at??row.due_at,
+    due_at:dueAt,days_late:fiveMinutes?null:days,
+    five_minutes_mode:fiveMinutes?mode:null,
+    fine_idr:calculateLateFine(dueAt,now),simulated:true});
 }
