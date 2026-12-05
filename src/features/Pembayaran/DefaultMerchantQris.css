@@ -1,0 +1,18 @@
+.ls-default-merchant-qris{display:block;width:min(100%,375px);margin:12px auto 0;border:1px solid #b7d0da;border-radius:10px;overflow:hidden;background:#05abd0;color:#17232b;font-family:Arial,"Segoe UI",sans-serif}
+.ls-default-merchant-head{padding:17px 14px 15px;text-align:center;color:#fff;font-weight:800;letter-spacing:-.045em;font-size:28px;line-height:1.1}
+.ls-default-merchant-head span{font-weight:400}
+.ls-default-merchant-slip{margin:0 12px 14px;border-radius:17px;padding:15px 12px 12px;background:#fff}
+.ls-default-merchant-logos{display:flex;gap:6px;align-items:center;justify-content:space-between}
+.ls-default-merchant-logos strong{font-size:24px;letter-spacing:-.05em;color:#050505}
+.ls-default-merchant-logos span{font-size:10px;line-height:1.25;color:#222}
+.ls-default-merchant-logos b{font-size:15px;color:#263b55}
+.ls-default-merchant-info{display:flex;flex-direction:column;align-items:center;gap:4px;margin:16px 0 10px;text-align:center}
+.ls-default-merchant-info strong{font-size:18px;color:#080808}
+.ls-default-merchant-info span{font-size:11px;color:#333}
+.ls-default-merchant-info small{font-size:10px;color:#555}
+.ls-default-merchant-code{display:flex;justify-content:center;align-items:center;background:#fff;max-width:100%;padding:4px}
+.ls-default-merchant-code svg{display:block;width:min(100%,312px);height:auto;aspect-ratio:1;background:#fff}
+.ls-default-merchant-issued{display:block;text-align:center;font-size:10px;color:#555;padding-top:10px}
+.ls-default-merchant-qris figcaption{padding:12px 16px;background:#fff;color:#17232b;font-size:12px;line-height:1.6;text-align:center;font-weight:700}
+.ls-default-merchant-qris figcaption span{color:#49545a;font-weight:400;font-size:11px}
+@media(max-width:420px){.ls-default-merchant-head{font-size:23px}.ls-default-merchant-slip{margin:0 8px 8px;padding:11px 8px}.ls-default-merchant-logos span{font-size:9px}.ls-default-merchant-logos strong{font-size:20px}.ls-default-merchant-info strong{font-size:16px}}
