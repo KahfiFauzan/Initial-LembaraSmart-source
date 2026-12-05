@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { Book, BookForm, User, View } from "../shared/types";
 import { isStaff, staffDashboardView } from "../shared/types";
 import { api } from "../shared/api";
+import { browserPathForView, canOpenPaymentView, paymentViewFromPath } from "./paymentRoutes";
 
 export const EMPTY_BOOK_FORM: BookForm = {
   title: "",
@@ -44,8 +45,27 @@ export function useAppState() {
     }
   }, []);
 
-  const [view, setView] =
-    useState<View>("home");
+  const [view, setViewState] =
+    useState<View>(() => paymentViewFromPath(window.location.pathname) ?? "home");
+
+  // Only the payment features need their own clean browser URL. Other
+  // screens keep the existing SPA navigation and role checks.
+  const setView = useCallback((next: View) => {
+    const target = browserPathForView(next);
+    if (window.location.pathname !== target) {
+      window.history.pushState({ lsView: next }, "", target);
+    }
+    setViewState(next);
+  }, []);
+
+  useEffect(() => {
+    const backOrForward = () => {
+      const page = paymentViewFromPath(window.location.pathname);
+      setViewState(page ?? (user && !setupRequired ? staffDashboardView(user.role) : "home"));
+    };
+    window.addEventListener("popstate", backOrForward);
+    return () => window.removeEventListener("popstate", backOrForward);
+  }, [user, setupRequired]);
 
   const [authMode, setAuthMode] =
     useState<"login" | "register" | null>(
@@ -158,7 +178,11 @@ export function useAppState() {
           me.user || null;
 
         setUser(current);
-        if (current && !me.setup_required) setView(staffDashboardView(current.role));
+        if (current && !me.setup_required) {
+          const requested = paymentViewFromPath(window.location.pathname);
+          setView(requested && canOpenPaymentView(requested, current.role)
+            ? requested : staffDashboardView(current.role));
+        }
         setSetupRequired(Boolean(me.setup_required));
         setGoogleLinked(Boolean(me.google_linked));
 
