@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../../shared/api";
-import type { Book, View } from "../../shared/types";
+import type { Book, User, View } from "../../shared/types";
 import type { Loan } from "../PeminjamanBuku/memberTypes";
 import AdminBookProposals from "./AdminBookProposals";
+import StaffIncidentDesk from "../Pembayaran/StaffIncidentDesk";
 import LibraryWorkflowGuide from "../LibraryWorkflow/LibraryWorkflowGuide";
 import "./AdminDashboardPage.css";
 
@@ -12,7 +13,7 @@ import "./AdminDashboardPage.css";
  */
 type AdminSnapshot = { books: Book[]; loans: Loan[] };
 
-export default function AdminDashboardPage({ onGo }: { onGo: (view: View) => void }) {
+export default function AdminDashboardPage({ onGo, user }: { onGo: (view: View) => void; user: User }) {
   const [data, setData] = useState<AdminSnapshot>({ books: [], loans: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -72,6 +73,8 @@ export default function AdminDashboardPage({ onGo }: { onGo: (view: View) => voi
         <article><small>Terlambat</small><strong>{loading ? "—" : overdue.length}</strong><span>Perlu tindak lanjut</span></article>
         <article><small>Judul tersedia</small><strong>{loading ? "—" : availableBooks.length}</strong><span>Siap dipinjam anggota</span></article>
       </div>
+
+      <StaffIncidentDesk user={user} onCirculation={() => onGo("loans")} />
 
       <div className="admin-dashboard-layout">
         <section className="admin-dashboard-panel" aria-labelledby="admin-dashboard-queue">
