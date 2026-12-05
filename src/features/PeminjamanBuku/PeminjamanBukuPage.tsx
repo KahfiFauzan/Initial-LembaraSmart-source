@@ -55,7 +55,7 @@ export default function PeminjamanBukuPage({user,focusLoanId,refresh,onOpenFines
           Sirkulasi ini khusus untuk scan kartu, serah-terima, dan pengembalian buku.</p></div>
       <button type="button" onClick={onOpenFines}>Buka Denda &amp; Pembayaran</button>
     </div>
-      <StaffMemberFlow user={user} focusLoanId={focusLoanId} onRefresh={refresh}/>
+      <StaffMemberFlow user={user} focusLoanId={focusLoanId} onRefresh={refresh} onOpenFines={onOpenFines}/>
     </>:<>
       <header className="ls-cv-header">
         <span>PERPUSTAKAAN / ANGGOTA</span>
