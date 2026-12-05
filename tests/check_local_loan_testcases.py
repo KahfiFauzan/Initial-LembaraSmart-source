@@ -50,6 +50,18 @@ assert cases["hilang-diganti-asli"] == "returned"
 assert cases["rusak-belum-bayar"] == "active"
 assert cases["rusak-laporan-bayar"] == "active"
 assert cases["rusak-sudah-bayar"] == "returned"
+for scenario in ("rusak-belum-bayar","rusak-laporan-bayar","rusak-sudah-bayar"):
+    amount = DB.execute(
+        "SELECT d.amount_idr FROM book_damage_cases d "
+        "JOIN local_loan_test_scenarios s ON s.loan_id=d.loan_id "
+        "WHERE s.scenario=?", (scenario,)
+    ).fetchone()
+    assert amount == (150_000,), (scenario,amount)
+assert DB.execute(
+    "SELECT claimed_idr FROM fine_payment_claims "
+    "WHERE reference='TEST-LOCAL-RUSAK-SUDAH-BAYAR'"
+).fetchone() == (150_000,)
+
 
 def loan(scenario):
     return DB.execute(
