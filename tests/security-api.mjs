@@ -403,7 +403,18 @@ async function main(){
   const resetUnknown=mustStatus(await request("/api/auth/forgot-password",{method:"POST",body:{email:"notregistered@example.invalid"}}),200,"forgot unknown");
   assert.equal(resetKnown.json.message,resetUnknown.json.message);
   mustStatus(await request("/api/auth/reset-password",{method:"POST",body:{email:"test-reader@example.invalid",code:"000000",password:"NewPwdChange123"}}),400,"invalid reset code");
-  report("Forgot-password enumeration mitigation and invalid OTP rejection");
+  // Account owners may see truthful rate/cooldown status for their own email.
+  // Even logged-in users must not learn whether ANOTHER person's email exists.
+  const selfReset=mustStatus(await reqAs(other,"/api/auth/forgot-password","POST",
+    {email:"test-other@example.invalid"}),200,"authenticated self password recovery");
+  assert.equal(selfReset.json.delivery,"local");
+  const selfCooldown=mustStatus(await reqAs(other,"/api/auth/forgot-password","POST",
+    {email:"test-other@example.invalid"}),200,"self recovery cooldown");
+  assert.match(selfCooldown.json.message,/Tunggu 60 detik/i);
+  const crossAccount=mustStatus(await reqAs(other,"/api/auth/forgot-password","POST",
+    {email:"test-reader@example.invalid"}),200,"member cannot inspect another account's OTP delivery");
+  assert.equal(crossAccount.json.message,resetKnown.json.message);
+  report("Forgot-password enumeration mitigation, authenticated self recovery status, and invalid OTP rejection");
 
   // Cross-account notification access: only a member's own messages are returned.
   const readerNotices=mustStatus(await reqAs(reader,"/api/notifications","GET"),200,"reader notifications");
