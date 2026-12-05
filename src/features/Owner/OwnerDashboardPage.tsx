@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../../shared/api";
-import type { View } from "../../shared/types";
+import type { User, View } from "../../shared/types";
 import type { Loan } from "../PeminjamanBuku/memberTypes";
 import OwnerAnalyticsPanel from "./OwnerAnalyticsPanel";
+import StaffIncidentDesk from "../Pembayaran/StaffIncidentDesk";
 import LibraryWorkflowGuide from "../LibraryWorkflow/LibraryWorkflowGuide";
 import OwnerBookApprovals from "./OwnerBookApprovals";
 import "./OwnerDashboardPage.css";
@@ -20,7 +21,7 @@ type TeamMember = {
 };
 type OwnerSnapshot = { members: TeamMember[]; loans: Loan[] };
 
-export default function OwnerDashboardPage({ onGo, onAddBook }: { onGo: (view: View) => void; onAddBook: () => void }) {
+export default function OwnerDashboardPage({ onGo, onAddBook, user }: { onGo: (view: View) => void; onAddBook: () => void; user: User }) {
   const [data, setData] = useState<OwnerSnapshot>({ members: [], loans: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -79,6 +80,7 @@ export default function OwnerDashboardPage({ onGo, onAddBook }: { onGo: (view: V
       </div>
 
       <OwnerAnalyticsPanel />
+      <StaffIncidentDesk user={user} onCirculation={() => onGo("loans")} />
       <OwnerBookApprovals onApproved={() => void refresh()} />
 
       <div className="owner-dashboard-columns">

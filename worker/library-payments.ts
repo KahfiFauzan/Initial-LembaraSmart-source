@@ -14,6 +14,7 @@ type LoanForFine = {
   id:number;user_id:number;status:string;due_at:number|null;returned_at:number|null;
   fine_idr:number;title:string;copy_code:string|null;
   damage_amount_idr:number|null;damage_reported_at:number|null; pending_damage_at:number|null;
+  lost_amount_idr:number|null;lost_status:"open"|"paid"|"waived"|null;
 };
 type Claim = {
   id:number;loan_id:number;user_id:number;claimed_idr:number;reference:string;status:string;
@@ -32,21 +33,31 @@ const safeId=(text:string)=>{
 async function getLoan(db:D1Database, id:number):Promise<LoanForFine|null>{
   return db.prepare(
     "SELECT l.id,l.user_id,l.status,l.due_at,l.returned_at,l.fine_idr,b.title,c.copy_code," +
-    "d.amount_idr AS damage_amount_idr,d.reported_at AS damage_reported_at, " +
+    "d.amount_idr AS damage_amount_idr,d.reported_at AS damage_reported_at," +
+    "lc.amount_idr AS lost_amount_idr,lc.status AS lost_status, " +
     "(SELECT MIN(p.created_at) FROM book_change_requests p "+
     "WHERE p.loan_id=l.id AND p.kind='damage') AS pending_damage_at " +
     "FROM loan_requests l JOIN books b ON b.id=l.book_id " +
     "LEFT JOIN book_copies c ON c.id=l.copy_id " +
-    "LEFT JOIN book_damage_cases d ON d.loan_id=l.id WHERE l.id=?"
+    "LEFT JOIN book_damage_cases d ON d.loan_id=l.id " +
+    "LEFT JOIN book_loss_compensations lc ON lc.loan_id=l.id WHERE l.id=?"
   ).bind(id).first<LoanForFine>();
 }
+export const LOST_BOOK_FLAT_IDR = 150_000;
 export function fineBillForLoan(loan:LoanForFine,at=Date.now()){
+  // For newly reported lost books, the fixed compensation is an alternative
+  // to an original physical replacement, never an additional overdue charge.
+  // The original replacement waives it. Old loss history remains unbilled.
+  if (loan.lost_amount_idr !== null && loan.lost_amount_idr !== undefined) {
+    const loss = loan.lost_status==="waived" ? 0 : loan.lost_amount_idr;
+    return {late:0,damage:0,loss,total:loss};
+  }
   const late = loan.status==="active"
     ? (loan.damage_reported_at!==null ? loan.fine_idr :
       calculateLateFine(loan.due_at,Math.min(at,loan.pending_damage_at??at)))
     : loan.fine_idr;
   const damage = loan.damage_amount_idr??0;
-  return {late,damage,total:late+damage};
+  return {late,damage,loss:0,total:late+damage};
 }
 async function sums(db:D1Database, loanId:number){
   const totals=await db.prepare(
@@ -130,7 +141,8 @@ export async function libraryPaymentsRoute(request:Request,env:Env,user:User,url
     ).bind(loanId).all();
     return ok({data:{loan_id:loan.id,book:loan.title,copy_code:loan.copy_code,
       status:loan.status,due_at:loan.due_at,assessed_idr:amount,
-      late_idr:bill.late,damage_idr:bill.damage,verified_idr:totals.verified,
+      late_idr:bill.late,damage_idr:bill.damage,loss_idr:bill.loss,
+      verified_idr:totals.verified,
       pending_idr:totals.pending,balance_idr:Math.max(0,amount-totals.verified),
       every_two_days_idr:LATE_FINE_PER_2_DAYS,max_idr:LATE_FINE_CAP,claims:claims.results}});
   }

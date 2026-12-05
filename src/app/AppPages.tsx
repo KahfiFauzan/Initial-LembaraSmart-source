@@ -261,13 +261,13 @@ export default function AppPages({ state, loginAuthActions, manajemenBukuActions
 
         {/* Separate pages, with independent layouts, loading and role guards. */}
         {view === "owner-dashboard" && user?.role === "owner" && !setupRequired && (
-          <OwnerDashboardPage onGo={setView} onAddBook={() => {startAdd();setView("admin");}} />
+          <OwnerDashboardPage user={user} onGo={setView} onAddBook={() => {startAdd();setView("admin");}} />
         )}
         {view === "owner-reports" && user?.role === "owner" && !setupRequired && (
           <OwnerReportsPage onBack={() => setView("owner-dashboard")} />
         )}
         {view === "admin-dashboard" && user?.role === "admin" && !setupRequired && (
-          <AdminDashboardPage onGo={setView} />
+          <AdminDashboardPage user={user} onGo={setView} />
         )}
 
         {/* KATALOG DAN FAVORIT */}

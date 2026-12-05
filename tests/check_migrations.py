@@ -332,3 +332,22 @@ assert DB.execute(
 ).fetchone()[0] == 2
 assert DB.execute("SELECT status FROM loan_requests WHERE id=?",(original_id,)).fetchone()[0] == "returned"
 print("OK: migration 0027 keeps legacy reminders; H-3 and H-1 are independent and single-use")
+
+# Migration 0028 only bills newly reported losses: no historical cases are backfilled.
+DB.executescript((MIGRATIONS / "0028_flat_loss_compensation.sql").read_text(encoding="utf-8"))
+assert DB.execute("SELECT COUNT(*) FROM book_loss_compensations").fetchone()[0] == 0
+DB.execute("INSERT INTO book_loss_compensations(loan_id,amount_idr,status,created_at) VALUES(?,150000,'open',?)",
+    (original_id,now))
+assert DB.execute("SELECT amount_idr,status FROM book_loss_compensations WHERE loan_id=?",
+    (original_id,)).fetchone() == (150000,"open")
+try:
+    DB.execute("UPDATE book_loss_compensations SET status='paid' WHERE loan_id=?",(original_id,))
+    raise AssertionError("Cannot settle unverified loss")
+except sqlite3.IntegrityError:
+    pass
+DB.execute("UPDATE book_loss_compensations SET status='waived',resolved_at=? WHERE loan_id=?",
+    (now,original_id))
+assert DB.execute("SELECT amount_idr,status FROM book_loss_compensations WHERE loan_id=?",
+    (original_id,)).fetchone() == (150000,"waived")
+assert DB.execute("SELECT status FROM loan_requests WHERE id=?",(original_id,)).fetchone()[0] == "returned"
+print("OK: migration 0028 has no retroactive charges and refuses unverified cash loss settlement")

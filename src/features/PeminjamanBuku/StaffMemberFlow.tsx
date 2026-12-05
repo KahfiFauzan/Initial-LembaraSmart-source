@@ -299,8 +299,8 @@ export default function StaffMemberFlow({ user, focusLoanId, onRefresh }: Props)
       </div>}
 
       {step==="hilang" && <div className="ls-flow-action">
-        <div className="ls-flow-action-top"><span>BUKU HILANG / PENGGANTIAN</span>
-          <p>Pinjaman dan kode lama tetap tersimpan. Buku pengganti harus asli dan ISBN edisinya sama.</p></div>
+        <div className="ls-flow-action-top"><span>BUKU HILANG / KOMPENSASI</span>
+          <p>Saat buku hilang dicatat, tagihan Rp150.000 dibuat otomatis. Anggota memilih bayar kompensasi atau mengganti buku asli ber-ISBN sama, bukan keduanya.</p></div>
         {active.filter(loan=>!loan.loss_status&&!loan.damage_status).map(loan=><article className="ls-flow-active" key={loan.id}>
           <strong>{loan.title}</strong>
           <p>Kode hilang: <b>{loan.copy_code}</b> · ISBN: <b>{loan.isbn}</b></p>
@@ -316,14 +316,24 @@ export default function StaffMemberFlow({ user, focusLoanId, onRefresh }: Props)
               ()=>{setLossNotes("");setSelectedLoanId(null);})}>Catat buku hilang</button>
         </article>)}
         {reported.map(item=><article className="ls-flow-replacement" key={item.id}>
-          <span>MENUNGGU BUKU PENGGANTI ASLI</span>
+          <span>MENUNGGU KOMPENSASI ATAU PENGGANTI ASLI</span>
           <h4>{item.title}</h4>
           <div className="ls-flow-code-pair">
             <div><small>KODE BUKU HILANG</small><strong>{item.old_copy_code}</strong></div>
             <div><small>ISBN EDISI WAJIB SAMA</small><strong>{item.old_isbn}</strong></div>
+             <div><small>KOMPENSASI HILANG</small><strong>{item.compensation_idr?idr(item.compensation_idr):"Kasus lama"}</strong></div>
           </div>
-          <p>Petugas wajib memeriksa fisik buku, kualitas cetak, identitas penerbit, ISBN,
-            dan nota pembelian dari toko tepercaya (contoh: Gramedia). ISBN sama belum menjamin keaslian.</p>
+          <p>Untuk penggantian fisik, petugas memeriksa kualitas cetak, penerbit, ISBN
+             yang sama dan nota toko tepercaya (contoh: Gramedia). Jika buku asli diterima,
+             tagihan kompensasi Rp150.000 dibatalkan.</p>
+           {item.compensation_status==="open"&&<>
+             <p>Alternatif: setelah pembayaran Rp150.000 diverifikasi melalui Denda &amp; Pembayaran,
+               petugas dapat menutup kasus tanpa menambah stok.</p>
+             <button type="button" className="ls-flow-secondary" disabled={busy}
+               onClick={()=>void task("/api/loans/"+item.loan_id+"/loss-settle",{confirmed:true})}>
+               Selesaikan kompensasi setelah verifikasi QRIS
+             </button>
+           </>}
           <label>ISBN buku pengganti
             <input value={replacementIsbn} onChange={e=>setReplacementIsbn(e.target.value)}
               placeholder={item.old_isbn} maxLength={20}/></label>
@@ -350,8 +360,13 @@ export default function StaffMemberFlow({ user, focusLoanId, onRefresh }: Props)
           <h4>Riwayat penggantian</h4>
           {history.map(item=><div key={item.id}>
             <strong>{item.title}</strong>
-            <p>Kode lama: <b>{item.old_copy_code}</b> → Pengganti: <b>{item.replacement_copy_code}</b></p>
-            <small>ISBN {item.replacement_isbn} · {item.replacement_store} · Nota {item.purchase_receipt_number}</small>
+            {item.compensation_status==="paid"?<>
+               <p>Kompensasi <b>{idr(item.compensation_idr??150_000)}</b> sudah diverifikasi.</p>
+               <small>Eksemplar lama {item.old_copy_code} diarsipkan; stok tidak bertambah.</small>
+             </>:<>
+               <p>Kode lama: <b>{item.old_copy_code}</b> → Pengganti: <b>{item.replacement_copy_code}</b></p>
+               <small>ISBN {item.replacement_isbn} · {item.replacement_store} · Nota {item.purchase_receipt_number}</small>
+             </>}
           </div>)}
         </div>}
       </div>}
@@ -373,7 +388,7 @@ export default function StaffMemberFlow({ user, focusLoanId, onRefresh }: Props)
         </div>}
     </section>
     <footer className="ls-flow-footer">
-      Denda keterlambatan: {idr(50_000)} setiap 2 hari telat, maksimal {idr(250_000)}. Biaya buku rusak sesuai harga penggantian yang dicatat petugas.
+      Denda keterlambatan: {idr(50_000)} setiap 2 hari telat, maksimal {idr(250_000)}. Buku hilang: kompensasi tetap {idr(150_000)} atau buku pengganti asli. Biaya kerusakan sesuai harga penggantian buku.
       QRIS statis dan verifikasi pembayaran tersedia pada halaman Denda & Pembayaran.
     </footer>
   </section>;

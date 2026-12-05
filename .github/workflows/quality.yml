@@ -67,6 +67,8 @@ jobs:
         run: node tests/xss-render.mjs
       - name: Test library fine policy (Rp50,000 every two overdue days)
         run: node tests/check-fines.mjs
+      - name: Validate fixed lost-book compensation and shared staff incident desk
+        run: node tests/check-loss-compensation.mjs
       - name: Security API integration (isolated Worker and local D1)
         timeout-minutes: 5
         run: node tests/security-api.mjs

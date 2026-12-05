@@ -531,6 +531,111 @@ async function main(){
   assert.ok(retired.retired_at>0);
   report("QRIS static payment claim needs manual verification; retired damaged copy stays out of stock");
 
+  // Cash loss compensation: a reported lost copy creates a fixed 150k bill
+  // that requires merchant verification. Neither role can invent available stock.
+  const staffBook = createdBook.id;
+  const stockAtLossStart = mustStatus(await request("/api/books"),200,
+    "physical stock before lost-book incident").json.data.find(x=>x.id===staffBook).stock;
+  const lossLoan = mustStatus(await reqAs(reader,"/api/loans","POST",
+    {book_id:staffBook,duration_days:2}),201,"member borrows for cash loss test").json.id;
+  const copiesForLoss = mustStatus(await reqAs(admin,
+    "/api/loans/"+lossLoan+"/issue-copies","GET"),200,
+    "find concrete copy to report lost").json.data;
+  assert.ok(copiesForLoss.length>=2);
+  const firstMissingCode = copiesForLoss[0].copy_code;
+  mustStatus(await reqAs(owner,"/api/loans/"+lossLoan+"/issue-by-member","POST",
+    {member_id:readerId,copy_code:firstMissingCode}),200,"Owner can handle physical loan like Admin");
+  mustStatus(await reqAs(reader,"/api/loans/"+lossLoan+"/loss-report","POST",{}),403,
+    "member cannot invent a lost-book charge");
+  const beforeMissing = mustStatus(await reqAs(reader,
+    "/api/loans/"+lossLoan+"/fine-summary","GET"),200,
+    "bill before loss report").json.data;
+  assert.equal(beforeMissing.loss_idr,0);
+  const lossReport=mustStatus(await reqAs(admin,"/api/loans/"+lossLoan+"/loss-report",
+    "POST",{notes:"Eksemplar dilaporkan hilang saat peminjaman"}),201,
+    "Admin reports lost book and automatically generates charge").json;
+  assert.equal(lossReport.compensation_idr,150000);
+  mustStatus(await reqAs(admin,"/api/loans/"+lossLoan+"/loss-report","POST",{}),409,
+    "lost charge is one-time only");
+  const billLost=mustStatus(await reqAs(reader,
+    "/api/loans/"+lossLoan+"/fine-summary","GET"),200,
+    "member sees fixed 150k loss bill").json.data;
+  assert.equal(billLost.loss_idr,150000);
+  assert.equal(billLost.late_idr,0);
+  assert.equal(billLost.balance_idr,150000);
+  mustStatus(await reqAs(other,"/api/loans/"+lossLoan+"/fine-summary","GET"),403,
+    "other members cannot read lost book charge");
+  mustStatus(await reqAs(reader,"/api/loans/"+lossLoan+"/loss-settle","POST",
+    {confirmed:true}),403,"members cannot settle lost books");
+  mustStatus(await reqAs(owner,"/api/loans/"+lossLoan+"/loss-settle","POST",
+    {confirmed:true}),409,"Owner cannot settle without verified merchant receipt");
+  mustStatus(await reqAs(reader,"/api/loans/"+lossLoan+"/fine-claim","POST",
+    {amount_idr:150000,reference:"TEST-LOSS-MERCHANT-150K"}),201,
+    "borrower submits actual compensation claim");
+  const cashClaim=mustStatus(await reqAs(admin,"/api/fine-claims?scope=all","GET"),
+    200,"Admin can audit member payment claims").json.data.find(x=>x.loan_id===lossLoan);
+  assert.equal(cashClaim.status,"submitted");
+  mustStatus(await reqAs(admin,"/api/fine-claims/"+cashClaim.id+"/review","POST",
+    {decision:"verified",note:"Tidak mengecek mutasi",merchant_settlement_checked:false}),400,
+    "Admin cannot claim settlement without merchant evidence");
+  mustStatus(await reqAs(admin,"/api/fine-claims/"+cashClaim.id+"/review","POST",
+    {decision:"verified",note:"QRIS test settlement verified",merchant_settlement_checked:true}),200,
+    "Admin verifies merchant reference");
+  mustStatus(await reqAs(admin,"/api/loans/"+lossLoan+"/loss-settle","POST",
+    {confirmed:true}),200,"Admin settles verified cash compensation");
+  const afterPaid=mustStatus(await reqAs(owner,"/api/loss-cases?scope=all","GET"),
+    200,"Owner monitors completed lost-book cash cases").json.data.find(x=>x.loan_id===lossLoan);
+  assert.equal(afterPaid.compensation_idr,150000);
+  assert.equal(afterPaid.compensation_status,"paid");
+  assert.equal(afterPaid.replacement_copy_code,null,
+    "compensation must never create an imaginary original book");
+  const fineAfterPaid=mustStatus(await reqAs(reader,
+    "/api/loans/"+lossLoan+"/fine-summary","GET"),200,
+    "paid loss retains auditable 150k bill").json.data;
+  assert.equal(fineAfterPaid.balance_idr,0);
+  const stockAfterCash=mustStatus(await request("/api/books"),200,
+    "no stock invented by compensation payment").json.data.find(x=>x.id===staffBook).stock;
+  assert.equal(stockAfterCash,stockAtLossStart-1);
+  mustStatus(await reqAs(owner,"/api/loans/"+lossLoan+"/loss-settle","POST",
+    {confirmed:true}),409,"cannot settle cash loss twice");
+  report("Owner/Admin can investigate loss; fixed 150k requires verified merchant claim and never restores missing stock");
+
+  // Alternative loss resolution: original ISBN replacement waives the 150k fee
+  // and adds a genuinely received new copy, never charges both.
+  const originalLoan=mustStatus(await reqAs(reader,"/api/loans","POST",
+    {book_id:staffBook,duration_days:3}),201,
+    "member borrows another copy for replacement test").json.id;
+  const replacementOptions=mustStatus(await reqAs(admin,
+    "/api/loans/"+originalLoan+"/issue-copies","GET"),200,
+    "physical book still exists after an earlier cash loss").json.data;
+  const secondMissingCode=replacementOptions.find(c=>c.copy_code!==firstMissingCode).copy_code;
+  mustStatus(await reqAs(admin,"/api/loans/"+originalLoan+"/issue-by-member","POST",
+    {member_id:readerId,copy_code:secondMissingCode}),200,
+    "Admin issues second physical copy");
+  mustStatus(await reqAs(owner,"/api/loans/"+originalLoan+"/loss-report","POST",
+    {notes:"Buku diganti dengan eksemplar asli dari toko tepercaya"}),201,
+    "Owner can report another book lost");
+  assert.equal(mustStatus(await reqAs(reader,"/api/loans/"+originalLoan+"/fine-summary",
+    "GET"),200,"original replacement option starts with cash quote").json.data.loss_idr,150000);
+  const newOriginal=mustStatus(await reqAs(owner,"/api/loans/"+originalLoan+
+    "/accept-replacement","POST",{isbn:createdBook.isbn,store:"Gramedia",
+    receipt_number:"OFFICIAL-ORIGINAL-0001",checked_original:true}),200,
+    "Owner checks authentic original ISBN replacement").json;
+  assert.ok(newOriginal.new_copy_code && newOriginal.new_copy_code!==secondMissingCode);
+  const originalCase=mustStatus(await reqAs(admin,"/api/loss-cases?scope=all","GET"),
+    200,"Admin monitors original replacement").json.data.find(x=>x.loan_id===originalLoan);
+  assert.equal(originalCase.compensation_status,"waived");
+  assert.equal(originalCase.replacement_copy_code,newOriginal.new_copy_code);
+  const originalFine=mustStatus(await reqAs(reader,"/api/loans/"+originalLoan+"/fine-summary",
+    "GET"),200,"original replacement waives cash bill").json.data;
+  assert.equal(originalFine.loss_idr,0);
+  assert.equal(originalFine.balance_idr,0);
+  const stockAfterOriginal=mustStatus(await request("/api/books"),200,
+    "inventory after actual original replacement").json.data.find(x=>x.id===staffBook).stock;
+  assert.equal(stockAfterOriginal,stockAfterCash,
+    "new original restores one copy relative to physical checkout, without restoring cash-lost copy");
+  report("Owner and Admin share incident permissions: genuine original ISBN replacement waives flat compensation");
+
   r=mustStatus(await reqAs(owner,"/api/auth/logout","POST",{}),200,"owner logout");
   r=mustStatus(await reqAs(owner,"/api/auth/me","GET"),200,"session after logout");
   assert.equal(r.json?.user,null);

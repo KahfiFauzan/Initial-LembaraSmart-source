@@ -92,7 +92,7 @@ export default function LibraryFines({user,loans}:Props) {
     <header className="ls-fines-head">
       <span>TAGIHAN DAN VERIFIKASI PEMBAYARAN</span>
       <h3>{staff?"Verifikasi pembayaran anggota":"Cek tagihan saya"}</h3>
-      <p>Tagihan dihitung otomatis dari database berdasarkan keterlambatan dan kerusakan buku.
+      <p>Tagihan dihitung otomatis dari database berdasarkan keterlambatan, kerusakan, atau kehilangan buku.
         QRIS statis adalah metode pembayaran, sedangkan verifikasi transfer dilakukan
         petugas dengan memeriksa mutasi merchant. Pengaturan gambar QRIS tidak dilakukan di halaman ini.</p>
     </header>
@@ -124,6 +124,7 @@ export default function LibraryFines({user,loans}:Props) {
           <div><dt>Jatuh tempo</dt><dd>{localDate(fine.due_at)}</dd></div>
           <div><dt>Denda keterlambatan</dt><dd>{idr(fine.late_idr)}</dd></div>
           <div><dt>Biaya penggantian buku rusak</dt><dd>{idr(fine.damage_idr)}</dd></div>
+          <div><dt>Kompensasi buku hilang (flat)</dt><dd>{idr(fine.loss_idr??0)}</dd></div>
           <div><dt>Total tagihan</dt><dd>{idr(fine.assessed_idr)}</dd></div>
           <div><dt>Pembayaran terverifikasi</dt><dd>{idr(fine.verified_idr)}</dd></div>
           <div><dt>Menunggu konfirmasi</dt><dd>{idr(fine.pending_idr)}</dd></div>
@@ -207,7 +208,7 @@ export default function LibraryFines({user,loans}:Props) {
           </>}
         </article>)}
     </div>}
-    <p className="ls-fines-legal">Penggantian buku hilang dengan eksemplar asli dan biaya buku rusak adalah urusan berbeda dari denda keterlambatan.
+    <p className="ls-fines-legal">Kehilangan buku dapat diselesaikan dengan kompensasi Rp150.000 atau buku pengganti asli, bukan keduanya. Biaya kerusakan berdasarkan harga buku yang tercatat, dan keterlambatan dihitung sesuai kebijakan aktif.
       QRIS hasil pratinjau tidak menjamin penerimaan dana. Sistem tidak menandai lunas otomatis: petugas wajib memeriksa transaksi merchant.</p>
   </section>;
 }
