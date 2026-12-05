@@ -71,6 +71,8 @@ jobs:
         run: node tests/check-qris-amount.mjs
       - name: Verify owner-provided default QRIS and automatic fallback
         run: node tests/check-default-merchant-qris.mjs
+      - name: Verify flat QRIS fee categories match overdue and book incidents
+        run: node tests/check-qris-fine-categories.mjs
       - name: Validate separate fines and Owner QRIS pages and browser URLs
         run: node tests/check-payment-feature-pages.mjs
       - name: React XSS encoding regression (server-rendered component)
