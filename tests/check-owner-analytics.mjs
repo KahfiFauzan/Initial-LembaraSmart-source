@@ -14,6 +14,13 @@ assert.match(owner, /import OwnerAnalyticsPanel from "\.\/OwnerAnalyticsPanel"/)
 assert.match(owner, /<OwnerAnalyticsPanel\s*\/>/);
 assert.match(panel, /\/api\/owner\/analytics/);
 assert.match(panel, /"daily".*"weekly".*"monthly".*"yearly"/s);
+assert.deepEqual([...panel.matchAll(/\{ key: "(daily|weekly|monthly|yearly)", label: /g)].map(x=>x[1]),
+  ["daily","weekly","monthly","yearly"],"Owner charts must have exactly four simple modes");
+assert.match(panel, /owner-analytics-table/, "a readable report table must accompany the graph");
+assert.match(panel, /data\.trends\[period\]\.reduce/, "table should show actual totals");
+assert.match(panel, /<th scope="col">Jumlah peminjaman<\/th>/);
+assert.match(owner, /<OwnerAnalyticsPanel \/>[\s\S]*<OwnerBookApprovals/,
+  "Analytics should appear before long Owner approvals in dashboard");
 assert.match(panel, /"Asia\/Jakarta"/);
 assert.match(panel, /avg_requested_days/);
 assert.match(panel, /avg_actual_days/);
