@@ -6,6 +6,7 @@ import {idr,localDate} from "../PeminjamanBuku/memberTypes";
 import LibraryFines from "../PeminjamanBuku/LibraryFines";
 import StaffPresetQris from "./StaffPresetQris";
 import StaffCaseQris from "./StaffCaseQris";
+import DevLoanTimePanel from "./DevLoanTimePanel";
 import "../PeminjamanBuku/PeminjamanBukuPage.css";
 import "./StaffIncidentDesk.css";
 
@@ -107,6 +108,7 @@ export default function StaffIncidentDesk({user,onCirculation}:{
     {error&&<p className="ls-incidents-error" role="alert">{error}</p>}
     {notice&&<p className="ls-incidents-success" role="status">{notice}</p>}
     {open&&<div className="ls-incidents-workspace">
+      <DevLoanTimePanel onChanged={reload}/>
       <nav className="ls-incidents-tabs" aria-label="Jenis pekerjaan">
         {tabs.map(item=><button type="button" key={item.key}
           className={tab===item.key?"is-active":""}
