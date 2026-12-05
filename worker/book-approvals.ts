@@ -47,7 +47,7 @@ async function stageDamage(request:Request,env:Env,user:Actor,loanId:number):Pro
     "JOIN books b ON b.id=l.book_id WHERE l.id=?"
   ).bind(loanId).first<{status:string;replacement_price_idr:number|null}>();
   if(!loan||loan.status!=="active")return fail("Laporan kerusakan hanya untuk peminjaman aktif.",409);
-  if(!loan.replacement_price_idr)return fail("Harga penggantian buku harus disetujui Owner dahulu.",409);
+  // Admin may report damage before the replacement price is set by Owner.
   const other=await env.DB.prepare("SELECT "+
     "(SELECT COUNT(*) FROM book_loss_cases WHERE loan_id=?) loss,"+
     "(SELECT COUNT(*) FROM book_damage_cases WHERE loan_id=?) damage")
@@ -158,7 +158,7 @@ export async function bookApprovalsRoute(
         method:"POST",headers:{"Content-Type":"application/json"},
         body:JSON.stringify({notes:data.notes,physically_received:true})
       });
-      const applied=await memberCirculationRoute(internal,env,user,url,change.created_at);
+      const applied=await memberCirculationRoute(internal,env,user,new URL(internal.url),change.created_at);
       if(!applied||!applied.ok){
         const body=await applied?.json().catch(()=>null) as {message?:string}|null;
         return fail(body?.message||"Laporan tidak dapat disetujui; periksa status buku terbaru.",409);
@@ -182,7 +182,7 @@ export async function bookApprovalsRoute(
             "SET status='approved',review_note=?,reviewed_by=?,reviewed_at=? "+
             "WHERE id=? AND status='pending'").bind(note,user.id,reviewed,id),
         ]);
-        if(results[0].meta.changes!==1||results[1].meta.changes!==1)
+        if(!results[0].meta.changes||!results[1].meta.changes)
           return fail("Pengajuan sudah diproses atau stok/ISBN berubah.",409);
         return ok({message:"Owner menyetujui buku baru. Buku masuk ke katalog."});
       }
@@ -206,7 +206,7 @@ export async function bookApprovalsRoute(
             "SET status='approved',review_note=?,reviewed_by=?,reviewed_at=? "+
             "WHERE id=? AND status='pending'").bind(note,user.id,reviewed,id),
         ]);
-        if(results[0].meta.changes!==1||results[1].meta.changes!==1)
+        if(!results[0].meta.changes||!results[1].meta.changes)
           return fail("Data berubah saat disetujui. Periksa katalog sebelum melanjutkan.",409);
         return ok({message:"Owner menyetujui perubahan buku. Katalog telah diperbarui."});
       }

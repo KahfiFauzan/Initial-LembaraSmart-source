@@ -13,7 +13,7 @@ type User = { id:number; role:"user"|"admin"|"owner" };
 type LoanForFine = {
   id:number;user_id:number;status:string;due_at:number|null;returned_at:number|null;
   fine_idr:number;title:string;copy_code:string|null;
-  damage_amount_idr:number|null;damage_reported_at:number|null;
+  damage_amount_idr:number|null;damage_reported_at:number|null; pending_damage_at:number|null;
 };
 type Claim = {
   id:number;loan_id:number;user_id:number;claimed_idr:number;reference:string;status:string;
@@ -32,7 +32,9 @@ const safeId=(text:string)=>{
 async function getLoan(db:D1Database, id:number):Promise<LoanForFine|null>{
   return db.prepare(
     "SELECT l.id,l.user_id,l.status,l.due_at,l.returned_at,l.fine_idr,b.title,c.copy_code," +
-    "d.amount_idr AS damage_amount_idr,d.reported_at AS damage_reported_at " +
+    "d.amount_idr AS damage_amount_idr,d.reported_at AS damage_reported_at, " +
+    "(SELECT MIN(p.created_at) FROM book_change_requests p "+
+    "WHERE p.loan_id=l.id AND p.kind='damage') AS pending_damage_at " +
     "FROM loan_requests l JOIN books b ON b.id=l.book_id " +
     "LEFT JOIN book_copies c ON c.id=l.copy_id " +
     "LEFT JOIN book_damage_cases d ON d.loan_id=l.id WHERE l.id=?"
@@ -40,7 +42,8 @@ async function getLoan(db:D1Database, id:number):Promise<LoanForFine|null>{
 }
 export function fineBillForLoan(loan:LoanForFine,at=Date.now()){
   const late = loan.status==="active"
-    ? (loan.damage_reported_at!==null ? loan.fine_idr : calculateLateFine(loan.due_at,at))
+    ? (loan.damage_reported_at!==null ? loan.fine_idr :
+      calculateLateFine(loan.due_at,Math.min(at,loan.pending_damage_at??at)))
     : loan.fine_idr;
   const damage = loan.damage_amount_idr??0;
   return {late,damage,total:late+damage};

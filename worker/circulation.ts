@@ -190,12 +190,19 @@ export async function circulationRoute(req:Request,env:Env,user:Member,url:URL):
   const code=typeof raw?.copy_code==="string"?raw.copy_code.trim().toUpperCase():"";
   if(!/^LSB-\d{6}-\d{4,5}$/.test(code))return fail("Kode QR buku tidak valid.");
   const active=await db.prepare(`SELECT l.id,l.due_at FROM loan_requests l JOIN book_copies c ON c.id=l.copy_id
-   WHERE c.copy_code=? AND l.status='active'`).bind(code).first<{id:number;due_at:number}>();
+   WHERE c.copy_code=? AND l.status='active'
+    AND NOT EXISTS (SELECT 1 FROM book_change_requests proposal
+      WHERE proposal.loan_id=l.id AND proposal.kind='damage' AND proposal.status='pending')`).bind(code).first<{id:number;due_at:number}>();
   if(!active)return fail("Tidak ada pinjaman aktif untuk eksemplar ini.",404);
   const now=Date.now();
   const lateDays=Math.max(0,Math.ceil((now-active.due_at)/DAY));
-  const fine=calculateLateFine(active.due_at,now); // Rp50k setiap 2 hari telat, batas Rp250k
-  const updated=await db.prepare("UPDATE loan_requests SET status='returned',returned_at=?,fine_idr=? WHERE id=? AND status='active'")
+  const inspection=await db.prepare("SELECT MIN(created_at) AS received_at FROM book_change_requests "+
+     "WHERE loan_id=? AND kind='damage'").bind(active.id).first<{received_at:number|null}>();
+  const fine=calculateLateFine(active.due_at,inspection?.received_at??now); // Stop at physical receipt, not Owner review
+  const updated=await db.prepare("UPDATE loan_requests SET status='returned',returned_at=?,fine_idr=? "+
+     "WHERE id=? AND status='active' AND NOT EXISTS "+
+     "(SELECT 1 FROM book_change_requests proposal WHERE proposal.loan_id=loan_requests.id "+
+     "AND proposal.kind='damage' AND proposal.status='pending')")
    .bind(now,fine,active.id).run();
   if(!updated.meta.changes)return fail("Buku sudah dikembalikan.",409);
   const returned=await db.prepare("SELECT user_id FROM loan_requests WHERE id=?").bind(active.id).first<{user_id:number}>();

@@ -124,16 +124,20 @@ export async function memberCirculationRoute(
       "JOIN book_copies c ON c.id=l.copy_id " +
       "WHERE l.id=? AND l.status='active' " +
       "AND NOT EXISTS (SELECT 1 FROM book_loss_cases i WHERE i.loan_id=l.id AND i.status='reported') " +
-      "AND NOT EXISTS (SELECT 1 FROM book_damage_cases d WHERE d.loan_id=l.id AND d.status='reported')"
+      "AND NOT EXISTS (SELECT 1 FROM book_damage_cases d WHERE d.loan_id=l.id AND d.status='reported') " +
+      "AND NOT EXISTS (SELECT 1 FROM book_change_requests proposal WHERE proposal.loan_id=l.id AND proposal.kind='damage' AND proposal.status='pending')"
     ).bind(loanId).first<{ user_id:number;due_at:number;copy_code:string }>();
     if (!loan || memberId !== loan.user_id) return err("Pinjaman tidak aktif atau masih tercatat hilang.", 409);
     const now = Date.now();
-    const fine = calculateLateFine(loan.due_at, now);
+    const inspection = await db.prepare("SELECT MIN(created_at) AS received_at FROM book_change_requests "+
+      "WHERE loan_id=? AND kind='damage'").bind(loanId).first<{received_at:number|null}>();
+    const fine = calculateLateFine(loan.due_at, inspection?.received_at ?? now);
     const update = await db.prepare(
       "UPDATE loan_requests SET status='returned',returned_at=?,fine_idr=? " +
       "WHERE id=? AND user_id=? AND status='active' " +
       "AND NOT EXISTS(SELECT 1 FROM book_loss_cases i WHERE i.loan_id=loan_requests.id AND i.status='reported') " +
-      "AND NOT EXISTS(SELECT 1 FROM book_damage_cases d WHERE d.loan_id=loan_requests.id AND d.status='reported')"
+      "AND NOT EXISTS(SELECT 1 FROM book_damage_cases d WHERE d.loan_id=loan_requests.id AND d.status='reported') " +
+      "AND NOT EXISTS (SELECT 1 FROM book_change_requests proposal WHERE proposal.loan_id=loan_requests.id AND proposal.kind='damage' AND proposal.status='pending')"
     ).bind(now,fine,loanId,memberId).run();
     if (!update.meta.changes) return err("Pengembalian sudah diproses.", 409);
     try { await addNotification(db, memberId, loanId, "loan-returned",
