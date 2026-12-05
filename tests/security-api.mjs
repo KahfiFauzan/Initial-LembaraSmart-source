@@ -185,6 +185,57 @@ async function main(){
   assert.ok(emptyAnalytics.latest_books.length>=3);
   report("Owner-only reporting: private API, correct empty state and all calendar periods");
 
+  // Admin may propose new books and metadata edits, but no catalog mutation
+  // occurs before Owner reviews. The API prevents self-approval by Admin.
+  const proposedBook = {
+    title:"Judul Persetujuan Uji",author:"Penulis Uji",
+    isbn:"9780140328721",category:"Pendidikan",stock:2,
+    synopsis:"Buku untuk menguji proses usulan Admin.",
+    page_count:200,replacement_price_idr:60000
+  };
+  mustStatus(await reqAs(reader,"/api/book-proposals","POST",{kind:"add",book:proposedBook}),403,
+    "member cannot propose master catalog edits");
+  const addRequest=mustStatus(await reqAs(admin,"/api/book-proposals","POST",
+    {kind:"add",book:proposedBook}),201,"Admin stages a new book").json.id;
+  assert.ok(Number.isInteger(addRequest));
+  assert.equal(mustStatus(await request("/api/books"),200,
+    "staged title must remain invisible").json.data.some(x=>x.isbn===proposedBook.isbn),false);
+  const queue=mustStatus(await reqAs(owner,"/api/book-proposals","GET"),200,
+    "Owner reads Admin review queue").json.data;
+  assert.equal(queue.find(x=>x.id===addRequest)?.status,"pending");
+  mustStatus(await reqAs(admin,"/api/book-proposals/"+addRequest+"/review","POST",
+    {decision:"approved"}),403,"Admin cannot approve own book request");
+  mustStatus(await reqAs(owner,"/api/book-proposals/"+addRequest+"/review","POST",
+    {decision:"approved",note:"Judul dan ISBN sudah diperiksa"}),200,
+    "Owner approves a new book");
+  const createdBook=mustStatus(await request("/api/books"),200,"book published after approval")
+    .json.data.find(x=>x.isbn===proposedBook.isbn);
+  assert.ok(createdBook&&createdBook.stock===2);
+  const editedBook={...proposedBook,title:"Judul Persetujuan Terbit",stock:2};
+  const editRequest=mustStatus(await reqAs(admin,"/api/book-proposals","POST",
+    {kind:"edit",book_id:createdBook.id,book:editedBook}),201,"Admin proposes a book edit").json.id;
+  assert.equal(mustStatus(await request("/api/books"),200,
+    "unapproved edited book remains unchanged").json.data
+    .find(x=>x.id===createdBook.id)?.title,proposedBook.title);
+  mustStatus(await reqAs(owner,"/api/book-proposals/"+editRequest+"/review","POST",
+    {decision:"approved"}),200,"Owner approves book edit");
+  assert.equal(mustStatus(await request("/api/books"),200,"approved metadata visible")
+    .json.data.find(x=>x.id===createdBook.id)?.title,editedBook.title);
+  const staleEdit=mustStatus(await reqAs(admin,"/api/book-proposals","POST",
+    {kind:"edit",book_id:createdBook.id,book:{...editedBook,title:"Stale Change"}}),201,
+    "Admin proposes another edit").json.id;
+  mustStatus(await reqAs(owner,"/api/books/"+createdBook.id,"PATCH",
+    {...editedBook,synopsis:"Changed by Owner before approval."}),200,
+    "Owner updates master record before pending edit");
+  mustStatus(await reqAs(owner,"/api/book-proposals/"+staleEdit+"/review","POST",
+    {decision:"approved"}),409,"stale edit cannot overwrite recent master data");
+  mustStatus(await reqAs(owner,"/api/book-proposals/"+staleEdit+"/review","POST",
+    {decision:"rejected",note:"Source data changed, please resubmit"}),200,
+    "Owner rejects stale edit");
+  assert.equal(mustStatus(await request("/api/books"),200,"Owner's change preserved")
+    .json.data.find(x=>x.id===createdBook.id)?.title,editedBook.title);
+  report("Admin book additions and edits are staged; Owner approval applies changes and stale edits are rejected");
+
   report("Role-based access controls: ordinary user, admin, owner");
 
   const editedSummary="An original <script>alert(1)</script> synopsis, treated as text";
@@ -385,11 +436,26 @@ async function main(){
   mustStatus(await reqAs(reader,"/api/loans/"+cardLoan+"/damage-report","POST",
     {notes:"Buku sampul sobek berat",physically_received:true}),403,
     "member cannot self-assess damage");
-  const damage=mustStatus(await reqAs(owner,"/api/loans/"+cardLoan+"/damage-report","POST",
+  const damageRequest=mustStatus(await reqAs(admin,"/api/loans/"+cardLoan+"/damage-report","POST",
     {notes:"Sampul sobek berat pada pemeriksaan fisik",physically_received:true}),201,
-    "staff records actual book damage").json;
-  assert.equal(damage.copy_code,copy.copy_code);
-  assert.equal(damage.damage_idr,120000);
+    "Admin submits physical damage report for Owner review").json;
+  assert.ok(Number.isInteger(damageRequest.id));
+  const beforeDamageBill=mustStatus(await reqAs(reader,"/api/loans/"+cardLoan+"/fine-summary","GET"),200,
+    "no damage charge before Owner approval").json.data;
+  assert.equal(beforeDamageBill.damage_idr,0);
+  mustStatus(await reqAs(admin,"/api/loans/"+cardLoan+"/damage-report","POST",
+    {notes:"Attempt to duplicate report",physically_received:true}),409,
+    "one pending damage request per loan");
+  mustStatus(await reqAs(admin,"/api/book-proposals/"+damageRequest.id+"/review","POST",
+    {decision:"approved"}),403,"Admin cannot authorize their own damage charge");
+  const damageApproved=mustStatus(await reqAs(owner,"/api/book-proposals/"+damageRequest.id+"/review","POST",
+    {decision:"approved",note:"Kondisi fisik diperiksa"}),200,
+    "Owner approval creates actual book damage charge").json;
+  assert.match(damageApproved.message,/Kerusakan disetujui/);
+  const damage=mustStatus(await reqAs(owner,"/api/damage-cases?scope=all","GET"),200,
+    "damage ledger created only after Owner approval").json.data.find(x=>x.loan_id===cardLoan);
+  assert.equal(damage.old_copy_code,copy.copy_code);
+  assert.equal(damage.amount_idr,120000);
   const bill=mustStatus(await reqAs(reader,"/api/loans/"+cardLoan+"/fine-summary","GET"),200,
     "member damage fine breakdown").json.data;
   assert.equal(bill.damage_idr,120000);
