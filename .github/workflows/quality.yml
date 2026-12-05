@@ -61,6 +61,8 @@ jobs:
         run: node tests/check-owner-analytics.mjs
       - name: Validate book-to-shelf workflow and Owner report navigation
         run: node tests/check-book-rack-workflow.mjs
+      - name: Verify rack book cover/ISBN picker and hide fixture-only titles
+        run: node tests/check-rack-book-picker.mjs
       - name: Validate member loan QR tickets
         run: node tests/check-loan-qr.mjs
       - name: Camera/USB scanner smoke tests
