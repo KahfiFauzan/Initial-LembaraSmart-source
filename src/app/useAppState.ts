@@ -6,7 +6,7 @@ import type { Book, BookForm, User, View } from "../shared/types";
 import { isStaff } from "../shared/types";
 import { api } from "../shared/api";
 
-export const BLANK_BOOK: BookForm = {
+export const EMPTY_BOOK_FORM: BookForm = {
   title: "",
   author: "",
   isbn: "",
@@ -18,7 +18,7 @@ export const BLANK_BOOK: BookForm = {
 };
 
 
-export function useLibraryState() {
+export function useAppState() {
   const [forgotOpen, setForgotOpen] = useState(false);
   const [registerEmail, setRegisterEmail] = useState("");
   const [registrationDelivery, setRegistrationDelivery] = useState<"local"|"email"|null>(null);
@@ -78,7 +78,7 @@ export function useLibraryState() {
 
   const [bookForm, setBookForm] =
     useState<BookForm>({
-      ...BLANK_BOOK,
+      ...EMPTY_BOOK_FORM,
     });
 
   const [newCover, setNewCover] =

@@ -1,11 +1,11 @@
 /** Add/remove user favorites without mixing logic into App.tsx. */
 import type { Book } from "../../shared/types";
 import { api } from "../../shared/api";
-import type { useLibraryState } from "../../app/useLibraryState";
+import type { useAppState } from "../../app/useAppState";
 
-type LibraryState = ReturnType<typeof useLibraryState>;
+type AppState = ReturnType<typeof useAppState>;
 
-export function createFavoriteActions(state: LibraryState) {
+export function createFavoriteActions(state: AppState) {
   const {
     user,
     setAuthMode,

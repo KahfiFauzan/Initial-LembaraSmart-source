@@ -1,4 +1,4 @@
-/** Route/view composition. Each screen owns its own UI in src/features/. */
+/** Page composition. Each screen owns its own UI in src/features/. */
 import { isStaff } from "../shared/types";
 import LibraryHero from "../components/layout/LibraryHero";
 import AuthPanel from "../features/auth/AuthPanel";
@@ -12,27 +12,27 @@ import ForgotPassword from "../features/auth/ForgotPassword";
 import OwnerUsers from "../features/owner/OwnerUsers";
 import VerifyRegistration from "../features/auth/VerifyRegistration";
 import VerifyEmailLogin from "../features/auth/VerifyEmailLogin";
-import MemberCirculation from "../features/circulation/MemberCirculation";
+import LoanDashboard from "../features/circulation/LoanDashboard";
 import QrLabelsPage from "../features/circulation/QrLabelsPage";
 import BorrowDialog from "../features/circulation/BorrowDialog";
 import RackPage from "../features/racks/RackPage";
 import AccountSetup from "../features/auth/AccountSetup";
 import AdminInvitationAccept from "../features/owner/AdminInvitationAccept";
-import type { useLibraryState } from "./useLibraryState";
+import type { useAppState } from "./useAppState";
 import type { createAuthActions } from "../features/auth/authActions";
-import type { createBookActions } from "../features/admin/bookActions";
+import type { createBookManagementActions } from "../features/admin/bookManagementActions";
 import type { createFavoriteActions } from "../features/favorites/favoriteActions";
-import type { createLoanActions } from "../features/circulation/loanActions";
+import type { createLoanRequestActions } from "../features/circulation/loanRequestActions";
 
 type Props = {
-  state: ReturnType<typeof useLibraryState>;
+  state: ReturnType<typeof useAppState>;
   authActions: ReturnType<typeof createAuthActions>;
-  bookActions: ReturnType<typeof createBookActions>;
+  bookManagementActions: ReturnType<typeof createBookManagementActions>;
   favoriteActions: ReturnType<typeof createFavoriteActions>;
-  loanActions: ReturnType<typeof createLoanActions>;
+  loanRequestActions: ReturnType<typeof createLoanRequestActions>;
 };
 
-export default function AppContent({ state, authActions, bookActions, favoriteActions, loanActions }: Props) {
+export default function AppPages({ state, authActions, bookManagementActions, favoriteActions, loanRequestActions }: Props) {
   const {
     user,
     setupRequired,
@@ -95,9 +95,9 @@ export default function AppContent({ state, authActions, bookActions, favoriteAc
   } = state;
 
   const { handleAuth, handleGoogle } = authActions;
-  const { startAdd, startEdit, saveBook, changeArchive, changeExistingCover } = bookActions;
+  const { startAdd, startEdit, saveBook, changeArchive, changeExistingCover } = bookManagementActions;
   const { toggleFavorite } = favoriteActions;
-  const { openBookDetail, requestLoan, submitLoan } = loanActions;
+  const { openBookDetail, requestLoan, submitLoan } = loanRequestActions;
 
   const favoritesSet =
     new Set(
@@ -252,7 +252,7 @@ export default function AppContent({ state, authActions, bookActions, favoriteAc
         )}
 
         {view === "loans" && user && (
-          <MemberCirculation user={user} focusLoanId={selectedLoanId} refresh={async () => {
+          <LoanDashboard user={user} focusLoanId={selectedLoanId} refresh={async () => {
             await loadCatalog();
             if (isStaff(user.role)) await loadAdmin();
           }} />

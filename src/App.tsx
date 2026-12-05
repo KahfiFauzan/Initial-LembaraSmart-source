@@ -1,24 +1,24 @@
 /** LembaraSmart application entry point: state, feature actions and UI wiring. 
- * Pages live in src/app/AppContent.tsx and src/features/.
+ * Pages live in src/app/AppPages.tsx and src/features/.
  */
 import "./styles/global.css";
 import "./styles/buttons.css";
 import "./styles/sections.css";
 import "./styles/responsive.css";
 import SiteHeader from "./components/layout/SiteHeader";
-import AppContent from "./app/AppContent";
-import { useLibraryState } from "./app/useLibraryState";
+import AppPages from "./app/AppPages";
+import { useAppState } from "./app/useAppState";
 import { createAuthActions } from "./features/auth/authActions";
-import { createBookActions } from "./features/admin/bookActions";
+import { createBookManagementActions } from "./features/admin/bookManagementActions";
 import { createFavoriteActions } from "./features/favorites/favoriteActions";
-import { createLoanActions } from "./features/circulation/loanActions";
+import { createLoanRequestActions } from "./features/circulation/loanRequestActions";
 
 export default function App() {
-  const state = useLibraryState();
+  const state = useAppState();
   const authActions = createAuthActions(state);
-  const bookActions = createBookActions(state);
+  const bookManagementActions = createBookManagementActions(state);
   const favoriteActions = createFavoriteActions(state);
-  const loanActions = createLoanActions(state);
+  const loanRequestActions = createLoanRequestActions(state);
 
   return (
     <div className="site">
@@ -48,12 +48,12 @@ export default function App() {
         }}
       />
 
-      <AppContent
+      <AppPages
         state={state}
         authActions={authActions}
-        bookActions={bookActions}
+        bookManagementActions={bookManagementActions}
         favoriteActions={favoriteActions}
-        loanActions={loanActions}
+        loanRequestActions={loanRequestActions}
       />
 
       <footer className="footer">

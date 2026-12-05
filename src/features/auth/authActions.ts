@@ -6,11 +6,11 @@ import { GoogleAuthProvider, signInWithPopup, signOut } from "@firebase/auth";
 import { auth as firebaseAuth } from "../../firebase";
 import { isStaff } from "../../shared/types";
 import { api, jsonRequest } from "../../shared/api";
-import type { useLibraryState } from "../../app/useLibraryState";
+import type { useAppState } from "../../app/useAppState";
 
-type LibraryState = ReturnType<typeof useLibraryState>;
+type AppState = ReturnType<typeof useAppState>;
 
-export function createAuthActions(state: LibraryState) {
+export function createAuthActions(state: AppState) {
   const {
     authMode,
     busy,

@@ -7,12 +7,13 @@ import StaffMemberFlow from "./StaffMemberFlow";
 import LibraryFines from "./LibraryFines";
 import type { Loan, LossCase, DamageCase } from "./memberTypes";
 import { idr, localDate, statusLabel } from "./memberTypes";
-import "./MemberCirculation.css";
+import "./LoanDashboard.css";
 
+/** Reader loan history and staff circulation dashboard. */
 type Props={user:User;focusLoanId?:number|null;refresh:()=>Promise<void>};
 type StaffTab="loans"|"payments";
 
-export default function MemberCirculation({user,focusLoanId,refresh}:Props){
+export default function LoanDashboard({user,focusLoanId,refresh}:Props){
   const staff=isStaff(user.role);
   const [tab,setTab]=useState<StaffTab>("loans");
   const [loans,setLoans]=useState<Loan[]>([]);

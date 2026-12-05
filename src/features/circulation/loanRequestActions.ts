@@ -3,11 +3,11 @@
  */
 import type { Book } from "../../shared/types";
 import { api, jsonRequest } from "../../shared/api";
-import type { useLibraryState } from "../../app/useLibraryState";
+import type { useAppState } from "../../app/useAppState";
 
-type LibraryState = ReturnType<typeof useLibraryState>;
+type AppState = ReturnType<typeof useAppState>;
 
-export function createLoanActions(state: LibraryState) {
+export function createLoanRequestActions(state: AppState) {
   const {
     view,
     setDetailsBackView,

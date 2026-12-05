@@ -4,12 +4,12 @@ import type { Book } from "../../shared/types";
 import { isStaff } from "../../shared/types";
 import { api, jsonRequest } from "../../shared/api";
 import { validateFile } from "../../shared/file";
-import { BLANK_BOOK } from "../../app/useLibraryState";
-import type { useLibraryState } from "../../app/useLibraryState";
+import { EMPTY_BOOK_FORM } from "../../app/useAppState";
+import type { useAppState } from "../../app/useAppState";
 
-type LibraryState = ReturnType<typeof useLibraryState>;
+type AppState = ReturnType<typeof useAppState>;
 
-export function createBookActions(state: LibraryState) {
+export function createBookManagementActions(state: AppState) {
   const {
     resetMessages,
     setEditId,
@@ -36,7 +36,7 @@ export function createBookActions(state: LibraryState) {
 
     setEditId(null);
     setBookForm({
-      ...BLANK_BOOK,
+      ...EMPTY_BOOK_FORM,
     });
 
     setNewCover(null);
