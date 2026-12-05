@@ -125,7 +125,7 @@ export default function OwnerAnalyticsPanel() {
   ] : [];
   const popular = data?.top_books ?? [];
   const peak = Math.max(1,...popular.map(item => item.borrow_count));
-  return <section className="owner-analytics" aria-labelledby="owner-analytics-heading">
+  return <section className="owner-analytics" id="owner-statistik" aria-labelledby="owner-analytics-heading">
     <header className="owner-analytics-heading">
       <div>
         <span className="owner-analytics-kicker">LAPORAN KHUSUS OWNER</span>
@@ -158,6 +158,29 @@ export default function OwnerAnalyticsPanel() {
         </header>
         <p className="owner-analytics-period">{MODES.find(mode => mode.key === period)?.description}</p>
         <BorrowingChart series={data.trends[period]} period={period} />
+        <div className="owner-analytics-table-wrap">
+          <div className="owner-analytics-table-head">
+            <strong>Rincian peminjaman · {MODES.find(mode => mode.key === period)?.label}</strong>
+            <span>Total <b>{qty(data.trends[period].reduce((total, item) => total + item.count, 0))}</b> buku</span>
+          </div>
+          <div className="owner-analytics-table-scroll">
+            <table className="owner-analytics-table">
+              <caption>Rekap buku yang benar-benar diserahkan kepada anggota berdasarkan periode yang dipilih</caption>
+              <thead>
+                <tr><th scope="col">Periode</th><th scope="col">Jumlah peminjaman</th></tr>
+              </thead>
+              <tbody>
+                {[...data.trends[period]].reverse().map(item => <tr key={item.key}>
+                  <th scope="row">{period === "weekly" ? "Pekan " : ""}{dateLabel(item.key,period)}</th>
+                  <td>{qty(item.count)} buku</td>
+                </tr>)}
+              </tbody>
+              <tfoot>
+                <tr><th scope="row">Total periode ini</th><td>{qty(data.trends[period].reduce((total, item) => total + item.count, 0))} buku</td></tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
         <div className="owner-analytics-footnotes">
           <span><b>{qty(values?.issued_all_time ?? 0)}</b> total buku diserahkan</span>
           <span><b>{qty(values?.avg_loan_days ?? null)} hari</b> rata-rata durasi dipilih</span>
