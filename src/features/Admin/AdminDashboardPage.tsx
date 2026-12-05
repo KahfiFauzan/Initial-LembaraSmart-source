@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "../../shared/api";
 import type { Book, View } from "../../shared/types";
 import type { Loan } from "../PeminjamanBuku/memberTypes";
+import AdminBookProposals from "./AdminBookProposals";
 import "./AdminDashboardPage.css";
 
 /**
@@ -98,6 +99,8 @@ export default function AdminDashboardPage({ onGo }: { onGo: (view: View) => voi
           <button type="button" onClick={() => onGo("labels")}><strong>QR & label</strong><small>Label buku dan kode pemindaian</small></button>
         </aside>
       </div>
+
+      <AdminBookProposals />
 
       <section className="admin-dashboard-inventory" aria-labelledby="admin-dashboard-books">
         <div><span>INVENTARIS</span><h2 id="admin-dashboard-books">Ketersediaan koleksi</h2></div>
