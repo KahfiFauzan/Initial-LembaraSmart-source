@@ -4,18 +4,15 @@ import { isStaff } from "../../shared/types";
 import { api, jsonRequest } from "../../shared/api";
 import MemberCard from "./MemberCard";
 import StaffMemberFlow from "./StaffMemberFlow";
-import LibraryFines from "./LibraryFines";
 import type { Loan, LossCase, DamageCase } from "./memberTypes";
 import { idr, localDate, statusLabel } from "./memberTypes";
 import "./PeminjamanBukuPage.css";
 
 /** Reader loan history and staff circulation dashboard. */
-type Props={user:User;focusLoanId?:number|null;refresh:()=>Promise<void>};
-type StaffTab="loans"|"payments";
+type Props={user:User;focusLoanId?:number|null;refresh:()=>Promise<void>;onOpenFines:()=>void};
 
-export default function PeminjamanBukuPage({user,focusLoanId,refresh}:Props){
+export default function PeminjamanBukuPage({user,focusLoanId,refresh,onOpenFines}:Props){
   const staff=isStaff(user.role);
-  const [tab,setTab]=useState<StaffTab>("loans");
   const [loans,setLoans]=useState<Loan[]>([]);
   const [cases,setCases]=useState<LossCase[]>([]);
   const [damages,setDamages]=useState<DamageCase[]>([]);
@@ -52,13 +49,13 @@ export default function PeminjamanBukuPage({user,focusLoanId,refresh}:Props){
   }
 
   return <section className="ls-circulation-v2">
-    {staff?<>
-      <div className="ls-cv-tabs" role="group" aria-label="Menu petugas">
-        <button type="button" aria-pressed={tab==="loans"} onClick={()=>setTab("loans")}>Peminjaman & penggantian</button>
-        <button type="button" aria-pressed={tab==="payments"} onClick={()=>setTab("payments")}>Denda & QRIS</button>
-      </div>
-      {tab==="loans"?<StaffMemberFlow user={user} focusLoanId={focusLoanId} onRefresh={refresh}/>:
-        <LibraryFines user={user} loans={[]}/>}
+    {staff?<><div className="ls-cv-payment-link">
+      <div><strong>Penagihan &amp; pembayaran ada di halaman terpisah</strong>
+        <p>Buka Denda &amp; Pembayaran untuk memeriksa laporan pembayaran dan mutasi QRIS.
+          Sirkulasi ini khusus untuk scan kartu, serah-terima, dan pengembalian buku.</p></div>
+      <button type="button" onClick={onOpenFines}>Buka Denda &amp; Pembayaran</button>
+    </div>
+      <StaffMemberFlow user={user} focusLoanId={focusLoanId} onRefresh={refresh}/>
     </>:<>
       <header className="ls-cv-header">
         <span>PERPUSTAKAAN / ANGGOTA</span>
@@ -108,7 +105,12 @@ export default function PeminjamanBukuPage({user,focusLoanId,refresh}:Props){
             </article>)}
           </div>}
       </section>
-      <LibraryFines user={user} loans={loans}/>
+      <section className="ls-cv-payment-link" aria-label="Pembayaran denda">
+        <div><strong>Tagihan &amp; Denda Saya</strong>
+          <p>Periksa denda, QRIS pembayaran, dan status verifikasi pada halaman khusus,
+          terpisah dari riwayat peminjaman.</p></div>
+        <button type="button" onClick={onOpenFines}>Lihat Tagihan Saya</button>
+      </section>
     </>}
   </section>;
 }

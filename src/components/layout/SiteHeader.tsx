@@ -39,12 +39,14 @@ export default function SiteHeader({
       view: "loans", login: true },
   ];
   const more: NavItem[] = [
+    { label: staff ? "Denda & Pembayaran" : "Tagihan & Denda Saya", view: "fines", login: true },
     { label: "Rak Digital Saya", view: "favorites", login: true },
     ...(staff ? [
       { label: "Rak Fisik (lokasi buku)", view: "racks" as View },
       { label: "QR & Label", view: "labels" as View },
     ] : []),
     ...(user?.role === "owner" ? [
+      { label: "Pengaturan QRIS Statis", view: "qris-settings" as View },
       { label: "Grafik Peminjaman", view: "owner-reports" as View },
       { label: "Tambah & Kelola Buku", view: "admin" as View },
       { label: "Tim & Akses", view: "owner" as View },

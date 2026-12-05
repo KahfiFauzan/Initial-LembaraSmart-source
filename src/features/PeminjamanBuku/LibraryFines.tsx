@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import type { User } from "../../shared/types";
 import { isStaff } from "../../shared/types";
@@ -11,8 +11,6 @@ type Props = {user:User;loans:Loan[]};
 export default function LibraryFines({user,loans}:Props) {
   const staff=isStaff(user.role);
   const [qris,setQris]=useState<QrisSettings|null>(null);
-  const photoReaderId="ls-static-qris-reader-"+useId().replace(/[^a-zA-Z0-9_-]/g,"");
-  const [sample,setSample]=useState<QrisAmountPreview|null>(null);
   const [autoQr,setAutoQr]=useState<QrisAmountPreview|null>(null);
   const [qrisMessage,setQrisMessage]=useState("");
   const [selectedId,setSelectedId]=useState<number|null>(null);
@@ -59,47 +57,6 @@ export default function LibraryFines({user,loans}:Props) {
     return ()=>{alive=false;};
   },[fine?.loan_id,fine?.balance_idr,fine?.pending_idr,qris?.experimental_amount_ready]);
 
-  async function showSample(){
-    setBusy(true);setError("");setSample(null);
-    try{
-      const result=await api<QrisAmountPreview>("/api/library-qris/experimental-preview");
-      setSample(result.data??null);
-    }catch(cause){setError(cause instanceof Error?cause.message:"Uji QRIS Rp150.000 gagal.");}
-    finally{setBusy(false);}
-  }
-
-  async function uploadQris(file:File) {
-    setError("");setMessage("");
-    if(!["image/png","image/jpeg","image/webp"].includes(file.type) ||file.size>350_000) {
-      setError("Unggah gambar QRIS PNG/JPG/WebP dengan ukuran maksimum 350 KB.");return;
-    }
-    setBusy(true);
-    try {
-      const dataUrl=await new Promise<string>((resolve,reject)=>{
-        const reader=new FileReader();
-        reader.onerror=()=>reject(new Error("Gagal membaca file QRIS."));
-        reader.onload=()=>resolve(String(reader.result));
-        reader.readAsDataURL(file);
-      });
-      // QR content is read once in the browser; raw merchant data never goes to GitHub.
-      const {Html5Qrcode,Html5QrcodeSupportedFormats}=await import("html5-qrcode");
-      const reader=new Html5Qrcode(photoReaderId,{
-        verbose:false,formatsToSupport:[Html5QrcodeSupportedFormats.QR_CODE],
-      });
-      let payload="";
-      try{payload=await reader.scanFile(file,true);}
-      finally{try{await reader.clear();}catch{ /* scanner already cleared */ }}
-      if(!payload)throw new Error("QRIS tidak terbaca dari gambar. Gunakan foto QRIS asli yang jelas.");
-      const r=await api("/api/library-qris",jsonRequest("PUT",{
-        image_data_url:dataUrl,static_qris_payload:payload,
-      }));
-      setMessage(r.message??"Gambar QRIS berhasil disimpan.");
-      await loadQris();
-      setSample(null);
-    } catch(e) {setError(e instanceof Error?e.message:"Gagal mengunggah QRIS.");}
-    finally {setBusy(false);}
-  }
-
   async function submitClaim() {
     if(!fine||!reference.trim()||fine.balance_idr<=0)return;
     setBusy(true);setError("");setMessage("");
@@ -133,44 +90,14 @@ export default function LibraryFines({user,loans}:Props) {
   );
   return <section className="ls-fines">
     <header className="ls-fines-head">
-      <span>DENDA & PEMBAYARAN QRIS STATIS</span>
-      <h3>{staff?"Pencatatan pembayaran":"Cek denda peminjaman"}</h3>
-      <p>Nominal tagihan dihitung otomatis dari D1. QRIS bernominal di sini adalah
-        <strong> pratinjau eksperimen</strong> berdasarkan kode statis GoPay Merchant,
-        bukan QRIS dinamis resmi. Owner harus memeriksa kecocokannya sebelum menerima transaksi.</p>
+      <span>TAGIHAN DAN VERIFIKASI PEMBAYARAN</span>
+      <h3>{staff?"Verifikasi pembayaran anggota":"Cek tagihan saya"}</h3>
+      <p>Tagihan dihitung otomatis dari database berdasarkan keterlambatan dan kerusakan buku.
+        QRIS statis adalah metode pembayaran, sedangkan verifikasi transfer dilakukan
+        petugas dengan memeriksa mutasi merchant. Pengaturan gambar QRIS tidak dilakukan di halaman ini.</p>
     </header>
     {error && <p className="ls-flow-error" role="alert">{error}</p>}
     {message && <p className="ls-flow-success" role="status">{message}</p>}
-
-    {user.role==="owner"&&<div className="ls-fines-owner-setting">
-      <h4>Hubungkan QRIS GoPay Merchant milikmu</h4>
-      <p>Unggah gambar QRIS statis asli <strong>sekali saja</strong>. Sistem membaca kode merchant untuk
-        membuat pratinjau QR bernominal otomatis. Tidak perlu Midtrans atau input nominal per tagihan.
-        Fitur ini bukan integrasi resmi GoPay dan belum menjamin pembayaran bisa diterima.</p>
-      <p>Mode nominal: <strong>{qris?.experimental_amount_ready?"Pratinjau tersedia":"Belum aktif"}</strong>
-        {qris?.merchant_name?" · Merchant: "+qris.merchant_name:""}</p>
-      {qris?.configured&&qris.image_data_url&&<img src={qris.image_data_url}
-        alt="QRIS statis perpustakaan saat ini" className="ls-fines-qris-preview"/>}
-      <label>Upload QRIS asli (PNG/JPG/WebP, max 350 KB)
-        <input type="file" accept="image/png,image/jpeg,image/webp"
-          disabled={busy} onChange={event=>{
-            const file=event.currentTarget.files?.[0];
-            if(file)void uploadQris(file);
-            event.currentTarget.value="";
-          }}/>
-      </label>
-      <div id={photoReaderId} className="ls-qris-file-reader" aria-hidden="true" />
-      {qris?.experimental_amount_ready && <button type="button" className="ls-flow-secondary" disabled={busy}
-        onClick={()=>void showSample()}>Uji generate nominal Rp150.000</button>}
-      {sample&&<div className="ls-qris-test-preview">
-        <strong>PRATINJAU UJI · {idr(sample.amount_idr)}</strong>
-        <QRCodeSVG value={sample.qris_payload} size={226} level="M" marginSize={3} fgColor="#112D46" bgColor="#FFFFFF"/>
-        <small>Merchant: {sample.merchant_name}</small>
-        <p><strong>Jangan lakukan pembayaran asli dulu.</strong>
-          Periksa apakah aplikasi pembayaran mengenali merchant dan nominal dengan benar.
-          Hasil ini bukan tagihan dinamis resmi yang dikeluarkan GoPay.</p>
-      </div>}
-    </div>}
 
     {!staff&&<>
       {!selectable.length&&<p className="ls-flow-empty">Belum ada pinjaman aktif atau riwayat pengembalian yang dapat diperiksa.</p>}

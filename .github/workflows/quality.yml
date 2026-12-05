@@ -61,6 +61,8 @@ jobs:
         run: node tests/check-scanners.mjs
       - name: QRIS amount preview validation (no live payments)
         run: node tests/check-qris-amount.mjs
+      - name: Validate separate fines and Owner QRIS pages and browser URLs
+        run: node tests/check-payment-feature-pages.mjs
       - name: React XSS encoding regression (server-rendered component)
         run: node tests/xss-render.mjs
       - name: Test library fine policy (Rp50,000 every two overdue days)

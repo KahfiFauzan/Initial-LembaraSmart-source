@@ -1,0 +1,130 @@
+import {useCallback, useEffect, useId, useState} from "react";
+import {QRCodeSVG} from "qrcode.react";
+import {api, jsonRequest} from "../../shared/api";
+import type {QrisAmountPreview, QrisSettings} from "../PeminjamanBuku/memberTypes";
+import {idr, localDate} from "../PeminjamanBuku/memberTypes";
+import "./QrisSettingsPage.css";
+
+/**
+ * Merchant setup is Owner-only. Real payment/settlement is NOT verified by
+ * scanning or altering a static QRIS payload.
+ */
+export default function QrisSettingsPage({onFines}:{onFines:()=>void}) {
+  const [settings,setSettings]=useState<QrisSettings|null>(null);
+  const [sample,setSample]=useState<QrisAmountPreview|null>(null);
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState("");
+  const [notice,setNotice]=useState("");
+  const readerId="ls-qris-settings-reader-"+useId().replace(/[^a-zA-Z0-9_-]/g,"");
+
+  const load=useCallback(async()=>{
+    const result=await api<QrisSettings>("/api/library-qris");
+    setSettings(result as unknown as QrisSettings);
+  },[]);
+
+  useEffect(()=>{
+    void load().catch(cause=>setError(cause instanceof Error?cause.message:"Pengaturan QRIS gagal dimuat."));
+  },[load]);
+
+  async function uploadQris(file:File) {
+    setError("");setNotice("");
+    if(!["image/png","image/jpeg","image/webp"].includes(file.type)||file.size>350_000){
+      setError("Gambar QRIS wajib PNG/JPG/WebP dengan ukuran maksimal 350 KB.");return;
+    }
+    setBusy(true);
+    try{
+      const dataUrl=await new Promise<string>((resolve,reject)=>{
+        const reader=new FileReader();
+        reader.onerror=()=>reject(new Error("Gambar QRIS gagal dibaca."));
+        reader.onload=()=>resolve(String(reader.result));
+        reader.readAsDataURL(file);
+      });
+      const {Html5Qrcode,Html5QrcodeSupportedFormats}=await import("html5-qrcode");
+      const reader=new Html5Qrcode(readerId,{
+        verbose:false,formatsToSupport:[Html5QrcodeSupportedFormats.QR_CODE]
+      });
+      let payload="";
+      try{payload=await reader.scanFile(file,true);}
+      finally{try{await reader.clear();}catch{/* scanner has already released resources */}}
+      if(!payload)throw Error("Kode QRIS tidak terbaca. Gunakan gambar QRIS asli yang jelas.");
+      const result=await api("/api/library-qris",jsonRequest("PUT",{
+        image_data_url:dataUrl,static_qris_payload:payload,
+      }));
+      setNotice(result.message??"QRIS statis telah disimpan.");
+      setSample(null);
+      await load();
+    }catch(cause){
+      setError(cause instanceof Error?cause.message:"QRIS gagal dipasang.");
+    }finally{setBusy(false);}
+  }
+
+  async function testAmount(){
+    setBusy(true);setError("");setSample(null);
+    try{
+      const result=await api<QrisAmountPreview>("/api/library-qris/experimental-preview");
+      setSample(result.data??null);
+    }catch(cause){
+      setError(cause instanceof Error?cause.message:"Uji QRIS bernominal belum dapat ditampilkan.");
+    }finally{setBusy(false);}
+  }
+
+  return <section className="ls-merchant-page" aria-labelledby="ls-merchant-title">
+    <header className="ls-merchant-header">
+      <div><span>PENGATURAN PEMBAYARAN / OWNER</span>
+        <h1 id="ls-merchant-title">QRIS Statis GoPay Merchant</h1>
+        <p>Halaman ini khusus untuk memasang dan menguji QRIS milik perpustakaan.
+          Tagihan anggota dan verifikasi mutasi pembayaran berada di halaman Denda &amp; Pembayaran,
+          bukan di pengaturan ini.</p></div>
+      <button type="button" onClick={onFines}>Buka Denda &amp; Pembayaran</button>
+    </header>
+
+    {error&&<p className="ls-merchant-error" role="alert">{error}</p>}
+    {notice&&<p className="ls-merchant-notice" role="status">{notice}</p>}
+    <div className="ls-merchant-layout">
+      <section className="ls-merchant-panel" aria-labelledby="ls-merchant-setup">
+        <h2 id="ls-merchant-setup">Pengaturan QRIS</h2>
+        <p>Unggah QRIS statis GoPay Merchant asli yang sebelumnya kamu gunakan.
+          QR ini dipakai untuk menampilkan metode pembayaran yang konsisten.
+          Hanya Owner yang boleh mengganti QRIS merchant.</p>
+        <div className="ls-merchant-status">
+          <span>Status gambar</span><strong>{settings?.configured?"Tersimpan":"Belum dipasang"}</strong>
+          <span>Nama merchant</span><strong>{settings?.merchant_name??"Belum terbaca"}</strong>
+          <span>Pratinjau nominal</span><strong>{settings?.experimental_amount_ready?"Mode uji tersedia":"Belum tersedia"}</strong>
+          {settings?.updated_at&&<><span>Terakhir diperbarui</span><strong>{localDate(settings.updated_at)}</strong></>}
+        </div>
+        <label className="ls-merchant-upload">
+          Gambar QRIS statis asli (PNG/JPG/WebP, maksimal 350 KB)
+          <input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy}
+            onChange={event=>{
+              const file=event.currentTarget.files?.[0];
+              if(file)void uploadQris(file);
+              event.currentTarget.value="";
+            }}/>
+        </label>
+        <div id={readerId} className="ls-merchant-scanner" aria-hidden="true"/>
+        <p className="ls-merchant-help">Jangan unggah kode QR kartu anggota atau label buku di sini.
+          Keduanya berbeda dari QRIS yang dipakai untuk pembayaran.</p>
+        {settings?.experimental_amount_ready&&<button className="ls-merchant-test" type="button" disabled={busy}
+          onClick={()=>void testAmount()}>{busy?"Memuat...":"Uji pratinjau nominal Rp150.000"}</button>}
+      </section>
+
+      <aside className="ls-merchant-panel ls-merchant-preview" aria-label="Pratinjau QRIS merchant">
+        <h2>QRIS tersimpan</h2>
+        {settings?.image_data_url?<img src={settings.image_data_url} alt="QRIS statis asli yang dipasang oleh Owner"/>:
+          <p>Belum ada gambar QRIS yang terpasang. Unggah QRIS asli untuk mulai menguji.</p>}
+        {sample&&<div className="ls-merchant-trial">
+          <strong>Pratinjau eksperimen: {idr(sample.amount_idr)}</strong>
+          <div className="ls-merchant-qr">
+            <QRCodeSVG value={sample.qris_payload} size={230} level="M" marginSize={3} fgColor="#112D46" bgColor="#FFFFFF"/>
+          </div>
+          <small>Nama merchant: {sample.merchant_name}</small>
+          <p>Hanya untuk pemeriksaan kompatibilitas. Ini bukan QRIS dinamis resmi dan
+            tidak menjamin transaksi pembayaran diterima. Jangan melakukan pembayaran sungguhan menggunakan pratinjau ini.</p>
+        </div>}
+      </aside>
+    </div>
+    <p className="ls-merchant-disclaimer"><strong>Penting:</strong> QRIS statis biasa tidak
+      otomatis mengunci nominal dan tidak memberitahukan aplikasi bahwa pembayaran sudah masuk.
+      Semua klaim pembayaran harus diperiksa pada mutasi merchant sebelum ditandai terverifikasi.</p>
+  </section>;
+}

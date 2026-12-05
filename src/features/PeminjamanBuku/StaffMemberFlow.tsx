@@ -285,7 +285,7 @@ export default function StaffMemberFlow({ user, focusLoanId, onRefresh }: Props)
             <div><small>HARGA PENGGANTIAN</small><strong>{idr(item.amount_idr)}</strong></div>
           </div>
           <p>Denda telat saat buku diperiksa: {idr(item.late_idr)}.
-            Total tagihan: <b>{idr(item.amount_idr+item.late_idr)}</b>. QRIS statis ada di tab Denda & QRIS.</p>
+            Total tagihan: <b>{idr(item.amount_idr+item.late_idr)}</b>. Pembayaran dan verifikasinya ada di halaman Denda & Pembayaran, terpisah dari Sirkulasi.</p>
           <p>Catatan: {item.notes}</p>
           {item.status==="reported"&&<>
             <p>Setelah pembayaran masuk di mutasi merchant dan terverifikasi, klik penyelesaian.
@@ -374,7 +374,7 @@ export default function StaffMemberFlow({ user, focusLoanId, onRefresh }: Props)
     </section>
     <footer className="ls-flow-footer">
       Denda keterlambatan: {idr(50_000)} setiap 2 hari telat, maksimal {idr(250_000)}. Biaya buku rusak sesuai harga penggantian yang dicatat petugas.
-      QRIS statis dan verifikasi pembayaran tersedia pada bagian **Denda & QRIS**.
+      QRIS statis dan verifikasi pembayaran tersedia pada halaman Denda & Pembayaran.
     </footer>
   </section>;
 }
