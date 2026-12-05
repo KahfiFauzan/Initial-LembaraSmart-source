@@ -14,8 +14,9 @@ type Props={adminBooks:Book[];busy:boolean;uploadingId:number|null;
  saveBook:(event:FormEvent<HTMLFormElement>)=>Promise<void>;
  changeArchive:(book:Book)=>Promise<void>;
  changeExistingCover:(id:number,event:ChangeEvent<HTMLInputElement>)=>Promise<void>;
+ onOpenRacks:()=>void;
 };
-export default function ManajemenBukuPage({adminBooks,busy,uploadingId,formOpen,setFormOpen,editId,bookForm,setBookForm,newCover,setNewCover,preview,setError,startAdd,startEdit,saveBook,changeArchive,changeExistingCover}:Props){
+export default function ManajemenBukuPage({adminBooks,busy,uploadingId,formOpen,setFormOpen,editId,bookForm,setBookForm,newCover,setNewCover,preview,setError,startAdd,startEdit,saveBook,changeArchive,changeExistingCover,onOpenRacks}:Props){
  return (
 <section className="section">
               <div className="section-head">
@@ -29,18 +30,19 @@ export default function ManajemenBukuPage({adminBooks,busy,uploadingId,formOpen,
                   </h2>
 
                   <p>
-                    Hanya Owner yang dapat
-                    mengubah atau mengarsipkan
-                    koleksi. 
+                    Tambahkan judul dan stok buku di sini. Admin hanya mengajukan perubahan.
+                    Setelah tersimpan, buka Rak Fisik untuk menentukan lokasi setiap eksemplar.
                   </p>
                 </div>
 
-                <button
-                  className="button button-primary"
-                  onClick={startAdd}
-                >
-                  + Tambah Buku
-                </button>
+                <div className="ls-book-management-actions">
+                  <button className="button button-primary" type="button" onClick={startAdd}>
+                    + Tambah Buku
+                  </button>
+                  <button className="button button-ghost" type="button" onClick={onOpenRacks}>
+                    Atur Rak Fisik
+                  </button>
+                </div>
               </div>
 
               {/* FORM TAMBAH / EDIT */}
@@ -57,6 +59,7 @@ export default function ManajemenBukuPage({adminBooks,busy,uploadingId,formOpen,
                         ? `Edit Buku #${editId}`
                         : "Tambah Buku Baru"}
                     </h3>
+                    <p className="ls-book-management-caption">Judul + ISBN masuk ke katalog. Rak fisik tidak dibuat di formulir buku.</p>
 
                     <button
                       className="button button-ghost"
@@ -141,7 +144,7 @@ export default function ManajemenBukuPage({adminBooks,busy,uploadingId,formOpen,
                   </label>
 
                   <label>
-                    Stok
+                    Jumlah eksemplar fisik (stok tersedia)
 
                     <input
                       required
@@ -278,6 +281,14 @@ export default function ManajemenBukuPage({adminBooks,busy,uploadingId,formOpen,
                   </div>
                 </form>
               )}
+
+              <div className="ls-book-management-next">
+                <strong>Setelah buku disimpan, apa berikutnya?</strong>
+                <p>Buka <b>Rak Fisik</b> → <b>Penempatan eksemplar</b> → pilih judul
+                  → tentukan rak pada setiap kode buku. Katalog berisi judul,
+                  sedangkan rak menyimpan lokasi fisiknya.</p>
+                <button type="button" onClick={onOpenRacks}>Lanjut ke Rak Fisik</button>
+              </div>
 
               {/* DAFTAR BUKU ADMIN */}
               <div className="admin-list">
