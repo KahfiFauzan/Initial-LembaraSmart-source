@@ -14,7 +14,6 @@ type StaffQrPreset=QrisFinePreset&{
   experimental:true;
   auto_settled:false;
 };
-type Result={data:StaffQrPreset[];using_default:boolean};
 
 /** One automatic fetch supplies all 12 ready-to-display templates.
  * Switching operational tabs does not regenerate the codes or write D1.
