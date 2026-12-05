@@ -406,6 +406,27 @@ async function main(){
   mustStatus(await reqAs(owner,"/api/members/999999/circulation","GET"),404,"unknown member QR");
   report("One static member QR requires authenticated staff lookup, is not a login token");
 
+  // Default is the real, user-supplied REXXAZ STORE GoPay QRIS from the
+  // merchant's original screenshot, even on a freshly migrated local D1.
+  const defaultSettings=mustStatus(await reqAs(reader,"/api/library-qris","GET"),200,
+    "member sees a merchant QRIS before owner uploads anything").json;
+  assert.equal(defaultSettings.configured,true);
+  assert.equal(defaultSettings.using_default,true);
+  assert.equal(defaultSettings.merchant_name,"Rexxaz Store");
+  assert.equal(defaultSettings.experimental_amount_ready,true);
+  assert.equal(defaultSettings.image_data_url,null,
+    "default is generated from original QRIS payload as a crisp vector");
+  assert.ok(!("static_qris_payload" in defaultSettings),
+    "do not return merchant EMV data in API settings");
+  const defaultPreview=mustStatus(await reqAs(owner,
+    "/api/library-qris/experimental-preview","GET"),200,
+    "Owner can preview 150k from default without an upload").json.data;
+  assert.equal(defaultPreview.merchant_name,"Rexxaz Store");
+  assert.equal(defaultPreview.amount_idr,150000);
+  assert.ok(defaultPreview.qris_payload.includes("5406150000"));
+  assert.equal(defaultPreview.auto_settled,false);
+  report("Original owner QRIS available by default without seeding; Owner can replace it");
+
   // Experimental amount from the merchant's original QRIS is Owner-only setup
   // and can never be supplied as an arbitrary charge from the member's browser.
   mustStatus(await reqAs(reader,"/api/library-qris/experimental-preview","GET"),403,
@@ -423,6 +444,8 @@ async function main(){
     "member can see trusted merchant settings").json;
   assert.equal(publicSettings.experimental_amount_ready,true);
   assert.equal(publicSettings.merchant_name,"TEST MERCHANT");
+  assert.equal(publicSettings.using_default,false,
+    "Owner-uploaded merchant must override builtin REXXAZ STORE, including future QR previews");
   assert.ok(!("static_qris_payload" in publicSettings),
     "raw original QRIS payload should not be sent to frontend settings");
   const example=mustStatus(await reqAs(owner,"/api/library-qris/experimental-preview","GET"),200,

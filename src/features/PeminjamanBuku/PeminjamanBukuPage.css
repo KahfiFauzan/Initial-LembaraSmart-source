@@ -134,3 +134,11 @@
 .ls-cv-payment-link p{font-size:11px;line-height:1.7;color:var(--ls-muted);margin:7px 0 0}
 .ls-cv-payment-link button{border:1px solid var(--ls-brand-navy);background:var(--ls-brand-navy);color:white;padding:11px 14px;border-radius:7px;font-weight:750;font-size:11px;cursor:pointer}
 .ls-cv-payment-link button:focus-visible{outline:2px solid var(--ls-blue);outline-offset:2px}
+
+/* The real static QRIS must stay primary; amount-filled QR previews are opt-in
+   experiments and never replace the genuine merchant QR in the member bill. */
+.ls-qris-experiment{width:min(100%,420px);border:1px solid var(--ls-border);border-radius:8px;background:var(--ls-elevated);margin:12px 0}
+.ls-qris-experiment summary{padding:13px 15px;cursor:pointer;font-size:11px;font-weight:750;color:var(--ls-navy);line-height:1.6}
+.ls-qris-experiment summary:focus-visible{outline:2px solid var(--ls-blue);outline-offset:2px}
+.ls-qris-experiment .ls-qris-test-preview{margin:0;border:0;border-top:1px solid var(--ls-border);background:var(--ls-elevated);padding:13px}
+.ls-fines-pay-image>strong{font-size:12px;color:var(--ls-navy);text-align:center}

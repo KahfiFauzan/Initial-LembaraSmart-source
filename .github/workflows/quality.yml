@@ -67,6 +67,8 @@ jobs:
         run: node tests/check-scanners.mjs
       - name: QRIS amount preview validation (no live payments)
         run: node tests/check-qris-amount.mjs
+      - name: Verify owner-provided default QRIS and automatic fallback
+        run: node tests/check-default-merchant-qris.mjs
       - name: Validate separate fines and Owner QRIS pages and browser URLs
         run: node tests/check-payment-feature-pages.mjs
       - name: React XSS encoding regression (server-rendered component)

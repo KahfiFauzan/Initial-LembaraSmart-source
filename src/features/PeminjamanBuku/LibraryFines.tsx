@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
+import DefaultMerchantQris from "../Pembayaran/DefaultMerchantQris";
 import type { User } from "../../shared/types";
 import { isStaff } from "../../shared/types";
 import { api, jsonRequest } from "../../shared/api";
@@ -132,23 +133,31 @@ export default function LibraryFines({user,loans}:Props) {
         <p>Tarif yang sedang digunakan: {idr(fine.every_two_days_idr)} setiap 2 hari keterlambatan,
           maksimal {idr(fine.max_idr)}. Untuk pinjaman aktif, jumlahnya dapat bertambah hingga batas tersebut.</p>
         {fine.balance_idr>0&&<>
-          {autoQr?<div className="ls-fines-pay-image ls-qris-test-preview">
-              <strong>Pratinjau nominal otomatis: {idr(autoQr.amount_idr)}</strong>
-              <QRCodeSVG value={autoQr.qris_payload} size={242} level="M" marginSize={3}
-                fgColor="#112D46" bgColor="#FFFFFF"/>
-              <p>Merchant: <b>{autoQr.merchant_name}</b>. Nominal dibaca dari tagihan database, bukan diketik pengguna.</p>
-              <p><strong>MODE UJI — belum QRIS dinamis resmi GoPay.</strong>
-                Cek pengenalan merchant dan nominal di aplikasi pembayaran.
-                Jangan melakukan transfer nyata sebelum kompatibilitas disetujui oleh penyedia QRIS.</p>
-            </div>:
-            qris?.configured&&qris.image_data_url?
+          {qris?.configured?
             <div className="ls-fines-pay-image">
-              <img src={qris.image_data_url} alt="QRIS statis asli perpustakaan"/>
-              <p>QRIS statis asli sebagai cadangan: pembayaran masih memerlukan input
-                nominal <b>{idr(fine.balance_idr)}</b> di aplikasi pembayaran.</p>
+              <strong>QRIS statis {qris.using_default?"default":"pilihan Owner"} — {qris.merchant_name}</strong>
+              {qris.using_default?<DefaultMerchantQris/>:
+                qris.image_data_url?<img src={qris.image_data_url} alt="QRIS statis pilihan Owner"/>:
+                <p>Gambar QRIS belum tersedia.</p>}
+              <p>Masukkan nominal tagihan <b>{idr(fine.balance_idr)}</b> secara manual
+                saat memindai QRIS melalui aplikasi pembayaran. Pembayaran belum
+                otomatis terdeteksi di LembaraSmart.</p>
+              {autoQr&&<details className="ls-qris-experiment">
+                <summary>Lihat pratinjau QRIS nominal otomatis (MODE UJI)</summary>
+                <div className="ls-qris-test-preview">
+                  <strong>Pratinjau eksperimen: {idr(autoQr.amount_idr)}</strong>
+                  <QRCodeSVG value={autoQr.qris_payload} size={242} level="M" marginSize={3}
+                    fgColor="#112D46" bgColor="#FFFFFF"/>
+                  <p>Merchant: <b>{autoQr.merchant_name}</b>.
+                    Nominal mengikuti tagihan dari database.</p>
+                  <p><strong>Bukan QRIS dinamis resmi.</strong>
+                    Jangan gunakan QRIS pratinjau untuk transfer uang sungguhan.
+                    Penerimaan merchant tidak dijamin.</p>
+                </div>
+              </details>}
               {qrisMessage&&<small>{qrisMessage}</small>}
             </div>:
-            <p className="ls-flow-warning">Owner belum memasang QRIS GoPay Merchant asli. Hubungi petugas.</p>}
+            <p className="ls-flow-warning">QRIS merchant belum tersedia. Hubungi Owner.</p>}
           <label>Nomor referensi transaksi QRIS (setelah benar-benar membayar)
             <input value={reference} maxLength={120}
               placeholder="Referensi dari aplikasi pembayaran" onChange={e=>setReference(e.target.value)}/></label>

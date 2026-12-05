@@ -1,4 +1,5 @@
 import {parseMerchantStaticQris,previewQrisWithAmount,QrisPayloadError} from "./qris-amount-preview";
+import {DEFAULT_MERCHANT_QRIS} from "../src/shared/defaultMerchantQris";
 /** Late fines are examples of library policy, not automatic merchant charges. */
 const DAY = 86_400_000;
 export const LATE_FINE_PER_2_DAYS = 50_000;
@@ -30,6 +31,29 @@ const safeId=(text:string)=>{
   const id=Number(text);
   return Number.isSafeInteger(id)&&id>0?id:null;
 };
+type MerchantSettingsRow={
+  qris_image_data_url:string|null;
+  static_qris_payload:string|null;
+  updated_at:number|null;
+};
+
+async function effectiveMerchantQris(db:D1Database){
+  const row=await db.prepare(
+    "SELECT qris_image_data_url,static_qris_payload,updated_at " +
+    "FROM library_payment_settings WHERE slot=1"
+  ).first<MerchantSettingsRow>();
+  // The merchant QR becomes available even on a freshly migrated D1 database.
+  // An Owner-uploaded QRIS ALWAYS wins; never silently mix its image with
+  // the default merchant payload, including when a custom scan has failed.
+  const ownerUploaded=Boolean(row?.qris_image_data_url);
+  return {
+    usingDefault:!ownerUploaded,
+    imageDataUrl:ownerUploaded ? row!.qris_image_data_url : null,
+    payload:ownerUploaded ? (row?.static_qris_payload??null) : DEFAULT_MERCHANT_QRIS.payload,
+    updatedAt:ownerUploaded ? (row?.updated_at??null) : null
+  };
+}
+
 async function getLoan(db:D1Database, id:number):Promise<LoanForFine|null>{
   return db.prepare(
     "SELECT l.id,l.user_id,l.status,l.due_at,l.returned_at,l.fine_idr,b.title,c.copy_code," +
@@ -73,26 +97,33 @@ export async function libraryPaymentsRoute(request:Request,env:Env,user:User,url
   // The result is not an issuer-approved dynamic QRIS and is NOT a receipt.
   if(method==="GET"&&path==="/api/library-qris/experimental-preview"){
     if(user.role!=="owner")return fail("Hanya Owner dapat menguji QRIS merchant.",403);
-    const entry=await db.prepare("SELECT static_qris_payload FROM library_payment_settings WHERE slot=1")
-      .first<{static_qris_payload:string|null}>();
-    if(!entry?.static_qris_payload)return fail("Unggah ulang gambar QRIS statis asli untuk membaca kode merchant terlebih dahulu.",409);
+    const merchant=await effectiveMerchantQris(db);
+    if(!merchant.payload)
+      return fail("QRIS pilihan Owner belum memiliki data merchant yang bisa diuji. Unggah ulang gambar QRIS asli.",409);
     try{
-      const sample=previewQrisWithAmount(entry.static_qris_payload,150000);
+      const sample=previewQrisWithAmount(merchant.payload,150000);
       return ok({data:{qris_payload:sample.payload,amount_idr:sample.amountIdr,
         merchant_name:sample.merchantName,experimental:true,auto_settled:false}});
     }catch(cause){if(cause instanceof QrisPayloadError)return fail(cause.message,409);throw cause;}
   }
   if(path==="/api/library-qris"){
     if(method==="GET"){
-      const image=await db.prepare("SELECT qris_image_data_url,static_qris_payload,updated_at FROM library_payment_settings WHERE slot=1")
-        .first<{qris_image_data_url:string|null;static_qris_payload:string|null;updated_at:number|null}>();
+      const merchant=await effectiveMerchantQris(db);
       let merchantName:string|null=null;
-      if(image?.static_qris_payload){
-        try{merchantName=parseMerchantStaticQris(image.static_qris_payload).merchantName;}catch{ /* legacy uploads may be incompatible */ }
+      if(merchant.payload){
+        try{merchantName=parseMerchantStaticQris(merchant.payload).merchantName;}
+        catch{ /* Legacy Owner-uploaded pictures may have no decodable payload. */ }
       }
-      return ok({configured:Boolean(image?.qris_image_data_url),
-        experimental_amount_ready:Boolean(merchantName),merchant_name:merchantName,
-        image_data_url:image?.qris_image_data_url??null,updated_at:image?.updated_at??null});
+      return ok({
+        configured:Boolean(merchant.usingDefault || merchant.imageDataUrl),
+        using_default:merchant.usingDefault,
+        experimental_amount_ready:Boolean(merchantName),
+        merchant_name:merchantName,
+        // QRIS default is drawn locally from the owner's original static
+        // code, without pretending that a replacement image was uploaded.
+        image_data_url:merchant.imageDataUrl,
+        updated_at:merchant.updatedAt
+      });
     }
     if(method==="PUT"){
       if(user.role!=="owner")return fail("Hanya Owner dapat mengatur QRIS perpustakaan.",403);
@@ -159,12 +190,11 @@ export async function libraryPaymentsRoute(request:Request,env:Env,user:User,url
     const amount=fineBillForLoan(loan).total-totals.verified-totals.pending;
     if(totals.pending>0)return fail("Masih ada pembayaran menunggu verifikasi. Periksa dahulu agar tidak dibayar dua kali.",409);
     if(amount<=0)return fail("Tidak ada tagihan yang perlu dibayar.",409);
-    const settings=await db.prepare("SELECT static_qris_payload FROM library_payment_settings WHERE slot=1")
-      .first<{static_qris_payload:string|null}>();
-    if(!settings?.static_qris_payload)
-      return fail("Owner belum mengaktifkan pratinjau QRIS bernominal. Gunakan QRIS statis atau hubungi petugas.",409);
+    const merchant=await effectiveMerchantQris(db);
+    if(!merchant.payload)
+      return fail("QRIS pilihan Owner belum memiliki data untuk pratinjau nominal. Gunakan QRIS statis.",409);
     try{
-      const preview=previewQrisWithAmount(settings.static_qris_payload,amount);
+      const preview=previewQrisWithAmount(merchant.payload,amount);
       return ok({data:{qris_payload:preview.payload,amount_idr:preview.amountIdr,
         merchant_name:preview.merchantName,loan_id:id,
         experimental:true,auto_settled:false}});

@@ -1,5 +1,7 @@
 import {useCallback, useEffect, useId, useState} from "react";
 import {QRCodeSVG} from "qrcode.react";
+import DefaultMerchantQris from "./DefaultMerchantQris";
+import {readImageCode} from "../PeminjamanBuku/imageCodeReader";
 import {api, jsonRequest} from "../../shared/api";
 import type {QrisAmountPreview, QrisSettings} from "../PeminjamanBuku/memberTypes";
 import {idr, localDate} from "../PeminjamanBuku/memberTypes";
@@ -44,7 +46,7 @@ export default function QrisSettingsPage({onFines}:{onFines:()=>void}) {
         verbose:false,formatsToSupport:[Html5QrcodeSupportedFormats.QR_CODE]
       });
       let payload="";
-      try{payload=await reader.scanFile(file,true);}
+      try{payload=await readImageCode(file,reader);}
       finally{try{await reader.clear();}catch{/* scanner has already released resources */}}
       if(!payload)throw Error("Kode QRIS tidak terbaca. Gunakan gambar QRIS asli yang jelas.");
       const result=await api("/api/library-qris",jsonRequest("PUT",{
@@ -83,17 +85,18 @@ export default function QrisSettingsPage({onFines}:{onFines:()=>void}) {
     <div className="ls-merchant-layout">
       <section className="ls-merchant-panel" aria-labelledby="ls-merchant-setup">
         <h2 id="ls-merchant-setup">Pengaturan QRIS</h2>
-        <p>Unggah QRIS statis GoPay Merchant asli yang sebelumnya kamu gunakan.
-          QR ini dipakai untuk menampilkan metode pembayaran yang konsisten.
-          Hanya Owner yang boleh mengganti QRIS merchant.</p>
+        <p>QRIS dari poster GoPay Merchant REXXAZ STORE sudah aktif sebagai default.
+          Anggota dapat langsung melihatnya tanpa memasang seed atau mengunggah ulang.
+          Jika Owner ingin mengganti merchant, unggah QRIS statis baru di bawah ini.
+          QRIS yang diunggah akan langsung menggantikan default.</p>
         <div className="ls-merchant-status">
-          <span>Status gambar</span><strong>{settings?.configured?"Tersimpan":"Belum dipasang"}</strong>
+          <span>Status QRIS</span><strong>{settings?.using_default?"Default aktif":settings?.configured?"QRIS pilihan Owner":"Belum tersedia"}</strong>
           <span>Nama merchant</span><strong>{settings?.merchant_name??"Belum terbaca"}</strong>
           <span>Pratinjau nominal</span><strong>{settings?.experimental_amount_ready?"Mode uji tersedia":"Belum tersedia"}</strong>
           {settings?.updated_at&&<><span>Terakhir diperbarui</span><strong>{localDate(settings.updated_at)}</strong></>}
         </div>
         <label className="ls-merchant-upload">
-          Gambar QRIS statis asli (PNG/JPG/WebP, maksimal 350 KB)
+          Ganti QRIS default (PNG/JPG/WebP, maksimal 350 KB)
           <input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy}
             onChange={event=>{
               const file=event.currentTarget.files?.[0];
@@ -109,9 +112,12 @@ export default function QrisSettingsPage({onFines}:{onFines:()=>void}) {
       </section>
 
       <aside className="ls-merchant-panel ls-merchant-preview" aria-label="Pratinjau QRIS merchant">
-        <h2>QRIS tersimpan</h2>
-        {settings?.image_data_url?<img src={settings.image_data_url} alt="QRIS statis asli yang dipasang oleh Owner"/>:
-          <p>Belum ada gambar QRIS yang terpasang. Unggah QRIS asli untuk mulai menguji.</p>}
+        <h2>{settings?.using_default?"QRIS default aktif":"QRIS pilihan Owner"}</h2>
+        {settings?.using_default?<DefaultMerchantQris/>:
+          settings?.image_data_url?<img src={settings.image_data_url} alt="QRIS statis pilihan Owner"/>:
+          <p>Memuat QRIS merchant...</p>}
+        {settings?.using_default&&<p>Ini QRIS asli REXXAZ STORE dari gambar yang diberikan Owner,
+          bukan kode pembayaran dummy. QR digambar ulang sebagai vektor agar tetap tajam.</p>}
         {sample&&<div className="ls-merchant-trial">
           <strong>Pratinjau eksperimen: {idr(sample.amount_idr)}</strong>
           <div className="ls-merchant-qr">
