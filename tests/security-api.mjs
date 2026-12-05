@@ -530,6 +530,42 @@ async function main(){
   mustStatus(await reqAs(localDemoAgain,"/api/account/setup/request","POST",{email:"another-owner@example.invalid"}),409,"prevent second private Owner");
   report("Logged-in local demo Owner creates a distinct Owner via OTP; demo accounts persist and second Owner is rejected");
 
+  // Member profile self-service is session-scoped, role-safe and CSRF protected.
+  mustStatus(await request("/api/account/profile"),401,"anonymous profile cannot be read");
+  mustStatus(await request("/api/account/profile",{method:"PATCH",body:{display_name:"intruder"}}),401,"anonymous profile cannot be edited");
+  r=mustStatus(await reqAs(other,"/api/account/profile","GET"),200,"reader profile API");
+  assert.equal(r.json.user.email,"test-other@example.invalid");
+  assert.equal(r.json.has_password,true);
+  assert.equal(r.json.google_linked,false);
+  mustStatus(await reqAs(other,"/api/account/profile","PATCH",{display_name:"x"}),400,"reject 1-char name");
+  mustStatus(await reqAs(other,"/api/account/profile","PATCH",{display_name:"Edited Test Reader",role:"owner",email:"fake@example.invalid"}),200,"update own name only");
+  r=mustStatus(await reqAs(other,"/api/auth/me","GET"),200,"name shows after profile update");
+  assert.equal(r.json.user.display_name,"Edited Test Reader");
+  assert.equal(r.json.user.role,"user","Member cannot promote own role");
+  assert.equal(r.json.user.email,"test-other@example.invalid","Member cannot change own email");
+  report("Profile name edit is authenticated, validated, self-only, and cannot change role or email");
+
+  const newPassword="NewTestPwdForReader2026";
+  mustStatus(await reqAs(other,"/api/account/password","POST",{
+    current_password:"incorrect",new_password:newPassword
+  }),401,"wrong current password blocked");
+  mustStatus(await reqAs(other,"/api/account/password","POST",{
+    current_password:pwd,new_password:pwd
+  }),400,"same password blocked");
+  r=mustStatus(await reqAs(other,"/api/account/password","POST",{
+    current_password:pwd,new_password:newPassword
+  }),200,"current password authorizes change");
+  assert.equal(r.headers.get("set-cookie")?.includes("Max-Age=0"),true);
+  assert.equal(mustStatus(await reqAs(other,"/api/auth/me","GET"),200,"old session revoked").json.user,null);
+  mustStatus(await request("/api/auth/login",{method:"POST",body:{
+    email:"test-other@example.invalid",password:pwd
+  }}),401,"old password no longer valid");
+  const updatedSession=cookie(mustStatus(await request("/api/auth/login",{method:"POST",body:{
+    email:"test-other@example.invalid",password:newPassword
+  }}),200,"new password works"));
+  assert.equal(mustStatus(await reqAs(updatedSession,"/api/auth/me","GET"),200,"updated user session").json.user.display_name,"Edited Test Reader");
+  report("Password change verifies old password and revokes prior session; new password works");
+
   console.log("\nSUCCESS: " + passed + " security/API test groups passed.");
 }
 try {await main();}
