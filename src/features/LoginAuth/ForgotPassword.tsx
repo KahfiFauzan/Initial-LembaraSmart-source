@@ -216,9 +216,22 @@ export default function ForgotPassword({
 
       {stage === "code" && delivery === "email" && (
         <p className="forgot-delivery-note" role="status">
-          Buka aplikasi Gmail di HP, lalu periksa Inbox atau Spam untuk
-          kode pemulihan LembaraSmart. Kode berlaku selama 5 menit.
+          Periksa Inbox atau Spam pada email yang tertera di bawah.
+          Permintaan OTP diproses oleh sistem, tetapi belum menjamin email
+          telah diterima oleh Gmail. Kode berlaku selama 5 menit.
         </p>
+      )}
+
+      {stage === "code" && (
+        <div className="forgot-troubleshooting">
+          <strong>Belum menerima kode OTP?</strong>
+          <p>Tunggu setidaknya 60 detik, pastikan email akun benar, lalu
+          periksa Spam dan kirim ulang. Kalau tetap belum masuk, hubungi
+          pengelola LembaraSmart untuk memeriksa status pengiriman email.</p>
+          <button type="button" className="forgot-secondary" onClick={() => {
+            setError(""); setNotice(""); setCode(""); setStage("email");
+          }} disabled={busy}>Periksa atau ubah email tujuan</button>
+        </div>
       )}
 
       {stage === "code" && (
