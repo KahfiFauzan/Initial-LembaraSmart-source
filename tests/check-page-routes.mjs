@@ -17,6 +17,7 @@ const tabs=read("src/features/PeminjamanBuku/MemberLoanTabs.tsx");
 const css=read("src/features/PeminjamanBuku/MemberLoanTabs.css");
 assert.match(state,/history\.pushState/);
 assert.match(state,/addEventListener\("popstate"/);
+assert.match(state,/if\(loading\|\|user\|\|authMode/);
 assert.match(state,/bookIdFromPath/);
 assert.match(state,/isRoleAllowedOnView/);
 assert.match(app,/<OwnerLoansPage/);
