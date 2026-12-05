@@ -38,15 +38,32 @@ export async function sendProviderEmail(env: Env, mail: OutboundMail): Promise<b
         user_id: config.EMAILJS_PUBLIC_KEY,
         accessToken: config.EMAILJS_PRIVATE_KEY,
         template_params: {
+          // Accept both the recommended {{to_email}} template field and
+          // EmailJS's default {{email}} field, so older templates still work.
           to_email: mail.to,
+          email: mail.to,
           subject: mail.subject,
           message: mail.text,
         },
       }),
     });
     if (!result.ok) {
-      // Avoid logging OTP, recipient, request body, keys, provider error text.
-      console.error("EmailJS rejected a LembaraSmart email; HTTP", result.status);
+      // Provider errors may contain user emails or message contents.
+      // Classify known failures without logging raw response or OTP.
+      let reason = "Periksa konfigurasi akun EmailJS dan Email History.";
+      if (result.status === 403) {
+        reason = "EmailJS Account > Security: aktifkan Server-side, simpan, cek Private Key.";
+      } else if (result.status === 422) {
+        const body = await result.text().catch(() => "");
+        reason = /recipients?\s+address/i.test(body)
+          ? "Alamat penerima kosong/tidak valid: pada template, isi To Email = {{to_email}} lalu Save."
+          : "Periksa variabel penerima, To Email, dan pengaturan template EmailJS.";
+      } else if (result.status === 412) {
+        reason = "Periksa koneksi Gmail di EmailJS > Email Services.";
+      } else if (result.status === 429) {
+        reason = "Batas request EmailJS tercapai; tunggu sebelum mencoba lagi.";
+      }
+      console.error("EmailJS rejected a LembaraSmart email; HTTP", result.status, reason);
     }
     return result.ok;
   } catch {

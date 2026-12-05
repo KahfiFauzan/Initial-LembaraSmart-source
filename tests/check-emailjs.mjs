@@ -13,6 +13,11 @@ for (const field of ["service_id", "template_id", "user_id", "accessToken", "to_
 }
 assert.match(provider, /EMAILJS_PRIVATE_KEY/);
 assert.match(provider, /emailProviderReady/);
+assert.match(provider, /to_email:\s*mail\.to/);
+assert.match(provider, /email:\s*mail\.to/, "Older EmailJS OTP templates using {{email}} must remain compatible");
+assert.match(provider, /recipients\?/);
+assert.doesNotMatch(provider, /console\.(?:error|log)\([^\n]*body\)/, "Do not log EmailJS provider response body");
+
 
 for (const path of [
   "worker/index.ts",
