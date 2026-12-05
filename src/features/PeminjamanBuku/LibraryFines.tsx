@@ -147,7 +147,7 @@ export default function LibraryFines({user,loans}:Props) {
                   penerimaan transaksi tidak dijamin.</p>
               </div>}
               <details className="ls-qris-experiment" open={!autoQr}>
-                <summary>QRIS statis asli REXXAZ STORE / pilihan Owner
+                <summary>QRIS statis asli merchant aktif / pilihan Owner
                   (nominal diisi manual)</summary>
                 <strong>QRIS pembayaran: {qris.merchant_name}</strong>
                 {qris.using_default?<DefaultMerchantQris/>:
