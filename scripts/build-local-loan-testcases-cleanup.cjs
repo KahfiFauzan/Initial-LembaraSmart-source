@@ -23,7 +23,7 @@ const testLoans = "SELECT id FROM loan_requests WHERE book_id IN (" + testBooks 
 
 function sql() {
   const guards = [
-    "(SELECT COUNT(*) FROM local_loan_test_scenarios) != " + scenarios.length,
+    "(SELECT COUNT(*) FROM local_loan_test_scenarios) NOT IN (0," + scenarios.length + ")",
     // No scenario mapping may point to a real book/borrower.
     "EXISTS(SELECT 1 FROM local_loan_test_scenarios s " +
       "LEFT JOIN loan_requests l ON l.id=s.loan_id " +
