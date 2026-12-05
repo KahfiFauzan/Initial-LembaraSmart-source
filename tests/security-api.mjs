@@ -393,6 +393,81 @@ async function main(){
   assert.ok(ownerAnalytics.latest_books.some(book=>book.title==="Atomic Habits"));
   report("Owner report derives handoffs, 4 timelines, top books and latest catalog from D1");
 
+  // Exactly one special local-only test duration appears in the borrower form.
+  // No DB CHECK migration: duration_days stays in 1..7 while the dev marker
+  // stores two minutes and both staff checkout paths honor it.
+  mustStatus(await reqAs(reader,"/api/loans","POST",{
+    book_id:createdBook.id,duration_days:1,test_duration_minutes:2
+  },{"X-Forwarded-For":"198.51.100.9"}),403,
+    "public tunnel cannot request local 2-minute duration");
+  mustStatus(await reqAs(reader,"/api/loans","POST",{
+    book_id:createdBook.id,duration_days:2,test_duration_minutes:2
+  }),400,"2-minute trial must not override a normal 2-day loan");
+  mustStatus(await reqAs(reader,"/api/loans","POST",{
+    book_id:createdBook.id,duration_days:1,test_duration_minutes:3
+  }),400,"reject any extra nonapproved minute options");
+  const shortLoan=mustStatus(await reqAs(reader,"/api/loans","POST",{
+    book_id:createdBook.id,duration_days:1,test_duration_minutes:2
+  }),201,"member submits one local-only 2-minute loan").json.id;
+  assert.ok(Number.isInteger(shortLoan));
+  const shortListed=mustStatus(await reqAs(reader,"/api/loans","GET"),200,
+    "member sees local 2-minute marker on pending loan").json.data
+    .find(item=>item.id===shortLoan);
+  assert.equal(shortListed.duration_days,1,
+    "database's public CHECK(1..7) duration remains unchanged");
+  assert.equal(shortListed.test_duration_minutes,2);
+  const shortReaderId=mustStatus(await reqAs(reader,"/api/auth/me","GET"),200,
+    "test reader identity").json.user.id;
+  const scannedShort=mustStatus(await reqAs(admin,
+    "/api/members/"+shortReaderId+"/circulation","GET"),200,
+    "staff scans local 2-minute request").json.data.find(item=>item.id===shortLoan);
+  assert.equal(scannedShort.test_duration_minutes,2);
+  const availableShort=mustStatus(await reqAs(admin,
+    "/api/loans/"+shortLoan+"/issue-copies","GET"),200,
+    "staff sees available copies for short loan").json.data;
+  assert.ok(availableShort.length>0);
+  const shortIssued=mustStatus(await reqAs(admin,
+    "/api/loans/"+shortLoan+"/issue-by-member","POST",{
+      member_id:shortReaderId,copy_code:availableShort[0].copy_code
+    }),200,"staff actually hands the book to start 2-minute deadline").json;
+  assert.equal(shortIssued.due_at-shortIssued.issued_at,2*60_000,
+    "two-minute timer starts only at physical handoff, not member request");
+  assert.equal(shortIssued.test_duration_minutes,2);
+  const stillShort=mustStatus(await reqAs(reader,"/api/loans","GET"),200,
+    "borrower's active loan keeps correct test label").json.data.find(item=>item.id===shortLoan);
+  assert.equal(stillShort.test_duration_minutes,2);
+  assert.equal(stillShort.due_at,shortIssued.due_at);
+  assert.equal(mustStatus(await reqAs(reader,
+    "/api/loans/"+shortLoan+"/fine-summary","GET"),200,
+    "borrower has no fine before the 2-minute deadline").json.data.balance_idr,0);
+  const afterTwoMinuteOverdue=mustStatus(await reqAs(admin,
+    "/api/dev/loan-time","POST",{
+      action:"simulate",loan_id:shortLoan,five_minutes_mode:"overdue_5_minutes"
+    }),200,"fast-forward short-loan overdue in isolated Worker+D1").json;
+  assert.equal(afterTwoMinuteOverdue.fine_idr,50_000);
+  const shortFine=mustStatus(await reqAs(reader,
+    "/api/loans/"+shortLoan+"/fine-summary","GET"),200,
+    "first overdue fee is Rp50k").json.data;
+  assert.equal(shortFine.late_idr,50_000);
+  assert.equal(shortFine.balance_idr,50_000);
+  const shortQr=mustStatus(await reqAs(reader,
+    "/api/loans/"+shortLoan+"/qris-preview","GET"),200,
+    "50k QRIS experimental preview follows actual D1 test due date").json.data;
+  assert.equal(shortQr.amount_idr,50_000);
+  assert.ok(shortQr.qris_payload.includes("540550000"));
+  assert.equal(shortQr.auto_settled,false);
+  const shortReturned=mustStatus(await reqAs(admin,
+    "/api/loans/"+shortLoan+"/return-by-member","POST",{
+      member_id:shortReaderId,physically_received:true
+    }),200,"real return flow freezes first 50k late fine").json;
+  assert.equal(shortReturned.fine_idr,50_000);
+  const finalShortBill=mustStatus(await reqAs(reader,
+    "/api/loans/"+shortLoan+"/fine-summary","GET"),200,
+    "returned test book still has 50k unpaid bill").json.data;
+  assert.equal(finalShortBill.balance_idr,50_000);
+  assert.equal(finalShortBill.status,"returned");
+  report("Local 2-minute borrow -> staff handoff -> Rp50k D1 fine -> QRIS -> physical return");
+
 
 
   // One QR is permanently attached to the member account, not to a specific loan.
