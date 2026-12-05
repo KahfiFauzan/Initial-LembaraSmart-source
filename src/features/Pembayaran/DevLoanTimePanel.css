@@ -1,0 +1,23 @@
+/* Deliberately only rendered on loopback in the shared staff workspace. */
+.ls-dev-time-panel{margin:0 0 18px;border:1px solid var(--ls-border);border-radius:9px;background:var(--ls-elevated)}
+.ls-dev-time-panel>summary{font-size:12px;font-weight:750;line-height:1.6;padding:14px 16px;color:var(--ls-navy);cursor:pointer;list-style-position:inside}
+.ls-dev-time-panel[open]>summary{border-bottom:1px solid var(--ls-border)}
+.ls-dev-time-inner{padding:15px 16px;display:grid;gap:14px}
+.ls-dev-time-inner>p{font-size:11px;color:var(--ls-muted);line-height:1.7;margin:0}
+.ls-dev-time-form{display:grid;gap:11px;max-width:790px;min-width:0}
+.ls-dev-time-form>label{font-size:11px;font-weight:750;color:var(--ls-navy)}
+.ls-dev-time-form>select{min-height:43px;width:100%;min-width:0;padding:10px 12px;color:var(--ls-navy);background:var(--ls-input);border:1px solid var(--ls-border);border-radius:8px;font:inherit;font-size:12px}
+.ls-dev-time-current{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:3px 0}
+.ls-dev-time-current>div{display:grid;gap:5px;align-content:start;border:1px solid var(--ls-border);border-radius:7px;background:var(--ls-paper);padding:11px;min-width:0}
+.ls-dev-time-current>div>span{font-size:10px;line-height:1.5;color:var(--ls-muted)}
+.ls-dev-time-current>div>strong{font-size:13px;line-height:1.5;overflow-wrap:anywhere;color:var(--ls-navy)}
+.ls-dev-time-current>.ls-dev-time-indicator{grid-column:1/-1;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:center;border-color:var(--ls-blue)}
+.ls-dev-time-current>.ls-dev-time-indicator>strong{font-size:11px;color:var(--ls-blue)}
+.ls-dev-time-current>.ls-dev-time-indicator>span{font-size:11px;color:var(--ls-navy)}
+.ls-dev-time-buttons{display:flex;gap:8px;flex-wrap:wrap}
+.ls-dev-time-buttons>button{background:var(--ls-brand-navy);border:1px solid var(--ls-brand-navy);color:white;border-radius:7px;padding:11px 14px;font-size:11px;font-weight:750;cursor:pointer}
+.ls-dev-time-buttons>.ls-dev-time-restore,.ls-dev-time-buttons>.ls-dev-time-refresh{color:var(--ls-navy);background:var(--ls-paper);border:1px solid var(--ls-border)}
+.ls-dev-time-buttons>button:disabled{cursor:not-allowed;opacity:.52}
+.ls-dev-time-inner .ls-dev-time-warning{border-left:3px solid var(--ls-blue);padding:10px 12px;font-size:11px;line-height:1.7;background:var(--ls-paper);color:var(--ls-muted);border-radius:2px}
+.ls-dev-time-panel select:focus-visible,.ls-dev-time-panel button:focus-visible,.ls-dev-time-panel summary:focus-visible{outline:2px solid var(--ls-blue);outline-offset:2px}
+@media(max-width:680px){.ls-dev-time-inner{padding:12px}.ls-dev-time-current{grid-template-columns:1fr}.ls-dev-time-current>.ls-dev-time-indicator{grid-column:1}.ls-dev-time-buttons>button{flex:1}}

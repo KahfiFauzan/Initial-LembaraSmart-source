@@ -19,6 +19,7 @@ export default function PeminjamanBukuPage({user,focusLoanId,refresh,onOpenFines
   const [notice,setNotice]=useState("");
   const [error,setError]=useState("");
   const [busy,setBusy]=useState(false);
+  const [clock,setClock]=useState(Date.now());
   const load=useCallback(async()=>{
     if(staff)return;
     const [all,losses,dmg]=await Promise.all([
@@ -29,6 +30,14 @@ export default function PeminjamanBukuPage({user,focusLoanId,refresh,onOpenFines
     setLoans(all.data??[]);
     setCases(losses.data??[]);
     setDamages(dmg.data??[]);
+  },[staff]);
+
+  // The browser updates the estimate; the Worker is authoritative when a
+  // book is actually returned or a QR payment is requested.
+  useEffect(()=>{
+    if(staff)return;
+    const timer=window.setInterval(()=>setClock(Date.now()),15_000);
+    return ()=>window.clearInterval(timer);
   },[staff]);
 
   useEffect(()=>{void load().catch(cause=>{
@@ -83,7 +92,17 @@ export default function PeminjamanBukuPage({user,focusLoanId,refresh,onOpenFines
                 <p><span>Kode eksemplar</span><b>{loan.copy_code??"Belum diberikan"}</b></p>
                 <p><span>Mulai pinjam</span><b>{localDate(loan.issued_at)}</b></p>
                 <p><span>Batas pengembalian</span><b>{localDate(loan.due_at)}</b></p>
-                <p><span>Denda tercatat</span><b>{loan.status==="returned"?idr(loan.fine_idr):"Dihitung saat jatuh tempo"}</b></p>
+                <p><span>{loan.status==="returned"?"Denda tercatat":"Estimasi denda keterlambatan"}</span>
+                  <b>{loan.status==="returned"?idr(loan.fine_idr):
+                    loan.status==="active"&&loan.due_at!==null?
+                      idr(clock<=loan.due_at?0:Math.min(250000,
+                        Math.ceil((clock-loan.due_at)/(2*86400000))*50000)):
+                      "Belum ditentukan"}</b></p>
+                {loan.status==="active"&&loan.due_at!==null&&loan.due_at>clock&&
+                  loan.due_at-clock<=3600000&&<p>
+                    <span>Waktu menuju jatuh tempo</span>
+                    <b>{Math.ceil((loan.due_at-clock)/60000)} menit lagi</b>
+                  </p>}
               </div>
               {damages.filter(item=>item.loan_id===loan.id).map(item=><div className="ls-cv-replacement" key={item.id}>
                 <strong>{item.status==="reported"?"Buku rusak — menunggu pembayaran":"Kasus kerusakan selesai"}</strong>
