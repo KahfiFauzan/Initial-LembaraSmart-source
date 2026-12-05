@@ -234,3 +234,20 @@ DB.execute("INSERT INTO owner_role_audit(actor_id,target_id,action,created_at) V
            (personal_id,admin_id,"promote",now))
 assert DB.execute("SELECT COUNT(*) FROM owner_role_audit WHERE target_id=?", (admin_id,)).fetchone()[0] == 1
 print("OK: migration 0023 preserves Owner slots, allows controlled extra Owners and audits grants")
+
+# Migration 0024: staged Admin proposals never modify books before approval.
+DB.executescript((MIGRATIONS / "0024_book_approval_queue.sql").read_text(encoding="utf-8"))
+before_count = DB.execute("SELECT COUNT(*) FROM books").fetchone()[0]
+DB.execute("INSERT INTO book_change_requests(kind,proposed_by,payload_json,created_at) VALUES(?,?,?,?)",
+           ("add", admin_id, '{"title":"Review-only"}', now))
+assert DB.execute("SELECT COUNT(*) FROM book_change_requests WHERE status='pending'").fetchone()[0] == 1
+assert DB.execute("SELECT COUNT(*) FROM books").fetchone()[0] == before_count
+DB.execute("INSERT INTO book_change_requests(kind,loan_id,proposed_by,payload_json,created_at) VALUES(?,?,?,?,?)",
+           ("damage", original_id, admin_id, '{"notes":"Book reviewed"}', now))
+try:
+    DB.execute("INSERT INTO book_change_requests(kind,loan_id,proposed_by,payload_json,created_at) VALUES(?,?,?,?,?)",
+               ("damage", original_id, admin_id, '{"notes":"Duplicate"}', now))
+    raise AssertionError("Duplicate pending damage reports must be blocked")
+except sqlite3.IntegrityError:
+    pass
+print("OK: migration 0024 approval queue preserves catalog, rejects duplicate pending damage")

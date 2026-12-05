@@ -474,10 +474,14 @@ async function main(){
   // Block untrusted executable image formats and disguised files.
   const svg=new FormData();
   svg.append("cover",new Blob(["<svg onload=alert(1)>"],{type:"image/svg+xml"}),"evil.svg");
-  mustStatus(await reqAs(owner,"/api/books/1/cover","POST",svg),400,"SVG upload disallowed");
+  // Previous Owner cookie was revoked by the logout test. Reauthenticate first.
+  const ownerAgain=cookie(mustStatus(await request("/api/auth/login",{
+    method:"POST",body:{email:"test-owner@example.invalid",password:pwd}
+  }),200,"Owner reauthentication for catalog security probes"));
+  mustStatus(await reqAs(ownerAgain,"/api/books/1/cover","POST",svg),400,"SVG upload disallowed");
   const badPng=new FormData();
   badPng.append("cover",new Blob(["<script>alert(1)</script>"],{type:"image/png"}),"bad.png");
-  mustStatus(await reqAs(owner,"/api/books/1/cover","POST",badPng),400,"fake PNG disallowed");
+  mustStatus(await reqAs(ownerAgain,"/api/books/1/cover","POST",badPng),400,"fake PNG disallowed");
   report("Rejected SVG/script uploads and fake PNG content");
 
   // Invalid Google identity must not be trusted without configured Firebase verification.
@@ -487,7 +491,7 @@ async function main(){
   // Database payloads in title and author are data, not executable SQL.
   const hostileTitle="<img src=x onerror=alert(1)>";
   const hostileAuthor="Author'); DROP TABLE users; --";
-  const newBook=mustStatus(await reqAs(owner,"/api/books","POST",{
+  const newBook=mustStatus(await reqAs(ownerAgain,"/api/books","POST",{
     title:hostileTitle,author:hostileAuthor,isbn:"9780306406157",category:"Fiksi",stock:1
   }),201,"book with SQLi/XSS-looking fields");
   const hostileCatalog=mustStatus(await request("/api/books"),200,"catalog after hostile book").json.data;

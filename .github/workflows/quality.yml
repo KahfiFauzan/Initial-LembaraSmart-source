@@ -39,6 +39,8 @@ jobs:
         run: node tests/check-demo-accounts.mjs
       - name: Validate 60-title local demo catalog without modifying user data
         run: python3 tests/check_demo_books.py
+      - name: Validate Owner/Admin book proposal and approval workflow
+        run: node tests/check-book-approvals.mjs
       - name: Validate independent Owner and Admin dashboard pages
         run: node tests/check-role-dashboards.mjs
       - name: Validate Owner private borrowing analytics and role separation

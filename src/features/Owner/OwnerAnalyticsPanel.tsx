@@ -110,6 +110,11 @@ export default function OwnerAnalyticsPanel() {
     } finally {setLoading(false);}
   },[]);
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    const onApproved = () => { void load(); };
+    window.addEventListener("ls-book-approval-updated", onApproved);
+    return () => window.removeEventListener("ls-book-approval-updated", onApproved);
+  }, [load]);
 
   const values = data?.overview;
   const pairs: { label: string; current: number; previous: number; note: string }[] = values ? [
