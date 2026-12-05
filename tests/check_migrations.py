@@ -285,3 +285,50 @@ DB.execute("UPDATE loan_checkout_emails SET email_sent_at=? WHERE loan_id=?",(no
 assert DB.execute("SELECT email_sent_at FROM loan_checkout_emails WHERE loan_id=?",(original_id,)).fetchone()[0] == now+1
 assert DB.execute("SELECT status FROM loan_requests WHERE id=?",(original_id,)).fetchone()[0] == "returned"
 print("OK: migration 0026 persists unique loan email receipts without changing loan status")
+
+
+# Migration 0027 adds separate H-3 / H-1 / H-6 reminder stages without
+# deleting legacy reminder records (including previously sent emails).
+DB.execute(
+    "INSERT OR IGNORE INTO loan_reminders(loan_id,reminder_days,created_at,email_sent_at,email_attempts) VALUES(?,?,?,?,?)",
+    (original_id, 1, now, now+10, 1),
+)
+legacy = DB.execute(
+    "SELECT reminder_days,email_sent_at FROM loan_reminders WHERE loan_id=?",
+    (original_id,),
+).fetchone()
+DB.executescript((MIGRATIONS / "0027_multi_stage_loan_reminders.sql").read_text(encoding="utf-8"))
+assert DB.execute(
+    "SELECT stage,email_sent_at,email_attempts FROM loan_reminder_steps WHERE loan_id=?",
+    (original_id,),
+).fetchone() == ("H1", now+10, 1)
+assert DB.execute(
+    "SELECT reminder_days,email_sent_at FROM loan_reminders WHERE loan_id=?",
+    (original_id,),
+).fetchone() == legacy
+DB.execute(
+    "INSERT INTO loan_reminder_steps(loan_id,stage,created_at) VALUES(?,?,?)",
+    (original_id, "H3", now+20),
+)
+assert DB.execute(
+    "SELECT COUNT(*) FROM loan_reminder_steps WHERE loan_id=?",
+    (original_id,),
+).fetchone()[0] == 2
+DB.execute(
+    "UPDATE loan_reminder_steps SET email_sent_at=? WHERE loan_id=? AND stage=?",
+    (now+30, original_id, "H3"),
+)
+assert DB.execute(
+    "SELECT email_sent_at FROM loan_reminder_steps WHERE loan_id=? AND stage='H1'",
+    (original_id,),
+).fetchone()[0] == now+10
+DB.execute(
+    "INSERT OR IGNORE INTO loan_reminder_steps(loan_id,stage,created_at) VALUES(?,?,?)",
+    (original_id, "H3", now+40),
+)
+assert DB.execute(
+    "SELECT COUNT(*) FROM loan_reminder_steps WHERE loan_id=?",
+    (original_id,),
+).fetchone()[0] == 2
+assert DB.execute("SELECT status FROM loan_requests WHERE id=?",(original_id,)).fetchone()[0] == "returned"
+print("OK: migration 0027 keeps legacy reminders; H-3 and H-1 are independent and single-use")
