@@ -17,7 +17,6 @@ const err = (message: string, status = 400) =>
 const isStaff = (user: Person) => user.role === "owner" || user.role === "admin";
 const idFrom = (x: string) => /^\d+$/.test(x) ? Number(x) : NaN;
 const goodId = (x: number) => Number.isSafeInteger(x) && x > 0;
-const DAY = 86_400_000;
 /** New physical-damage reports use the fixed amount requested by Owner.
  * Historical damage cases retain their recorded amount. */
 export const DAMAGED_BOOK_FLAT_IDR = 150_000;
