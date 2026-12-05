@@ -575,9 +575,23 @@ async function sendResetEmail(
       }),
     });
     if (!result.ok) {
-      console.error("Email reset ditolak oleh provider:", result.status);
+      // Resend can reject an OTP while the public recovery endpoint still
+      // returns an anti-enumeration response. Keep diagnostics in Worker logs.
+      // Never log OTP values, recipient email addresses or API keys.
+      const reason = result.status === 403 && /@resend\.dev\b/i.test(config.MAIL_FROM)
+        ? "test sender limited to the Resend account's own email or domain unverified"
+        : result.status === 401
+          ? "API key rejected"
+          : result.status === 429
+            ? "rate limit or sending quota exceeded"
+            : result.status === 403
+              ? "sender/domain not authorized"
+              : "provider rejected the request";
+      console.error("LembaraSmart reset OTP Resend rejected:", result.status, reason);
       return false;
     }
+    // HTTP 2xx means Resend accepted the request, not mailbox delivery.
+    console.info("LembaraSmart reset OTP accepted by email provider.");
     return "email";
   } catch (error) {
     console.error("Email reset gagal dikirim:", error);
@@ -871,13 +885,19 @@ export default {
           .bind(account.id)
           .first<{ last_sent_at: number }>();
 
+        // A logged-in member can receive the actual cooldown status for
+        // their own account; never reveal it for arbitrary email addresses.
+        const authenticated = await getUser(request, env);
+        const selfRecovery = authenticated?.id === account.id;
         if (
           previous &&
           now - previous.last_sent_at < RESET_COOLDOWN
         ) {
           return json({
             success: true,
-            message: genericMessage,
+            message: selfRecovery
+              ? "Kode sebelumnya baru diminta. Tunggu 60 detik sebelum meminta kode baru, lalu periksa Inbox dan Spam."
+              : genericMessage,
             delivery,
           });
         }
@@ -916,18 +936,28 @@ export default {
         );
 
         if (!sent) {
-          // Do not disclose delivery failure for a specific known account.
+          // Do not disclose whether an arbitrary email address is registered.
+          // Only an authenticated member resetting their OWN email may learn
+          // that Resend rejected the send; this session already proves account ownership.
           await env.DB.prepare(
             "DELETE FROM password_reset_codes " +
             "WHERE user_id = ? AND code_hash = ?"
           )
             .bind(account.id, hash)
             .run();
+          if (selfRecovery) {
+            return fail(
+              "Kode OTP belum terkirim. Resend menolak permintaan atau mengalami gangguan. Jika memakai onboarding@resend.dev, gunakan email akun Resend untuk pengujian; untuk Gmail lain, verifikasi domain pengirim di Resend. Periksa Resend > Logs.",
+              502
+            );
+          }
         }
 
         return json({
           success: true,
-          message: genericMessage,
+          message: selfRecovery && sent === "email"
+            ? "Resend sudah menerima permintaan pengiriman OTP. Ini belum menjamin email masuk ke Inbox; periksa juga Spam dan status Delivered pada Resend > Emails."
+            : genericMessage,
           delivery,
         });
       }
