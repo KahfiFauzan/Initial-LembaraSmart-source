@@ -9,8 +9,13 @@
  * development server private. Never seed demo accounts in production.
  */
 export function isDemoEmail(email: string): boolean {
-  return ["owner@example.com", "admin@example.com", "rexxazstore@example.com"]
-    .includes(email.trim().toLowerCase());
+  const value=email.trim().toLowerCase();
+  if (["owner@example.com","admin@example.com","rexxazstore@example.com"].includes(value))
+    return true;
+  // Explicit fixture names only: test users must never email OTP to .invalid
+  // and must never be permitted via public tunnels or deployed hosts.
+  // Do not skip OTP for unrelated @demo.invalid accounts.
+  return /^ls-test-(?:admin|[a-f])@demo\.invalid$/.test(value);
 }
 
 function loopbackAddress(raw: string): boolean {
