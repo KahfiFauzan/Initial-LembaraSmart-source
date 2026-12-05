@@ -18,9 +18,10 @@ const WIB_OFFSET = 7 * 60 * 60 * 1000;
 const json = (data: unknown, status = 200) =>
   Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
 
-/** A single reminder when the due time approaches; each loan has one reminder record. */
-export function reminderLeadDays(_duration: number): number {
-  return 1;
+/** Eligible reminder stages. Each stage is sent once per loan, never hourly. */
+export type ReminderStage = "H3" | "H1" | "H6";
+export function reminderLeadDays(duration: number): number {
+  return duration >= 5 ? 3 : 1;
 }
 
 export function daysUntilWibDate(now: number, dueAt: number): number {
@@ -28,16 +29,21 @@ export function daysUntilWibDate(now: number, dueAt: number): number {
 }
 
 /**
- * The hourly scheduler only checks eligibility; it does NOT send hourly emails.
- * 2-7 day loans: first check within 24 hours of the exact deadline (H-1).
- * One-day loans: first check within 6 hours of the exact deadline.
- * All reminders are unique per loan, with retry only after a failed send.
+ * 5-7 day loans: H-3 followed by H-1. 2-4 days: H-1 only.
+ * One-day loans: six hours before the precise deadline.
+ * A stage is only eligible in its own window; no late H-3 at H-1.
  */
+export function reminderStage(now: number, dueAt: number, duration: number): ReminderStage | null {
+  if (duration < 1 || duration > 7 || dueAt <= now) return null;
+  const remaining = dueAt - now;
+  if (duration === 1) return remaining <= 6 * 60 * 60_000 ? "H6" : null;
+  if (remaining <= DAY) return "H1";
+  if (duration >= 5 && remaining <= 3 * DAY) return "H3";
+  return null;
+}
+
 export function shouldRemind(now: number, dueAt: number, duration: number): boolean {
-  if (dueAt <= now || duration < 1 || duration > 7) return false;
-  const remainingMs = dueAt - now;
-  const leadMs = duration === 1 ? 6 * 60 * 60_000 : DAY;
-  return remainingMs <= leadMs;
+  return reminderStage(now, dueAt, duration) !== null;
 }
 
 export async function addNotification(
@@ -152,28 +158,31 @@ function appUrl(env: ReminderEnv, checkoutOrigin?: string): string | null {
 async function sendReminderEmail(
   env: ReminderEnv,
   loan: DueLoan,
-  _leadDays: number,
+  stage: ReminderStage,
   checkoutOrigin?: string,
 ): Promise<boolean> {
   if (!emailProviderReady(env)) return false;
   const origin = appUrl(env, checkoutOrigin);
-  const days = loan.duration_days === 1 ? "6 jam" : "1 hari (H-1)";
+  const lead = stage === "H3" ? "3 hari (H-3)"
+    : stage === "H1" ? "1 hari (H-1)" : "6 jam";
   const appLine = origin ? `\n\nBuka LembaraSmart: ${origin}` : "";
   return sendProviderEmail(env, {
     to: loan.email,
-    subject: `LembaraSmart - ${days} menuju batas pengembalian`,
-    text: `Halo ${loan.display_name},\n\nBuku "${loan.title}" perlu dikembalikan pada ${dateInWib(loan.due_at)} WIB. Sisa waktu: ${days}. Silakan kembalikan buku tepat waktu.${appLine}\n\nPesan otomatis LembaraSmart.`,
+    subject: `LembaraSmart - ${lead} menuju batas pengembalian`,
+    text: `Halo ${loan.display_name},\n\nBuku "${loan.title}" perlu dikembalikan pada ${dateInWib(loan.due_at)} WIB. Sisa waktu: ${lead}. Silakan kembalikan buku tepat waktu.${appLine}\n\nPesan otomatis LembaraSmart.`,
   });
 }
 
-/** Schedule one near-deadline reminder per active loan. Failed email attempts are retried. */
+/** Each Cron run checks eligibility; one H-3 and one H-1 may be sent for
+ * longer loans. Failed emails may retry inside the same stage window.
+ */
 export async function runDueReminders(
   env: ReminderEnv,
   now = Date.now(),
   onlyLoanId?: number,
   checkoutOrigin?: string,
 ): Promise<void> {
-  const candidates = await env.DB.prepare(`
+  const candidates = env.DB.prepare(`
     SELECT l.id, l.user_id, l.duration_days, l.due_at,
       b.title, u.email, u.display_name
     FROM loan_requests l
@@ -186,38 +195,44 @@ export async function runDueReminders(
   const result = await (onlyLoanId ? candidates.bind(onlyLoanId) : candidates).all<DueLoan>();
 
   for (const loan of result.results) {
-    const threshold = reminderLeadDays(loan.duration_days);
-
     if (loan.due_at <= now) {
       await addNotification(env.DB, loan.user_id, loan.id, "loan-overdue",
         "Pengembalian melewati tenggat",
         `Buku ${loan.title} melewati batas pengembalian. Silakan hubungi petugas perpustakaan.`, now);
       continue;
     }
-    if (!shouldRemind(now, loan.due_at, loan.duration_days)) continue;
+    const stage = reminderStage(now, loan.due_at, loan.duration_days);
+    if (!stage) continue;
 
+    // Composite primary key (loan_id, stage): H-3 never consumes the H-1 slot.
     await env.DB.prepare(`
-      INSERT OR IGNORE INTO loan_reminders (loan_id, reminder_days, created_at)
+      INSERT OR IGNORE INTO loan_reminder_steps (loan_id, stage, created_at)
       VALUES (?, ?, ?)
-    `).bind(loan.id, threshold, now).run();
-    await addNotification(env.DB, loan.user_id, loan.id, "loan-reminder",
-      loan.duration_days === 1 ? "Pengingat pengembalian: 6 jam lagi" : "Pengingat pengembalian: H-1",
+    `).bind(loan.id, stage, now).run();
+    const label = stage === "H6" ? "6 jam lagi" : stage === "H3" ? "H-3" : "H-1";
+    await addNotification(env.DB, loan.user_id, loan.id,
+      "loan-reminder-" + stage.toLowerCase(),
+      "Pengingat pengembalian: " + label,
       `Buku ${loan.title} perlu dikembalikan pada ${dateInWib(loan.due_at)} WIB.`, now);
 
-    // Atomic claim: avoid two workers sending the same email simultaneously.
     if (!emailProviderReady(env)) continue;
+    // Atomic claim and 1-hour retry limit: concurrent Crons cannot send twice.
     const claim = await env.DB.prepare(`
-      UPDATE loan_reminders
-      SET email_attempted_at = ?, email_attempts = email_attempts + 1
-      WHERE loan_id = ? AND email_sent_at IS NULL
+      UPDATE loan_reminder_steps
+      SET email_attempted_at=?, email_attempts=email_attempts+1
+      WHERE loan_id=? AND stage=? AND email_sent_at IS NULL
         AND (email_attempted_at IS NULL OR email_attempted_at < ?)
-    `).bind(now, loan.id, now - 60 * 60_000).run();
+        AND EXISTS(SELECT 1 FROM loan_requests
+                   WHERE id=? AND status='active' AND due_at>?)
+    `).bind(now, loan.id, stage, now - 60 * 60_000, loan.id, now).run();
     if (!claim.meta.changes) continue;
 
-    if (await sendReminderEmail(env, loan, threshold, checkoutOrigin)) {
+    if (await sendReminderEmail(env, loan, stage, checkoutOrigin)) {
       await env.DB.prepare(`
-        UPDATE loan_reminders SET email_sent_at = ? WHERE loan_id = ?
-      `).bind(Date.now(), loan.id).run();
+        UPDATE loan_reminder_steps SET email_sent_at=?
+        WHERE loan_id=? AND stage=? AND email_sent_at IS NULL
+          AND email_attempted_at=?
+      `).bind(Date.now(), loan.id, stage, now).run();
     }
   }
 }
