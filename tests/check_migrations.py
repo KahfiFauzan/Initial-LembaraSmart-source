@@ -251,3 +251,22 @@ try:
 except sqlite3.IntegrityError:
     pass
 print("OK: migration 0024 approval queue preserves catalog, rejects duplicate pending damage")
+
+
+# Migration 0025: Owner invitation tokens are hashed, unique, time-limited,
+# and must not change historical role grants until explicit acceptance.
+DB.executescript((MIGRATIONS / "0025_owner_email_invitations.sql").read_text(encoding="utf-8"))
+before_owner_count = DB.execute("SELECT COUNT(*) FROM owner_accounts").fetchone()[0]
+DB.execute("INSERT INTO owner_invitations(invited_email,invited_by,token_hash,status,expires_at,last_sent_at) VALUES(?,?,?,?,?,?)",
+    ("prospective-owner@gmail.com",personal_id,"sha256-token-placeholder","pending",now+86400000,now))
+assert DB.execute("SELECT COUNT(*) FROM owner_accounts").fetchone()[0] == before_owner_count
+try:
+    DB.execute("INSERT INTO owner_invitations(invited_email,invited_by,token_hash,status,expires_at,last_sent_at) VALUES(?,?,?,?,?,?)",
+        ("PROSPECTIVE-OWNER@gmail.com",personal_id,"another-token","pending",now+86400000,now))
+    raise AssertionError("Owner invite target emails must be unique ignoring case")
+except sqlite3.IntegrityError:
+    pass
+DB.execute("UPDATE owner_invitations SET status='revoked' WHERE invited_email='prospective-owner@gmail.com'")
+assert DB.execute("SELECT status FROM owner_invitations WHERE invited_email='prospective-owner@gmail.com'").fetchone()[0] == "revoked"
+assert DB.execute("SELECT COUNT(*) FROM owner_accounts").fetchone()[0] == before_owner_count
+print("OK: migration 0025 prevents duplicate Owner invites and never promotes without acceptance")
