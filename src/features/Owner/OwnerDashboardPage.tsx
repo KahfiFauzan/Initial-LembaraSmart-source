@@ -111,12 +111,18 @@ export default function OwnerDashboardPage({ onGo }: { onGo: (view: View) => voi
           <button type="button" onClick={() => onGo("owner")}>
             <strong>Periksa semua anggota</strong><small>Daftar akun dan status peran</small>
           </button>
+          <button type="button" onClick={() => onGo("racks")}>
+            <strong>Rak fisik & eksemplar</strong><small>Lokasi dan ketersediaan buku di setiap rak</small>
+          </button>
+          <button type="button" onClick={() => onGo("favorites")}>
+            <strong>Rak Digital Saya</strong><small>Daftar favorit milik akun Owner ini</small>
+          </button>
         </aside>
       </div>
 
       <section className="owner-dashboard-operations" aria-labelledby="owner-dashboard-activity">
         <header>
-          <div><span>AKTIVITAS</span><h2 id="owner-dashboard-activity">Operasional hari ini</h2></div>
+          <div><span>AKTIVITAS</span><h2 id="owner-dashboard-activity">Status peminjaman saat ini</h2></div>
           <button type="button" onClick={() => onGo("loans")}>Buka sirkulasi</button>
         </header>
         <div className="owner-dashboard-operational-numbers">

@@ -251,3 +251,84 @@ try:
 except sqlite3.IntegrityError:
     pass
 print("OK: migration 0024 approval queue preserves catalog, rejects duplicate pending damage")
+
+
+# Migration 0025: Owner invitation tokens are hashed, unique, time-limited,
+# and must not change historical role grants until explicit acceptance.
+DB.executescript((MIGRATIONS / "0025_owner_email_invitations.sql").read_text(encoding="utf-8"))
+before_owner_count = DB.execute("SELECT COUNT(*) FROM owner_accounts").fetchone()[0]
+DB.execute("INSERT INTO owner_invitations(invited_email,invited_by,token_hash,status,expires_at,last_sent_at) VALUES(?,?,?,?,?,?)",
+    ("prospective-owner@gmail.com",personal_id,"sha256-token-placeholder","pending",now+86400000,now))
+assert DB.execute("SELECT COUNT(*) FROM owner_accounts").fetchone()[0] == before_owner_count
+try:
+    DB.execute("INSERT INTO owner_invitations(invited_email,invited_by,token_hash,status,expires_at,last_sent_at) VALUES(?,?,?,?,?,?)",
+        ("PROSPECTIVE-OWNER@gmail.com",personal_id,"another-token","pending",now+86400000,now))
+    raise AssertionError("Owner invite target emails must be unique ignoring case")
+except sqlite3.IntegrityError:
+    pass
+DB.execute("UPDATE owner_invitations SET status='revoked' WHERE invited_email='prospective-owner@gmail.com'")
+assert DB.execute("SELECT status FROM owner_invitations WHERE invited_email='prospective-owner@gmail.com'").fetchone()[0] == "revoked"
+assert DB.execute("SELECT COUNT(*) FROM owner_accounts").fetchone()[0] == before_owner_count
+print("OK: migration 0025 prevents duplicate Owner invites and never promotes without acceptance")
+
+
+# Migration 0026: exactly one checkout confirmation record per loan, with
+# delivery state separated from successful physical checkout.
+DB.executescript((MIGRATIONS / "0026_loan_checkout_emails.sql").read_text(encoding="utf-8"))
+DB.execute("INSERT OR IGNORE INTO loan_checkout_emails(loan_id,created_at) VALUES(?,?)",(original_id,now))
+DB.execute("INSERT OR IGNORE INTO loan_checkout_emails(loan_id,created_at) VALUES(?,?)",(original_id,now+123))
+assert DB.execute("SELECT COUNT(*) FROM loan_checkout_emails WHERE loan_id=?",(original_id,)).fetchone()[0] == 1
+assert DB.execute("SELECT created_at FROM loan_checkout_emails WHERE loan_id=?",(original_id,)).fetchone()[0] == now
+DB.execute("UPDATE loan_checkout_emails SET email_attempted_at=?,email_attempts=email_attempts+1 WHERE loan_id=?",(now,original_id))
+assert DB.execute("SELECT email_attempts,email_sent_at FROM loan_checkout_emails WHERE loan_id=?",(original_id,)).fetchone() == (1,None)
+DB.execute("UPDATE loan_checkout_emails SET email_sent_at=? WHERE loan_id=?",(now+1,original_id))
+assert DB.execute("SELECT email_sent_at FROM loan_checkout_emails WHERE loan_id=?",(original_id,)).fetchone()[0] == now+1
+assert DB.execute("SELECT status FROM loan_requests WHERE id=?",(original_id,)).fetchone()[0] == "returned"
+print("OK: migration 0026 persists unique loan email receipts without changing loan status")
+
+
+# Migration 0027 adds separate H-3 / H-1 / H-6 reminder stages without
+# deleting legacy reminder records (including previously sent emails).
+DB.execute(
+    "INSERT OR IGNORE INTO loan_reminders(loan_id,reminder_days,created_at,email_sent_at,email_attempts) VALUES(?,?,?,?,?)",
+    (original_id, 1, now, now+10, 1),
+)
+legacy = DB.execute(
+    "SELECT reminder_days,email_sent_at FROM loan_reminders WHERE loan_id=?",
+    (original_id,),
+).fetchone()
+DB.executescript((MIGRATIONS / "0027_multi_stage_loan_reminders.sql").read_text(encoding="utf-8"))
+assert DB.execute(
+    "SELECT stage,email_sent_at,email_attempts FROM loan_reminder_steps WHERE loan_id=?",
+    (original_id,),
+).fetchone() == ("H1", now+10, 1)
+assert DB.execute(
+    "SELECT reminder_days,email_sent_at FROM loan_reminders WHERE loan_id=?",
+    (original_id,),
+).fetchone() == legacy
+DB.execute(
+    "INSERT INTO loan_reminder_steps(loan_id,stage,created_at) VALUES(?,?,?)",
+    (original_id, "H3", now+20),
+)
+assert DB.execute(
+    "SELECT COUNT(*) FROM loan_reminder_steps WHERE loan_id=?",
+    (original_id,),
+).fetchone()[0] == 2
+DB.execute(
+    "UPDATE loan_reminder_steps SET email_sent_at=? WHERE loan_id=? AND stage=?",
+    (now+30, original_id, "H3"),
+)
+assert DB.execute(
+    "SELECT email_sent_at FROM loan_reminder_steps WHERE loan_id=? AND stage='H1'",
+    (original_id,),
+).fetchone()[0] == now+10
+DB.execute(
+    "INSERT OR IGNORE INTO loan_reminder_steps(loan_id,stage,created_at) VALUES(?,?,?)",
+    (original_id, "H3", now+40),
+)
+assert DB.execute(
+    "SELECT COUNT(*) FROM loan_reminder_steps WHERE loan_id=?",
+    (original_id,),
+).fetchone()[0] == 2
+assert DB.execute("SELECT status FROM loan_requests WHERE id=?",(original_id,)).fetchone()[0] == "returned"
+print("OK: migration 0027 keeps legacy reminders; H-3 and H-1 are independent and single-use")

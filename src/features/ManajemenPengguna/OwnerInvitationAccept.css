@@ -1,0 +1,8 @@
+.ls-accept-owner{max-width:780px;margin:28px auto;padding:28px;border-radius:12px;border:1px solid var(--ls-border);background:var(--ls-paper);color:var(--ls-navy)}
+.ls-accept-owner h2{font:400 clamp(26px,4vw,40px)/1.2 "Instrument Serif",Georgia,serif;margin:10px 0 14px}
+.ls-accept-owner p{color:var(--ls-muted);line-height:1.75;font-size:13px}
+.ls-accept-owner p strong{color:var(--ls-navy)}
+.ls-accept-owner-actions{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0}
+.ls-accept-owner-note{font-size:11px!important}
+.ls-accept-owner-expiry{border-top:1px solid var(--ls-border);padding-top:15px;margin-top:22px;font-size:11px!important}
+@media(max-width:650px){.ls-accept-owner{padding:19px;margin:16px auto}}

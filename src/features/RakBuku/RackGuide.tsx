@@ -12,7 +12,9 @@ export default function RackGuide({onCatalog,onDigital}:{onCatalog:()=>void;onDi
         <button type="button" onClick={onDigital}>Lihat Rak Digital Saya</button>
       </div>
     </div>
-    <div className="rack-guide-types">
+    <details className="rack-guide-details">
+      <summary><span>Contoh lokasi dan alur kerja 5 langkah</span><span className="rack-guide-expand">Lihat panduan</span></summary>
+      <div className="rack-guide-types">
       <article>
         <span className="rack-guide-label">01 / PETUGAS</span>
         <h4>Rak Fisik</h4>
@@ -47,7 +49,8 @@ export default function RackGuide({onCatalog,onDigital}:{onCatalog:()=>void;onDi
         <span>{number}</span><strong>{title}</strong><small>{detail}</small>
       </div>)}
     </div>
-    <p className="rack-guide-warning">Semua kotak contoh di atas adalah <strong>ilustrasi</strong>.
-      Untuk mengisi database lokal dengan data nyata tester, jalankan script seed rak demo setelah menarik kode terbaru.</p>
+      <p className="rack-guide-warning">Semua kotak contoh di atas adalah <strong>ilustrasi</strong>.
+        Untuk mengisi database lokal dengan data tester, jalankan script seed rak demo setelah menarik kode terbaru. Jangan jalankan pada database remote.</p>
+    </details>
   </section>;
 }

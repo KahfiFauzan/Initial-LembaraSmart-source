@@ -1,4 +1,5 @@
-import { addNotification, runDueReminders } from "./notifications";
+import { addNotification } from "./notifications";
+import { queueLoanCheckoutEmail, sendPendingCheckoutEmails } from "./loan-email";
 import { calculateLateFine } from "./library-payments";
 /** Library circulation for physical books, same Worker auth/roles as the main API. */
 type Db=D1Database;
@@ -161,8 +162,13 @@ export async function circulationRoute(req:Request,env:Env,user:Member,url:URL):
    const issued=await db.prepare("SELECT user_id FROM loan_requests WHERE id=?").bind(loanId).first<{user_id:number}>();
    if(issued){try{await addNotification(db,issued.user_id,loanId,"loan-active",
      "Peminjaman buku berhasil",`Buku telah diserahkan. Durasi pinjaman ${loan.duration_days} hari.`);
-     if(loan.duration_days===1)await runDueReminders(env,Date.now(),loanId,url.origin);
-   }catch{console.error("Gagal memproses notifikasi peminjaman.");}}
+   }catch{console.error("Gagal mencatat notifikasi peminjaman.");}}
+   try {
+     // Physical checkout is successful independently of the email provider.
+     // Persist once; Cron retries the receipt if EmailJS is unavailable.
+     await queueLoanCheckoutEmail(db,loanId,now);
+     await sendPendingCheckoutEmails(env,Date.now(),loanId,url.origin);
+   }catch{console.error("Gagal menyiapkan email bukti pinjam; periksa migrasi 0026.");}
    return success({message:"Buku fisik telah diserahkan. Stok otomatis berkurang.",due_at:now+loan.duration_days*DAY});
   }catch(error){if(error instanceof Error&&/stock|copy|UNIQUE|constraint/i.test(error.message))return fail("Eksemplar sedang dipinjam atau stok tidak tersedia.",409);throw error;}
  }
