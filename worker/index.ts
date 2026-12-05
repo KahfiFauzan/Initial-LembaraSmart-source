@@ -3,6 +3,7 @@ import { isDemoEmail, isDirectLocalRequest } from "./local-access";
 import { accountSetupRequired, accountSetupRoute } from "./account-setup";
 import { adminInvitationsRoute } from "./admin-invitations";
 import { ownerTeamRoute } from "./owner-team";
+import { ownerInvitationsRoute } from "./owner-invitations";
 import { ownerAnalyticsRoute } from "./owner-analytics";
 import { parseBook } from "./book-validation";
 import { bookApprovalsRoute } from "./book-approvals";
@@ -1206,6 +1207,9 @@ export default {
 
       const ownerTeam = await ownerTeamRoute(request, env, user, url);
       if (ownerTeam) return ownerTeam;
+
+      const ownerInvites = await ownerInvitationsRoute(request, env, user, url);
+      if (ownerInvites) return ownerInvites;
 
       const adminInvite = await adminInvitationsRoute(request, env, user, url);
       if (adminInvite) return adminInvite;
