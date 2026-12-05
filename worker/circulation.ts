@@ -57,6 +57,7 @@ export async function circulationRoute(req:Request,env:Env,user:Member,url:URL):
   return success({data});
  }
  if(method==="POST" && path==="/api/loans"){
+  if(user.role!=="user")return fail("Pengajuan pinjaman hanya untuk Anggota. Owner dan Admin memproses transaksi anggota.",403);
   const data=await req.json().catch(()=>null) as {book_id?:unknown;duration_days?:unknown;test_duration_minutes?:unknown}|null;
   const bookId=Number(data?.book_id),duration=Number(data?.duration_days??2);
   if(!Number.isInteger(bookId)||bookId<1)return fail("Pilih buku yang benar.");

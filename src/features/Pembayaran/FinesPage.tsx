@@ -37,7 +37,7 @@ export default function FinesPage({user,onCirculation,onQrisSettings}:{
           : "Lihat rincian denda keterlambatan atau biaya buku rusak berdasarkan transaksi peminjaman. Jika perlu membayar, gunakan QRIS merchant yang disediakan dan laporkan nomor referensinya."}
         </p></div>
       <div className="ls-fines-page-actions">
-        <button type="button" onClick={onCirculation}>{staff?"Kembali ke Sirkulasi":"Kembali ke Pinjaman Saya"}</button>
+        <button type="button" onClick={onCirculation}>{user.role==="owner"?"Pantau Peminjaman":user.role==="admin"?"Layanan Peminjaman":"Kembali ke Pinjaman Saya"}</button>
         {user.role==="owner"&&<button className="ls-fines-page-main-action" type="button"
           onClick={onQrisSettings}>Pengaturan QRIS Statis</button>}
         <button type="button" disabled={loading} onClick={()=>void load()}>

@@ -68,7 +68,7 @@ export default function PeminjamanBukuPage({user,focusLoanId,refresh,onOpenFines
     {staff?<><div className="ls-cv-payment-link">
       <div><strong>Penagihan &amp; pembayaran ada di halaman terpisah</strong>
         <p>Buka Denda &amp; Pembayaran untuk memeriksa laporan pembayaran dan mutasi QRIS.
-          Sirkulasi ini khusus untuk scan kartu, serah-terima, dan pengembalian buku.</p></div>
+          Layanan Peminjaman ini khusus untuk scan kartu, serah-terima, dan pengembalian buku.</p></div>
       <button type="button" onClick={onOpenFines}>Buka Denda &amp; Pembayaran</button>
     </div>
       <StaffMemberFlow user={user} focusLoanId={focusLoanId} onRefresh={refresh} onOpenFines={onOpenFines}/>

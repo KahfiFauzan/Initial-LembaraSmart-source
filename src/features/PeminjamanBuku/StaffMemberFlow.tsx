@@ -147,12 +147,19 @@ export default function StaffMemberFlow({ user, focusLoanId, onRefresh, onOpenFi
   return <section className="ls-flow">
     <header className="ls-flow-header">
       <div>
-        <span className="ls-flow-kicker">SIRKULASI / KARTU ANGGOTA</span>
-        <h2>Scan anggota, lalu serahkan buku.</h2>
+        <span className="ls-flow-kicker">LAYANAN PEMINJAMAN / ADMIN</span>
+        <h2>Proses pengajuan dan pengembalian.</h2>
         <p>Satu QR dari akun peminjam. Petugas memilih kode eksemplar tanpa memindai QR buku kedua.
-          Kode yang dipilih langsung tercatat saat penyerahan dikonfirmasi.</p>
+          Kode yang dipilih langsung tercatat saat penyerahan dikonfirmasi.
+          Admin tidak membuat pengajuan pinjaman atas nama dirinya.</p>
       </div>
     </header>
+    <div className="ls-flow-steps" aria-label="Alur layanan Admin">
+      <span><b>01</b> Anggota mengajukan</span>
+      <span><b>02</b> Admin memeriksa pengajuan</span>
+      <span><b>03</b> Serahkan buku &amp; catat kode LSB</span>
+      <span><b>04</b> Terima kembali &amp; periksa denda</span>
+    </div>
 
     {message && <p className="ls-flow-success" role="status">{message}</p>}
     {error && <p className="ls-flow-error" role="alert">{error}</p>}
@@ -180,9 +187,9 @@ export default function StaffMemberFlow({ user, focusLoanId, onRefresh, onOpenFi
         <button type="button" onClick={()=>{setLookup(null);setSelectedLoanId(null);setMemberCode("");}}>
           Ganti anggota</button>
       </div>
-      <div className="ls-flow-tabs" role="group" aria-label="Tindakan sirkulasi">
-        <button type="button" aria-pressed={step==="pinjam"} onClick={()=>setStep("pinjam")}>Pinjam</button>
-        <button type="button" aria-pressed={step==="kembali"} onClick={()=>setStep("kembali")}>Kembalikan</button>
+      <div className="ls-flow-tabs" role="group" aria-label="Pilihan layanan perpustakaan">
+        <button type="button" aria-pressed={step==="pinjam"} onClick={()=>setStep("pinjam")}>Proses pengajuan</button>
+        <button type="button" aria-pressed={step==="kembali"} onClick={()=>setStep("kembali")}>Terima pengembalian</button>
         <button type="button" aria-pressed={step==="rusak"} onClick={()=>setStep("rusak")}>Kasus rusak</button>
         <button type="button" aria-pressed={step==="hilang"} onClick={()=>setStep("hilang")}>Kasus hilang & pengganti</button>
       </div>
@@ -287,7 +294,7 @@ export default function StaffMemberFlow({ user, focusLoanId, onRefresh, onOpenFi
             <div><small>HARGA PENGGANTIAN</small><strong>{idr(item.amount_idr)}</strong></div>
           </div>
           <p>Denda telat saat buku diperiksa: {idr(item.late_idr)}.
-            Total tagihan: <b>{idr(item.amount_idr+item.late_idr)}</b>. Pembayaran dan verifikasinya ada di halaman Denda & Pembayaran, terpisah dari Sirkulasi.</p>
+            Total tagihan: <b>{idr(item.amount_idr+item.late_idr)}</b>. Pembayaran dan verifikasinya ada di halaman Denda & Pembayaran, terpisah dari Layanan Peminjaman.</p>
           <p>Catatan: {item.notes}</p>
           {item.status==="reported"&&<>
             <p>Setelah pembayaran masuk di mutasi merchant dan terverifikasi, klik penyelesaian.

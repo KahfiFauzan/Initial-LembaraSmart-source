@@ -142,3 +142,9 @@
 .ls-qris-experiment summary:focus-visible{outline:2px solid var(--ls-blue);outline-offset:2px}
 .ls-qris-experiment .ls-qris-test-preview{margin:0;border:0;border-top:1px solid var(--ls-border);background:var(--ls-elevated);padding:13px}
 .ls-fines-pay-image>strong{font-size:12px;color:var(--ls-navy);text-align:center}
+/* Four steps in the Admin lending flow, without horizontal overflow. */
+.ls-flow-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 20px}
+.ls-flow-steps>span{display:flex;align-items:flex-start;gap:9px;min-width:0;padding:14px;background:var(--ls-paper);border:1px solid var(--ls-border);border-radius:7px;color:var(--ls-navy);font-size:11px;line-height:1.55;font-weight:650}
+.ls-flow-steps b{color:var(--ls-blue);font-size:10px;flex:none}
+@media(max-width:880px){.ls-flow-steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:500px){.ls-flow-steps{grid-template-columns:1fr}}

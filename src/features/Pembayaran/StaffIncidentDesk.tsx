@@ -150,7 +150,7 @@ export default function StaffIncidentDesk({user,onCirculation}:{
           <p>Biaya untuk laporan kerusakan baru adalah Rp150.000 ditambah denda terlambat jika ada. Kasus lama tetap memakai nominal yang telah tercatat.
             Admin mengajukan, Owner menyetujui, dan keduanya boleh menyelesaikan
             setelah pembayaran terverifikasi.</p>
-          <button type="button" onClick={onCirculation}>Scan kartu &amp; catat kerusakan</button>
+          <button type="button" onClick={onCirculation}>{user.role==="owner"?"Pantau pinjaman & kasus":"Scan kartu & catat kerusakan"}</button>
         </div>
         {!openDamages.length?<p className="ls-incidents-empty">Tidak ada kasus kerusakan yang menunggu penyelesaian.</p>:
         <div className="ls-incidents-list">{openDamages.map(item=><article key={item.id}>
@@ -174,7 +174,7 @@ export default function StaffIncidentDesk({user,onCirculation}:{
             mengganti dengan buku asli ber-ISBN sama atau membayar Rp150.000.
             Jika buku pengganti diterima, kompensasi uang dibatalkan.
             Pembayaran harus diverifikasi di tab Denda lebih dahulu.</p>
-          <button type="button" onClick={onCirculation}>Scan kartu &amp; laporkan buku hilang</button>
+          <button type="button" onClick={onCirculation}>{user.role==="owner"?"Pantau pinjaman & kasus":"Scan kartu & laporkan buku hilang"}</button>
         </div>
         {!openLosses.length?<p className="ls-incidents-empty">Tidak ada kasus kehilangan yang menunggu penyelesaian.</p>:
         <div className="ls-incidents-list">{openLosses.map(item=><article key={item.id}>

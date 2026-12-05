@@ -11,13 +11,14 @@ type Props = {
   busy: boolean;
   loading: boolean;
   onExplore: (category?: string) => void;
-  onBorrow: (book: Book) => void;
+  onBorrow?: (book: Book) => void;
+  loanButtonLabel?: string;
   onDetails: (book: Book) => void;
   onFavorite: (book: Book) => Promise<void>;
   onLoans: () => void;
 };
 
-export default function BerandaPage({ books, favoritesSet, busy, loading, onExplore, onBorrow, onDetails, onFavorite, onLoans }: Props) {
+export default function BerandaPage({ books, favoritesSet, busy, loading, onExplore, onBorrow, onDetails, onFavorite, onLoans, loanButtonLabel = "Pinjaman saya" }: Props) {
   const available = books.filter(book => book.stock > 0);
   const featured = available.slice(0, 5);
   const spotlight = available.slice(0, 3);
@@ -31,7 +32,7 @@ export default function BerandaPage({ books, favoritesSet, busy, loading, onExpl
           <div className="ls-home-kicker"><span className="ls-kicker-line" /> PERPUSTAKAAN / LEMBARASMART</div>
           <h1 id="home-title">Setiap halaman <em>punya ceritanya.</em></h1>
           <p>Temukan buku di perpustakaan, cek ketersediaannya, dan ajukan peminjaman dengan lebih mudah. Karena cerita terbaik layak dibawa pulang.</p>
-          <div className="ls-home-actions"><button className="ls-home-primary" type="button" onClick={() => onExplore()}>Jelajahi koleksi <ArrowIcon /></button><button className="ls-home-secondary" type="button" onClick={onLoans}>Pinjaman saya <ArrowIcon direction="right" /></button></div>
+          <div className="ls-home-actions"><button className="ls-home-primary" type="button" onClick={() => onExplore()}>Jelajahi koleksi <ArrowIcon /></button><button className="ls-home-secondary" type="button" onClick={onLoans}>{loanButtonLabel} <ArrowIcon direction="right" /></button></div>
           <div className="ls-home-stats"><span><strong>{loading ? "—" : books.length}</strong> judul buku</span><span className="ls-stat-divider"/><span><strong>{loading ? "—" : totalCopies}</strong> eksemplar tersedia</span></div>
         </div>
         <div className="ls-home-stage" aria-label="Sampul buku pilihan perpustakaan">

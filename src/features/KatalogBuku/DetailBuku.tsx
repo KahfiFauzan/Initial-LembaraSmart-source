@@ -9,7 +9,7 @@ type Props = {
   busy: boolean;
   loggedIn: boolean;
   onBack: () => void;
-  onBorrow: (book: Book) => void;
+  onBorrow?: (book: Book) => void;
   onSave: (book: Book) => Promise<void>;
 };
 
@@ -55,8 +55,8 @@ export default function DetailBuku({ book, saved, busy, loggedIn, onBack, onBorr
           </div>
 
           <div className="ls-detail-cta">
-            <p>Tertarik dengan buku ini?</p>
-            <button
+            <p>{onBorrow ? "Tertarik dengan buku ini?" : "Akun Owner dan Admin hanya mengelola koleksi; pengajuan pinjaman dilakukan Anggota."}</p>
+            {onBorrow && <button
               className="ls-detail-borrow"
               type="button"
               disabled={!available || busy}
@@ -64,7 +64,7 @@ export default function DetailBuku({ book, saved, busy, loggedIn, onBack, onBorr
             >
               {available ? loggedIn ? "Ajukan peminjaman" : "Masuk untuk meminjam" : "Belum tersedia"}
               <ArrowIcon direction="right" size={16} />
-            </button>
+            </button>}
             <button
               className="ls-detail-save"
               type="button"

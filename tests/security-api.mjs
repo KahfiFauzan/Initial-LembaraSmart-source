@@ -146,6 +146,10 @@ async function main(){
   const admin=cookie(mustStatus(await request("/api/auth/login",{method:"POST",body:{email:"test-admin@example.invalid",password:pwd}}),200,"admin login"));
   const owner=cookie(mustStatus(await request("/api/auth/login",{method:"POST",body:{email:"test-owner@example.invalid",password:pwd}}),200,"owner login"));
   assert.match(mustStatus(await reqAs(owner,"/api/auth/me","GET"),200,"owner session").json.user.role,/owner/);
+  mustStatus(await reqAs(owner,"/api/loans","POST",{book_id:1,duration_days:7}),403,
+    "Owner cannot submit member borrowing requests");
+  mustStatus(await reqAs(admin,"/api/loans","POST",{book_id:1,duration_days:7}),403,
+    "Admin cannot submit member borrowing requests");
   report("User/admin/owner session login and cookie flags");
 
   for(const [url,method,body] of [
@@ -444,29 +448,29 @@ async function main(){
     "/api/dev/loan-time","POST",{
       action:"simulate",loan_id:shortLoan,five_minutes_mode:"overdue_5_minutes"
     }),200,"fast-forward short-loan overdue in isolated Worker+D1").json;
-  assert.equal(afterTwoMinuteOverdue.fine_idr,50_000);
+  assert.equal(afterTwoMinuteOverdue.fine_idr,20_000);
   const shortFine=mustStatus(await reqAs(reader,
     "/api/loans/"+shortLoan+"/fine-summary","GET"),200,
-    "first overdue fee is Rp50k").json.data;
-  assert.equal(shortFine.late_idr,50_000);
-  assert.equal(shortFine.balance_idr,50_000);
+    "trial overdue fee is Rp20k").json.data;
+  assert.equal(shortFine.late_idr,20_000);
+  assert.equal(shortFine.balance_idr,20_000);
   const shortQr=mustStatus(await reqAs(reader,
     "/api/loans/"+shortLoan+"/qris-preview","GET"),200,
-    "50k QRIS experimental preview follows actual D1 test due date").json.data;
-  assert.equal(shortQr.amount_idr,50_000);
-  assert.ok(shortQr.qris_payload.includes("540550000"));
+    "20k QRIS experimental preview follows actual D1 test due date").json.data;
+  assert.equal(shortQr.amount_idr,20_000);
+  assert.ok(shortQr.qris_payload.includes("540520000"));
   assert.equal(shortQr.auto_settled,false);
   const shortReturned=mustStatus(await reqAs(admin,
     "/api/loans/"+shortLoan+"/return-by-member","POST",{
       member_id:shortReaderId,physically_received:true
-    }),200,"real return flow freezes first 50k late fine").json;
-  assert.equal(shortReturned.fine_idr,50_000);
+    }),200,"real return flow freezes flat Rp20k local test fine").json;
+  assert.equal(shortReturned.fine_idr,20_000);
   const finalShortBill=mustStatus(await reqAs(reader,
     "/api/loans/"+shortLoan+"/fine-summary","GET"),200,
-    "returned test book still has 50k unpaid bill").json.data;
-  assert.equal(finalShortBill.balance_idr,50_000);
+    "returned test book still has 20k unpaid bill").json.data;
+  assert.equal(finalShortBill.balance_idr,20_000);
   assert.equal(finalShortBill.status,"returned");
-  report("Local 2-minute borrow -> staff handoff -> Rp50k D1 fine -> QRIS -> physical return");
+  report("Local 2-minute borrow -> staff handoff -> Rp20k D1 fine -> QRIS -> physical return");
 
 
 

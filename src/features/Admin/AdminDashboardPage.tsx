@@ -80,7 +80,7 @@ export default function AdminDashboardPage({ onGo, user }: { onGo: (view: View) 
         <section className="admin-dashboard-panel" aria-labelledby="admin-dashboard-queue">
           <header className="admin-dashboard-panel-header">
             <div><span>ANTREAN PETUGAS</span><h2 id="admin-dashboard-queue">Perlu ditindaklanjuti</h2></div>
-            <button type="button" onClick={() => onGo("loans")}>Buka sirkulasi</button>
+            <button type="button" onClick={() => onGo("loans")}>Buka layanan</button>
           </header>
           {loading ? <p className="admin-dashboard-empty">Memuat antrean...</p> :
             queue.length === 0 ? <p className="admin-dashboard-empty">Tidak ada pengajuan menunggu atau pinjaman terlambat.</p> :
@@ -104,7 +104,7 @@ export default function AdminDashboardPage({ onGo, user }: { onGo: (view: View) 
           <header className="admin-dashboard-panel-header">
             <div><span>MENU PETUGAS</span><h2 id="admin-dashboard-actions">Pekerjaan Admin</h2></div>
           </header>
-          <button type="button" onClick={() => onGo("loans")}><strong>Scan kartu & proses pinjam</strong><small>Konfirmasi pengajuan dan penyerahan buku</small></button>
+          <button type="button" onClick={() => onGo("loans")}><strong>Layanan Peminjaman</strong><small>Proses pengajuan anggota, serah-terima, dan pengembalian</small></button>
           <button type="button" onClick={() => onGo("catalog")}><strong>Lihat koleksi</strong><small>Periksa judul dan ketersediaan tanpa mengubah data induk</small></button>
           <button type="button" onClick={() => onGo("fines")}><strong>Denda & Pembayaran</strong><small>Periksa laporan pembayaran dan cocokkan dengan mutasi merchant</small></button>
           <button type="button" onClick={() => onGo("racks")}><strong>Rak & eksemplar</strong><small>Lokasi penyimpanan fisik</small></button>

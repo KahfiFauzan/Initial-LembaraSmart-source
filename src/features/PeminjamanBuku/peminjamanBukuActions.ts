@@ -38,6 +38,11 @@ export function createPeminjamanBukuActions(state: AppState) {
       setMessage("Masuk terlebih dahulu untuk mengajukan peminjaman.");
       return;
     }
+    if (user.role !== "user") {
+      setBorrowBook(null);
+      setMessage("Pengajuan peminjaman hanya untuk Anggota. Owner dapat memantau dan Admin memproses pengajuan anggota.");
+      return;
+    }
     resetMessages();
     setBorrowBook(book);
   }
@@ -46,6 +51,11 @@ export function createPeminjamanBukuActions(state: AppState) {
     const local=typeof window!=="undefined"&&
       ["localhost","127.0.0.1","[::1]"].includes(window.location.hostname.toLowerCase());
     const trial=durationDays===0&&local;
+    if (user?.role !== "user") {
+      setBorrowBook(null);
+      setError("Owner/Admin tidak dapat membuat pengajuan pinjaman. Silakan gunakan akun Anggota.");
+      return;
+    }
     if (!borrowBook || busy || (!trial&&(durationDays<1||durationDays>7))) return;
     setBusy(true);
     resetMessages();

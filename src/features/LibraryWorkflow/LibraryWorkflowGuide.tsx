@@ -19,18 +19,18 @@ export default function LibraryWorkflowGuide({role,onGo,onAddBook}:Props){
       </div>
     </header>
     <div className="ls-book-workflow-steps">
-      <div><b>01</b><strong>{owner?"Tambah buku":"Ajukan buku"}</strong>
+      <div><b>01</b><strong>{owner?"Tambah buku":"Usulkan judul buku"}</strong>
         <small>{owner?"Isi judul, ISBN, stok, dan simpan.":"Kirim formulir buku baru kepada Owner."}</small></div>
       <div><b>02</b><strong>{owner?"Buku tersimpan":"Owner menyetujui"}</strong>
         <small>{owner?"Judul masuk ke katalog.":"Judul baru masuk katalog setelah disetujui."}</small></div>
       <div><b>03</b><strong>Tempatkan di rak</strong>
         <small>Pilih judul dan lokasi untuk setiap kode eksemplar.</small></div>
       <div><b>04</b><strong>Serahkan buku</strong>
-        <small>Petugas scan QR. Baru tercatat di grafik peminjaman.</small></div>
+        <small>Admin mencatat kode eksemplar dan menyerahkan buku kepada anggota.</small></div>
     </div>
     <div className="ls-book-workflow-actions">
       <button type="button" className="ls-book-workflow-main" onClick={onAddBook}>
-        {owner?"Tambah Buku":"Ajukan Buku Baru"}
+        {owner?"Tambah Buku":"Usulkan Judul Baru"}
       </button>
       <button type="button" onClick={()=>onGo("racks")}>Atur Rak Fisik</button>
       {owner&&<button type="button" onClick={()=>onGo("owner-reports")}>

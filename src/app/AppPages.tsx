@@ -133,7 +133,7 @@ export default function AppPages({ state, loginAuthActions, manajemenBukuActions
             setMessage("Akun pribadi berhasil dibuat. Silakan login dengan email dan password baru; akun dummy tetap tersedia di localhost.");
           }} />
         ) : (<>
-        {(view === "admin" || view === "owner" || view === "loans" || view === "racks") && <LibraryHero view={view} count={catalog.length} />}
+        {(view === "admin" || view === "owner" || view === "loans" || view === "racks") && <LibraryHero view={view} count={catalog.length} role={user?.role} />}
 
         {message && (
           <div
@@ -253,7 +253,8 @@ export default function AppPages({ state, loginAuthActions, manajemenBukuActions
               if (user) setView("loans");
               else { resetMessages(); setAuthMode("login"); setMessage("Masuk terlebih dahulu untuk melihat pinjaman."); }
             }}
-            onBorrow={requestLoan}
+            onBorrow={user && isStaff(user.role) ? undefined : requestLoan}
+            loanButtonLabel={user?.role === "owner" ? "Pantau pinjaman" : user?.role === "admin" ? "Layanan peminjaman" : "Pinjaman saya"}
             onDetails={openBookDetail}
             onFavorite={toggleFavorite}
           />
@@ -272,7 +273,7 @@ export default function AppPages({ state, loginAuthActions, manajemenBukuActions
 
         {/* KATALOG DAN FAVORIT */}
         {(view === "catalog" || view === "favorites") && (
-          <KatalogBukuPage mode={view} books={view === "favorites" ? favorites : catalog} category={category} setCategory={setCategory} query={query} setQuery={setQuery} busy={busy} loading={loading} favoritesSet={favoritesSet} toggleFavorite={toggleFavorite} onDetails={openBookDetail} onBorrow={requestLoan}
+          <KatalogBukuPage mode={view} books={view === "favorites" ? favorites : catalog} category={category} setCategory={setCategory} query={query} setQuery={setQuery} busy={busy} loading={loading} favoritesSet={favoritesSet} toggleFavorite={toggleFavorite} onDetails={openBookDetail} onBorrow={user && isStaff(user.role) ? undefined : requestLoan}
           onBrowseCatalog={() => {setQuery("");setCategory("Semua");setView("catalog");}} />
         )}
 
@@ -280,7 +281,7 @@ export default function AppPages({ state, loginAuthActions, manajemenBukuActions
           <DetailBuku book={currentDetail} saved={favoritesSet.has(currentDetail.id)}
             busy={busy} loggedIn={Boolean(user)}
             onBack={() => { setView(detailsBackView); setDetailBook(null); }}
-            onBorrow={requestLoan} onSave={toggleFavorite} />
+            onBorrow={user && isStaff(user.role) ? undefined : requestLoan} onSave={toggleFavorite} />
         )}
 
         {view === "loans" && user && (
@@ -332,7 +333,7 @@ export default function AppPages({ state, loginAuthActions, manajemenBukuActions
         </>)}
       </main>
 
-      {!setupRequired && borrowBook && user && (
+      {!setupRequired && borrowBook && user?.role === "user" && (
         <BorrowDialog
           book={borrowBook}
           busy={busy}

@@ -35,7 +35,8 @@ export default function SiteHeader({
     ...dashboard,
     { label: "Beranda", view: "home", mobileHideForStaff: staff },
     { label: "Buku", accessibility: "Jelajahi Buku", view: "catalog" },
-    { label: staff ? "Sirkulasi" : "Pinjaman", accessibility: staff ? "Sirkulasi" : "Pinjaman Saya",
+    { label: user?.role === "owner" ? "Pantau Pinjaman" : user?.role === "admin" ? "Layanan Peminjaman" : "Pinjaman Saya",
+      accessibility: user?.role === "owner" ? "Pantau seluruh pinjaman anggota" : user?.role === "admin" ? "Layanan peminjaman dan pengembalian buku" : "Pinjaman Saya",
       view: "loans", login: true },
   ];
   const more: NavItem[] = [
