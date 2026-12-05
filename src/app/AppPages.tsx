@@ -1,5 +1,5 @@
 /** Page composition. Each screen owns its own UI in src/features/. */
-import { isStaff } from "../shared/types";
+import { isStaff, staffDashboardView } from "../shared/types";
 import LibraryHero from "../components/layout/LibraryHero";
 import LoginAuth from "../features/LoginAuth/LoginAuth";
 import KatalogBukuPage from "../features/KatalogBuku/KatalogBukuPage";
@@ -10,6 +10,7 @@ import ProfilAkunPage from "../features/ProfilAkun/ProfilAkunPage";
 import ManajemenBukuPage from "../features/ManajemenBuku/ManajemenBukuPage";
 import ForgotPassword from "../features/LoginAuth/ForgotPassword";
 import ManajemenPenggunaPage from "../features/ManajemenPengguna/ManajemenPenggunaPage";
+import StaffDashboardPage from "../features/Dashboard/StaffDashboardPage";
 import VerifyRegistration from "../features/LoginAuth/VerifyRegistration";
 import VerifyEmailLogin from "../features/LoginAuth/VerifyEmailLogin";
 import PeminjamanBukuPage from "../features/PeminjamanBuku/PeminjamanBukuPage";
@@ -173,6 +174,7 @@ export default function AppPages({ state, loginAuthActions, manajemenBukuActions
             }}
             onVerified={async (account, setup, linked) => {
               setUser(account);
+              setView(staffDashboardView(account.role));
               setSetupRequired(setup);
               setGoogleLinked(linked);
               setPendingLoginEmail(null);
@@ -238,6 +240,11 @@ export default function AppPages({ state, loginAuthActions, manajemenBukuActions
             onFavorite={toggleFavorite}
           />
         )}
+
+        {(view === "owner-dashboard" || view === "admin-dashboard") && user && !setupRequired &&
+          view === staffDashboardView(user.role) && (
+            <StaffDashboardPage user={user} onGo={setView} />
+          )}
 
         {/* KATALOG DAN FAVORIT */}
         {(view === "catalog" || view === "favorites") && (

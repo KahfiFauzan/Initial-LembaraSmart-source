@@ -3,7 +3,7 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import type { Book, BookForm, User, View } from "../shared/types";
-import { isStaff } from "../shared/types";
+import { isStaff, staffDashboardView } from "../shared/types";
 import { api } from "../shared/api";
 
 export const EMPTY_BOOK_FORM: BookForm = {
@@ -155,6 +155,7 @@ export function useAppState() {
           me.user || null;
 
         setUser(current);
+        if (current && !me.setup_required) setView(staffDashboardView(current.role));
         setSetupRequired(Boolean(me.setup_required));
         setGoogleLinked(Boolean(me.google_linked));
 

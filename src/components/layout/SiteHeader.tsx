@@ -19,6 +19,8 @@ type Props = {
 
 export default function SiteHeader({ user, setupRequired, view, busy, setView, setFormOpen, onLogin, onLogout, onProfile, onViewLoan }: Props) {
   const navigation = [
+    ...(user?.role === "owner" ? [{ label: "Dashboard Owner", view: "owner-dashboard" as View }] :
+      user?.role === "admin" ? [{ label: "Dashboard Admin", view: "admin-dashboard" as View }] : []),
     { label: "Beranda", view: "home" as View },
     { label: "Jelajahi Buku", view: "catalog" as View },
     { label: isStaff(user?.role) ? "Sirkulasi" : "Pinjaman Saya", view: "loans" as View, login: true },
@@ -40,7 +42,7 @@ export default function SiteHeader({ user, setupRequired, view, busy, setView, s
           {isStaff(user?.role) && <button type="button" className={view === "racks" ? "nav-active" : ""} aria-current={view === "racks" ? "page" : undefined} onClick={() => setView("racks")}>Rak Fisik</button>}
           {isStaff(user?.role) && <button type="button" className={view === "labels" ? "nav-active" : ""} aria-current={view === "labels" ? "page" : undefined} onClick={() => setView("labels")}>QR & Label</button>}
           {isStaff(user?.role) && <button type="button" className={view === "admin" ? "nav-active" : ""} aria-current={view === "admin" ? "page" : undefined} onClick={() => {setView("admin");setFormOpen(false);}}>Kelola Buku</button>}
-          {user?.role === "owner" && <button type="button" className={view === "owner" ? "nav-active" : ""} aria-current={view === "owner" ? "page" : undefined} onClick={() => setView("owner")}>Pengguna</button>}
+          {user?.role === "owner" && <button type="button" className={view === "owner" ? "nav-active" : ""} aria-current={view === "owner" ? "page" : undefined} onClick={() => setView("owner")}>Tim & Akses</button>}
         </nav>}
         <div className="account">
           <ThemeSwitch />

@@ -1,0 +1,38 @@
+.staff-dash{padding:34px 0 60px;color:var(--ls-navy)}
+.staff-dash-heading{display:flex;justify-content:space-between;align-items:end;gap:18px;margin-bottom:24px}
+.staff-dash-kicker,.staff-dash-card-head small{font-size:10px;color:var(--ls-blue);font-weight:800;letter-spacing:.15em}
+.staff-dash-heading h1{font:400 clamp(34px,4.5vw,54px)/1.1 "Instrument Serif",Georgia,serif;margin:12px 0}
+.staff-dash-heading p{font-size:13px;line-height:1.7;color:var(--ls-muted);margin:0;max-width:580px}
+.staff-dash-heading button,.staff-dash-card-head button,.staff-dash-team-actions button{border:1px solid var(--ls-border);border-radius:8px;padding:10px 13px;background:var(--ls-elevated);color:var(--ls-navy);font-size:11px;font-weight:750}
+.staff-dash-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.staff-dash-metrics article,.staff-dash-card{border:1px solid var(--ls-border);background:var(--ls-paper);border-radius:10px}
+.staff-dash-metrics article{padding:22px;display:flex;flex-direction:column;gap:8px}
+.staff-dash-metrics article small{color:var(--ls-muted);font-size:11px;font-weight:700}
+.staff-dash-metrics article strong{font:400 43px/1 "Instrument Serif",Georgia,serif}
+.staff-dash-metrics article span{font-size:10px;line-height:1.5;color:var(--ls-muted)}
+.staff-dash-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(250px,1fr);gap:16px}
+.staff-dash-card{padding:22px;min-width:0}
+.staff-dash-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:18px}
+.staff-dash-card-head h2{font:400 27px "Instrument Serif",Georgia,serif;margin:6px 0 0}
+.staff-dash-loan{display:flex;align-items:center;gap:12px;border-top:1px solid var(--ls-border);padding:14px 0}
+.staff-dash-loan>span{font-size:10px;color:var(--ls-blue);font-weight:700}
+.staff-dash-loan>div{flex:1;min-width:0}
+.staff-dash-loan strong,.staff-dash-team-list strong{display:block;font-size:12px;overflow-wrap:anywhere}
+.staff-dash-loan small,.staff-dash-team-list small{display:block;font-size:10px;color:var(--ls-muted);margin-top:4px;overflow-wrap:anywhere}
+.staff-dash-loan em,.staff-dash-team-list em{font-style:normal;color:var(--ls-blue);background:var(--ls-elevated);border-radius:20px;padding:5px 8px;font-size:10px}
+.staff-dash-empty{color:var(--ls-muted);font-size:12px;line-height:1.7}
+.staff-dash-shortcuts>button{display:flex;flex-direction:column;width:100%;gap:6px;text-align:left;padding:13px;background:var(--ls-panel);border:1px solid var(--ls-border);border-radius:8px;margin:8px 0;color:var(--ls-navy)}
+.staff-dash-shortcuts>button:hover{border-color:var(--ls-blue)}
+.staff-dash-shortcuts>button strong{font-size:12px}
+.staff-dash-shortcuts>button small{color:var(--ls-muted);font-size:10px}
+.staff-dash-team{margin-top:16px}
+.staff-dash-team-counts{display:flex;flex-wrap:wrap;gap:25px;border-block:1px solid var(--ls-border);padding:14px 0;color:var(--ls-muted);font-size:12px}
+.staff-dash-team-counts b{font-size:19px;color:var(--ls-navy);margin-right:5px}
+.staff-dash-team-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:15px}
+.staff-dash-team-list>div{display:flex;align-items:center;gap:10px;border:1px solid var(--ls-border);padding:12px;border-radius:8px;min-width:0}
+.staff-dash-team-list>div>div{flex:1;min-width:0}
+.staff-dash-avatar{width:33px;height:33px;flex:none;display:grid;place-items:center;border-radius:8px;background:var(--ls-brand-navy);color:white;font-size:12px}
+.staff-dash-team-actions{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+.staff-dash-error{padding:12px;border:1px solid var(--ls-danger);color:var(--ls-danger);border-radius:8px;font-size:12px}
+@media(max-width:900px){.staff-dash-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.staff-dash-grid{grid-template-columns:1fr}}
+@media(max-width:560px){.staff-dash-heading{align-items:flex-start;flex-direction:column}.staff-dash-card{padding:17px}.staff-dash-team-list{grid-template-columns:1fr}.staff-dash-loan{flex-wrap:wrap}.staff-dash-metrics article{padding:15px}}
