@@ -1,6 +1,7 @@
 import { backfillPendingStaffNotifications } from "./notifications";
+import { emailProviderReady, sendProviderEmail } from "./email-provider";
 /** Invitation-only admin promotion. All mutations are authenticated and same-origin. */
-type InviteEnv = Env & { RESEND_API_KEY?: string; MAIL_FROM?: string };
+type InviteEnv = Env;
 type InviteUser = { id: number; email: string; role: "user" | "admin" | "owner" };
 type InviteRow = {
   id: number; invited_email: string; status: string; token_hash: string;
@@ -27,28 +28,17 @@ function escapeHtml(value: string): string {
 async function sendInvite(env: InviteEnv, url: URL, email: string, token: string): Promise<boolean> {
   // Fragment never reaches the Worker or a third-party HTTP referrer.
   const inviteUrl = `${url.origin}/#admin_invite=${token}`;
-  if (local(url) && (!env.RESEND_API_KEY || !env.MAIL_FROM)) {
+  if (!emailProviderReady(env)) {
+    if (!local(url)) return false;
     console.log(`[LEMBARASMART LOCAL] Undangan Admin untuk ${email}: ${inviteUrl}`);
     return true;
   }
-  if (!env.RESEND_API_KEY || !env.MAIL_FROM) return false;
-  try {
-    const r = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        from: env.MAIL_FROM,
-        to: [email],
-        subject: "Undangan Admin - LembaraSmart",
-        text: `Kamu diundang menjadi Admin LembaraSmart.\n\nBuka tautan berikut untuk menerima undangan: ${inviteUrl}\n\nGunakan akun dengan email ${email}. Jika belum punya akun, daftar dan verifikasi email terlebih dahulu. Undangan berlaku 48 jam. Jika tidak mengenali undangan ini, abaikan email.`,
-        html: `<div style="font:15px Arial,sans-serif;color:#112d46;background:#f6f3eb;padding:28px;max-width:560px"><img src="${escapeHtml(url.origin)}/lembarasmart-horizontal.png" alt="LembaraSmart" width="180"><h2>Undangan menjadi Admin</h2><p>Kamu diundang menjadi Admin LembaraSmart menggunakan <b>${escapeHtml(email)}</b>.</p><p><a href="${escapeHtml(inviteUrl)}" style="background:#112d46;color:#fff;padding:12px 18px;display:inline-block;text-decoration:none;border-radius:6px">Terima undangan</a></p><p>Masuk atau daftar dan verifikasi email yang sama. Undangan berlaku 48 jam.</p><p>Abaikan email ini jika kamu tidak mengenal pengirim.</p></div>`,
-      }),
-    });
-    if (!r.ok) console.error("Pengiriman undangan Admin gagal; status:", r.status);
-    return r.ok;
-  } catch { return false; }
+  return sendProviderEmail(env, {
+    to: email,
+    subject: "Undangan Admin - LembaraSmart",
+    text: `Kamu diundang menjadi Admin LembaraSmart.\n\nBuka tautan berikut untuk menerima undangan: ${inviteUrl}\n\nGunakan akun dengan email ${email}. Jika belum punya akun, daftar dan verifikasi email terlebih dahulu. Undangan berlaku 48 jam. Jika tidak mengenali undangan ini, abaikan email.`,
+  });
 }
-
 export async function adminInvitationsRoute(request: Request, envInput: Env, user: InviteUser, url: URL): Promise<Response | null> {
   const path = url.pathname;
   const method = request.method;
@@ -78,7 +68,7 @@ export async function adminInvitationsRoute(request: Request, envInput: Env, use
       return fail("Masukkan alamat email calon Admin yang valid.");
     }
     if (email === norm(user.email)) return fail("Owner tidak perlu mengundang dirinya sendiri.");
-    if (!local(url) && (!env.RESEND_API_KEY || !env.MAIL_FROM)) {
+    if (!local(url) && !emailProviderReady(env)) {
       return fail("Pengiriman email belum dikonfigurasi di Worker.", 503);
     }
     const account = await env.DB.prepare(`SELECT u.role, o.user_id AS owner_id
@@ -111,7 +101,7 @@ export async function adminInvitationsRoute(request: Request, envInput: Env, use
         .bind(email, tokenHash).run();
       return fail("Undangan tidak berhasil dikirim. Cek konfigurasi email.", 502);
     }
-    return res({ success: true, message: local(url) && (!env.RESEND_API_KEY || !env.MAIL_FROM)
+    return res({ success: true, message: local(url) && !emailProviderReady(env)
       ? "Undangan dibuat. Untuk mode lokal, lihat tautan pada terminal Worker."
       : "Undangan telah dikirim ke email calon Admin." });
   }

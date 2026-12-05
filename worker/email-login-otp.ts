@@ -4,12 +4,11 @@
  * Google OAuth sessions already have provider authentication and skip this step.
  */
 import { accountSetupRequired } from "./account-setup";
+import { emailProviderReady, sendProviderEmail } from "./email-provider";
 
 type LoginOtpEnv = Env & {
   LOGIN_EMAIL_OTP_ENABLED?: string;
   PASSWORD_RESET_SECRET?: string;
-  RESEND_API_KEY?: string;
-  MAIL_FROM?: string;
 };
 type LinkedUser = {
   id: number;
@@ -78,7 +77,7 @@ export async function requestEmailLoginOtp(
   }
 
   const local = ["localhost","127.0.0.1"].includes(url.hostname);
-  const configured = Boolean(env.RESEND_API_KEY && env.MAIL_FROM);
+  const configured = emailProviderReady(env);
   if (!configured && !local) return reject(
     "Email OTP untuk login belum dikonfigurasi di server. Hubungi pengelola.",503
   );
@@ -117,32 +116,19 @@ export async function requestEmailLoginOtp(
     console.log("[LEMBARASMART LOCAL] OTP masuk untuk " + email + ": " + code);
     delivered = true;
   } else {
-    try {
-      const reply = await fetch("https://api.resend.com/emails", {
-        method:"POST",
-        headers:{
-          Authorization:"Bearer " + env.RESEND_API_KEY,
-          "Content-Type":"application/json"
-        },
-        body:JSON.stringify({
-          from:env.MAIL_FROM,to:[email],
-          subject:"Kode login LembaraSmart",
-          text:"Kode OTP masuk LembaraSmart: "+code+
-            "\nBerlaku selama 5 menit. Jangan bagikan kode ini. "+
-            "Jika kamu tidak mencoba login, abaikan email ini."
-        })
-      });
-      delivered = reply.ok;
-      if (!reply.ok) console.error("Login OTP email provider error",reply.status);
-    } catch (error) {
-      console.error("Login OTP delivery failed",error);
-    }
+    delivered = await sendProviderEmail(env, {
+      to: email,
+      subject: "Kode login LembaraSmart",
+      text: "Kode OTP masuk LembaraSmart: " + code +
+        "\nBerlaku selama 5 menit. Jangan bagikan kode ini. " +
+        "Jika kamu tidak mencoba login, abaikan email ini.",
+    });
   }
   if (!delivered) {
     await env.DB.prepare(
       "DELETE FROM email_login_otps WHERE user_id=? AND code_hash=?"
     ).bind(userId,codeHash).run();
-    return reject("Kode OTP gagal dikirim. Periksa konfigurasi dan domain pengirim email.",502);
+    return reject("Kode OTP gagal dikirim. Periksa template EmailJS, izin Gmail, dan Email History.",502);
   }
   return response({
     success:true,pending_otp:true,email,delivery:configured?"email":"local",

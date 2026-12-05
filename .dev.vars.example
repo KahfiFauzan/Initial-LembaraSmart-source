@@ -1,23 +1,21 @@
-# LembaraSmart - Cloudflare Worker local config (DUMMY VALUES ONLY)
-# Safe to commit: templates only. Real local values belong in .dev.vars.
-# NEVER overwrite an existing .dev.vars when copying this template.
-# Firebase Project ID must match VITE_FIREBASE_PROJECT_ID in .env.local.
+# LembaraSmart local secrets. Never commit .dev.vars to GitHub.
+# Do not overwrite an existing .dev.vars when copying this template.
 FIREBASE_PROJECT_ID="your-firebase-project"
 
-# Required for registration and password reset OTP.
-# Generate a unique random secret (32+ characters) and keep it private.
-# Keep your existing PASSWORD_RESET_SECRET if the file is already configured.
+# Keep your existing random secret (32+ chars) when changing email providers.
 PASSWORD_RESET_SECRET="REPLACE_WITH_A_NEW_RANDOM_SECRET_AT_LEAST_32_CHARACTERS"
 
-# Resend real API key is PRIVATE and must only live in .dev.vars or
-# Cloudflare Worker Secrets, NOT VITE_ variables and NOT GitHub.
-# Create the key at https://resend.com/api-keys
-# RESEND_API_KEY="re_REPLACE_WITH_YOUR_REAL_KEY"
-# MAIL_FROM="LembaraSmart <onboarding@resend.dev>"
-# The onboarding sender only supports limited testing recipients.
+# EmailJS > Email Services: connect Gmail; Service ID can be "lembarasmart".
+# EmailJS > Email Templates: To Email {{to_email}}, Subject {{subject}},
+# Content {{message}} (double braces); From Email: connected Gmail.
+# EmailJS > Account: Public Key / Private Key; never use VITE_ for secrets.
+# EMAILJS_SERVICE_ID="lembarasmart"
+# EMAILJS_TEMPLATE_ID="template_YOUR_TEMPLATE_ID"
+# EMAILJS_PUBLIC_KEY="YOUR_EMAILJS_PUBLIC_KEY"
+# EMAILJS_PRIVATE_KEY="YOUR_EMAILJS_PRIVATE_KEY"
 
-# Optional: enable only AFTER Resend delivery and migrations are verified.
-# Otherwise existing password logins may become inaccessible.
+# Enable only after a REAL email arrives, to prevent locking out password logins.
 LOGIN_EMAIL_OTP_ENABLED="false"
 
-# See docs/LOGIN-GOOGLE-OTP-EMAIL-HP.md for complete setup.
+# Old RESEND_API_KEY and MAIL_FROM are no longer used.
+# See docs/EMAILJS-SETUP.md

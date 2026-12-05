@@ -1,8 +1,7 @@
 /** Member notifications and due-date reminders for LembaraSmart. */
+import { emailProviderReady, sendProviderEmail } from "./email-provider";
 type Member = { id: number };
 type ReminderEnv = Env & {
-  RESEND_API_KEY?: string;
-  MAIL_FROM?: string;
   APP_BASE_URL?: string;
 };
 type DueLoan = {
@@ -116,12 +115,6 @@ export async function notificationsRoute(
   return json({ success: false, message: "Endpoint notifikasi tidak ditemukan." }, 404);
 }
 
-function escapeHtml(value: string): string {
-  return value.replace(/[&<>"']/g, (char) => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
-  })[char] ?? char);
-}
-
 function dateInWib(timestamp: number): string {
   return new Intl.DateTimeFormat("id-ID", {
     timeZone: "Asia/Jakarta",
@@ -148,49 +141,15 @@ async function sendReminderEmail(
   leadDays: number,
   checkoutOrigin?: string,
 ): Promise<boolean> {
-  if (!env.RESEND_API_KEY || !env.MAIL_FROM) return false;
+  if (!emailProviderReady(env)) return false;
   const origin = appUrl(env, checkoutOrigin);
-  const logo = origin
-    ? `<img src="${escapeHtml(origin)}/lembarasmart-horizontal.png" alt="LembaraSmart" width="210" style="width:210px;max-width:100%;height:auto;display:block" />`
-    : `<strong style="font-family:Georgia,serif;font-size:23px;color:#112D46">LembaraSmart</strong>`;
-  const person = escapeHtml(loan.display_name);
-  const title = escapeHtml(loan.title);
-  const due = escapeHtml(dateInWib(loan.due_at));
   const days = leadDays === 1 ? "1 hari" : `${leadDays} hari`;
-  const html = `<!doctype html><html lang="id"><body style="margin:0;background:#F6F3EB;font-family:Arial,sans-serif;color:#112D46;padding:26px 12px">
-    <div style="max-width:550px;margin:auto;background:white;border:1px solid #DCE4E6;padding:30px">
-      ${logo}
-      <div style="border-top:1px solid #DCE4E6;margin-top:24px;padding-top:22px">
-        <p style="letter-spacing:2px;text-transform:uppercase;font-size:11px;color:#3B779A">Pengingat pengembalian</p>
-        <h1 style="font:normal 30px Georgia,serif;margin:12px 0">Halo, ${person}.</h1>
-        <p style="font-size:15px;line-height:1.7">Buku <strong>${title}</strong> akan memasuki batas pengembalian dalam <strong>${days}</strong>.</p>
-        <p style="background:#F1F6F7;padding:15px;border-left:3px solid #3B779A;font-size:14px"><strong>Tenggat:</strong> ${due} WIB</p>
-        <p style="font-size:14px;line-height:1.7">Silakan kembalikan ke petugas perpustakaan tepat waktu. Kamu juga bisa melihat status peminjaman melalui aplikasi.</p>
-        ${origin ? `<p><a href="${escapeHtml(origin)}" style="color:#275F80;text-decoration:underline">Buka LembaraSmart</a></p>` : ""}
-      </div>
-      <p style="font-size:11px;line-height:1.6;color:#8093A3;margin-top:32px">Pesan otomatis LembaraSmart. Jangan membalas email ini.</p>
-    </div></body></html>`;
-  try {
-    const response = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${env.RESEND_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        from: env.MAIL_FROM,
-        to: [loan.email],
-        subject: `LembaraSmart — ${days} menuju batas pengembalian`,
-        html,
-        text: `Halo ${loan.display_name}, buku "${loan.title}" perlu dikembalikan pada ${dateInWib(loan.due_at)} WIB. Sisa waktu pengembalian: ${days}.`,
-      }),
-    });
-    if (!response.ok) console.error("Email pengingat gagal dikirim; HTTP", response.status);
-    return response.ok;
-  } catch {
-    console.error("Layanan email pengingat tidak dapat dihubungi.");
-    return false;
-  }
+  const appLine = origin ? `\n\nBuka LembaraSmart: ${origin}` : "";
+  return sendProviderEmail(env, {
+    to: loan.email,
+    subject: `LembaraSmart - ${days} menuju batas pengembalian`,
+    text: `Halo ${loan.display_name},\n\nBuku "${loan.title}" perlu dikembalikan pada ${dateInWib(loan.due_at)} WIB. Sisa waktu: ${days}. Silakan kembalikan buku tepat waktu.${appLine}\n\nPesan otomatis LembaraSmart.`,
+  });
 }
 
 /** Schedule a single H-1/H-2/H-3 reminder per active loan. Failed email attempts are retried. */
@@ -233,7 +192,7 @@ export async function runDueReminders(
       `Buku ${loan.title} perlu dikembalikan pada ${dateInWib(loan.due_at)} WIB.`, now);
 
     // Atomic claim: avoid two workers sending the same email simultaneously.
-    if (!env.RESEND_API_KEY || !env.MAIL_FROM) continue;
+    if (!emailProviderReady(env)) continue;
     const claim = await env.DB.prepare(`
       UPDATE loan_reminders
       SET email_attempted_at = ?, email_attempts = email_attempts + 1

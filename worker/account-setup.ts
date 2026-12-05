@@ -1,10 +1,9 @@
 import { isDirectLocalRequest } from "./local-access";
 import { backfillPendingStaffNotifications } from "./notifications";
+import { emailProviderReady, sendProviderEmail } from "./email-provider";
 /** First-login staff activation. Works with the existing D1 users and sessions. */
 type SetupEnv = Env & {
   PASSWORD_RESET_SECRET?: string;
-  RESEND_API_KEY?: string;
-  MAIL_FROM?: string;
 };
 type SetupUser = { id: number; email: string; display_name: string; role: string };
 const TTL = 5 * 60_000;
@@ -38,27 +37,18 @@ function safeEq(a: string, b: string): boolean {
   return diff === 0;
 }
 async function sendCode(env: SetupEnv, url: URL, email: string, code: string): Promise<"local" | "email" | false> {
-  if (localHost(url) && (!env.RESEND_API_KEY || !env.MAIL_FROM)) {
+  if (!emailProviderReady(env)) {
+    if (!localHost(url)) return false;
     console.log(`[LEMBARASMART LOCAL] OTP verifikasi email baru ${email}: ${code}`);
     return "local";
   }
-  if (!env.RESEND_API_KEY || !env.MAIL_FROM) return false;
-  try {
-    const result = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        from: env.MAIL_FROM, to: [email],
-        subject: "Verifikasi email baru LembaraSmart",
-        text: `Kode verifikasi email baru LembaraSmart: ${code}\nBerlaku 5 menit. Jangan berikan kode kepada siapa pun.`,
-        html: `<div style="background:#f6f3eb;padding:24px;font-family:Arial,sans-serif;color:#112d46"><img src="${url.origin}/lembarasmart-horizontal.png" width="190" alt="LembaraSmart"><h2>Verifikasi email baru</h2><p>Masukkan kode berikut untuk mengaktifkan akun:</p><h1 style="letter-spacing:8px">${code}</h1><p>Berlaku 5 menit. Jangan bagikan kode ini.</p></div>`
-      }),
-    });
-    if (!result.ok) console.error("Account setup email status:", result.status);
-    return result.ok ? "email" : false;
-  } catch { return false; }
+  const sent = await sendProviderEmail(env, {
+    to: email,
+    subject: "Verifikasi email baru LembaraSmart",
+    text: `Kode verifikasi email baru LembaraSmart: ${code}\nBerlaku 5 menit. Jangan berikan kode kepada siapa pun.`,
+  });
+  return sent ? "email" : false;
 }
-
 export async function accountSetupRequired(db: D1Database, userId: number): Promise<boolean> {
   const row = await db.prepare("SELECT must_complete_setup AS pending FROM users WHERE id=?")
     .bind(userId).first<{ pending: number }>();
@@ -86,7 +76,7 @@ export async function accountSetupRoute(request: Request, envInput: Env, url: UR
   if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.endsWith("@example.com") || email === user.email.toLowerCase()) {
     return fail("Gunakan alamat email pribadimu yang baru dan valid.");
   }
-  if (!localHost(url) && (!env.RESEND_API_KEY || !env.MAIL_FROM)) return fail("Layanan email belum dikonfigurasi.", 503);
+  if (!localHost(url) && !emailProviderReady(env)) return fail("Layanan email belum dikonfigurasi.", 503);
   const used = await env.DB.prepare("SELECT id FROM users WHERE email=? AND id<>?")
     .bind(email, user.id).first();
   if (used) return fail("Email sudah digunakan akun lain.", 409);

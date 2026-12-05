@@ -9,6 +9,7 @@ import { libraryPaymentsRoute } from "./library-payments";
 import { rackRoute } from "./racks";
 import { firebaseGoogleRoute } from "./firebase-auth";
 import { emailLoginOtpEnabled, requestEmailLoginOtp, verifyEmailLoginOtpRoute } from "./email-login-otp";
+import { emailProviderReady, sendProviderEmail } from "./email-provider";
 
 type Role = "user" | "admin" | "owner";
 
@@ -427,11 +428,7 @@ function imageLooksValid(
 
 // PASSWORD RECOVERY HELPERS
 
-type PasswordResetEnv = Env & {
-  PASSWORD_RESET_SECRET?: string;
-  RESEND_API_KEY?: string;
-  MAIL_FROM?: string;
-};
+type PasswordResetEnv = Env & { PASSWORD_RESET_SECRET?: string };
 
 const RESET_TTL = 5 * 60 * 1000;
 const RESET_COOLDOWN = 60 * 1000;
@@ -549,56 +546,21 @@ async function sendResetEmail(
   const config = resetEnv(env);
   const local = isLocalRequest(url);
 
-  // The development fallback is deliberately only used when NO mail provider
-  // is configured. Once Resend is configured, a delivery failure must not
-  // silently fall back to logging an OTP.
-  if (!config.RESEND_API_KEY || !config.MAIL_FROM) {
+  // Only a direct local Worker may log a code if EmailJS is not configured.
+  if (!emailProviderReady(env)) {
     if (!local) return false;
     console.log("[LEMBARASMART LOCAL] Kode reset untuk " + email + ": " + code);
     return "local";
   }
-
-  try {
-    const result = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: "Bearer " + config.RESEND_API_KEY,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        from: config.MAIL_FROM,
-        to: [email],
-        subject: "Kode pemulihan akun LembaraSmart",
-        text: "Halo,\n\nKode OTP untuk mengatur ulang password LembaraSmart: " +
-          code + "\n\nKode berlaku 5 menit. Jangan bagikan kepada siapa pun. " +
-          "Abaikan email ini jika kamu tidak meminta reset password.\n",
-      }),
-    });
-    if (!result.ok) {
-      // Resend can reject an OTP while the public recovery endpoint still
-      // returns an anti-enumeration response. Keep diagnostics in Worker logs.
-      // Never log OTP values, recipient email addresses or API keys.
-      const reason = result.status === 403 && /@resend\.dev\b/i.test(config.MAIL_FROM)
-        ? "test sender limited to the Resend account's own email or domain unverified"
-        : result.status === 401
-          ? "API key rejected"
-          : result.status === 429
-            ? "rate limit or sending quota exceeded"
-            : result.status === 403
-              ? "sender/domain not authorized"
-              : "provider rejected the request";
-      console.error("LembaraSmart reset OTP Resend rejected:", result.status, reason);
-      return false;
-    }
-    // HTTP 2xx means Resend accepted the request, not mailbox delivery.
-    console.info("LembaraSmart reset OTP accepted by email provider.");
-    return "email";
-  } catch (error) {
-    console.error("Email reset gagal dikirim:", error);
-    return false;
-  }
+  const sent = await sendProviderEmail(env, {
+    to: email,
+    subject: "Kode pemulihan akun LembaraSmart",
+    text: "Halo,\n\nKode OTP untuk mengatur ulang password LembaraSmart: " +
+      code + "\n\nKode berlaku 5 menit. Jangan bagikan kepada siapa pun. " +
+      "Abaikan email ini jika kamu tidak meminta reset password.\n",
+  });
+  return sent ? "email" : false;
 }
-
 export default {
   async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
     ctx.waitUntil(runDueReminders(env));
@@ -729,7 +691,7 @@ export default {
           .bind(loginKeys[1]).run();
 
         // OTP is opt-in so existing deployments cannot be locked out until
-        // Resend and required D1 migration have been configured. Google OAuth
+        // EmailJS and required D1 migration have been configured. Google OAuth
         // already verifies its own provider identity.
         if (emailLoginOtpEnabled(env) && !isDemoEmail(account.email)) {
           return requestEmailLoginOtp(request,env,url,account.id,account.email);
@@ -817,10 +779,10 @@ export default {
 
         if (
           !local &&
-          (!config.RESEND_API_KEY || !config.MAIL_FROM)
+          !emailProviderReady(env)
         ) {
           return fail(
-            "Pengiriman OTP belum aktif. Periksa RESEND_API_KEY dan MAIL_FROM di .dev.vars folder LembaraSmart yang sedang berjalan, lalu restart npm run dev.",
+            "Pengiriman OTP belum aktif. Isi variabel EmailJS (Service ID, Template ID, Public Key, Private Key) di .dev.vars, lalu restart npm run dev.",
             503
           );
         }
@@ -855,7 +817,7 @@ export default {
         // Keep identical responses for known/unknown addresses to prevent
         // revealing registered accounts. Delivery describes the configured
         // channel, not whether a specific account exists.
-        const delivery = local && (!config.RESEND_API_KEY || !config.MAIL_FROM)
+        const delivery = local && !emailProviderReady(env)
           ? "local" : "email";
         const genericMessage = delivery === "local"
           ? "Mode pengujian: jika email terdaftar, kode OTP ada di terminal Worker (bukan Gmail)."
@@ -938,7 +900,7 @@ export default {
         if (!sent) {
           // Do not disclose whether an arbitrary email address is registered.
           // Only an authenticated member resetting their OWN email may learn
-          // that Resend rejected the send; this session already proves account ownership.
+          // that EmailJS rejected the send; the session proves account ownership.
           await env.DB.prepare(
             "DELETE FROM password_reset_codes " +
             "WHERE user_id = ? AND code_hash = ?"
@@ -947,7 +909,7 @@ export default {
             .run();
           if (selfRecovery) {
             return fail(
-              "Kode OTP belum terkirim. Resend menolak permintaan atau mengalami gangguan. Jika memakai onboarding@resend.dev, gunakan email akun Resend untuk pengujian; untuk Gmail lain, verifikasi domain pengirim di Resend. Periksa Resend > Logs.",
+              "Kode OTP belum terkirim. EmailJS/Gmail menolak pengiriman. Periksa EmailJS > Email History dan izin Gmail pada Email Services.",
               502
             );
           }
@@ -956,7 +918,7 @@ export default {
         return json({
           success: true,
           message: selfRecovery && sent === "email"
-            ? "Resend sudah menerima permintaan pengiriman OTP. Ini belum menjamin email masuk ke Inbox; periksa juga Spam dan status Delivered pada Resend > Emails."
+            ? "EmailJS menerima permintaan pengiriman OTP. Ini belum menjamin email tiba; periksa Inbox, Spam, dan EmailJS > Email History."
             : genericMessage,
           delivery,
         });

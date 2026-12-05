@@ -1,6 +1,7 @@
 import { addNotification } from "./notifications";
+import { emailProviderReady, sendProviderEmail } from "./email-provider";
 /** Registration by 6-digit email OTP, without changing pre-existing D1 accounts. */
-type RegistrationEnv = Env & { PASSWORD_RESET_SECRET?: string; RESEND_API_KEY?: string; MAIL_FROM?: string };
+type RegistrationEnv = Env & { PASSWORD_RESET_SECRET?: string };
 const TTL = 5 * 60 * 1000;
 const COOLDOWN = 60 * 1000;
 const enc = new TextEncoder();
@@ -29,35 +30,18 @@ function safeEqual(a:string,b:string):boolean{
  let diff=0;for(let i=0;i<a.length;i++)diff|=a.charCodeAt(i)^b.charCodeAt(i);
  return diff===0;
 }
-function escapeHtml(value:string):string{return value.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]||c));}
-function brandedEmail(name:string,code:string,logoUrl:string):string{
- const display=escapeHtml(name),logo=escapeHtml(logoUrl);
- return `<!doctype html><html lang="id"><body style="margin:0;padding:30px 16px;background:#F6F3EB;font-family:Arial,sans-serif;color:#112D46">
- <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:auto;background:white;border:1px solid #DFE5E6;border-radius:12px;overflow:hidden">
- <tr><td style="padding:24px 30px;border-bottom:1px solid #E7EAEB"><img src="${logo}" alt="LembaraSmart" width="210" style="display:block;width:210px;height:auto"></td></tr>
- <tr><td style="padding:28px 30px"><div style="font-size:11px;letter-spacing:2px;color:#3B779A;font-weight:bold">VERIFIKASI AKUN</div>
- <h1 style="font-family:Georgia,serif;font-size:30px;font-weight:normal;margin:12px 0 18px;color:#112D46">Selamat datang di LembaraSmart!</h1>
- <p style="font-size:14px;line-height:1.7">Halo <b>${display}</b>, terima kasih sudah mendaftar. Masukkan kode berikut untuk mengaktifkan akunmu:</p>
- <div style="background:#EFF4F6;border-radius:8px;text-align:center;padding:25px;margin:25px 0"><div style="font-size:12px;color:#577388">KODE VERIFIKASI</div>
- <div style="font-size:40px;letter-spacing:9px;font-weight:bold;color:#112D46;padding:9px 0">${code}</div><div style="font-size:12px;color:#607B8B">Berlaku selama 5 menit</div></div>
- <p style="font-size:13px;color:#657889;line-height:1.6">Jangan bagikan kode ini kepada siapa pun. Jika kamu tidak merasa mendaftar, abaikan email ini.</p>
- <div style="padding:21px;border-top:1px solid #E7EAEB;background:#F8FAFA;margin-top:28px"><h2 style="font-size:16px;margin:0 0 8px">Buku favoritmu menanti.</h2>
- <p style="font-size:13px;line-height:1.7;margin:0">Dengan LembaraSmart, meminjam buku fisik di perpustakaan jadi lebih mudah. Jelajahi koleksi, cek ketersediaan, dan ajukan peminjaman dengan praktis.</p></div></td></tr>
- <tr><td style="padding:18px 30px;background:#112D46;color:#E3EFF5;font-size:12px;text-align:center">LembaraSmart · Perpustakaan, lebih mudah dijangkau</td></tr>
- </table></body></html>`;
-}
 async function sendEmail(env:RegistrationEnv,url:URL,email:string,name:string,code:string):Promise<"local"|"email"|false>{
- if ((url.hostname==="localhost" || url.hostname==="127.0.0.1") && (!env.RESEND_API_KEY || !env.MAIL_FROM)) {
-  console.log(`[LEMBARASMART LOCAL] OTP pendaftaran ${email}: ${code}`);return "local";
+ if (!emailProviderReady(env)) {
+  if (url.hostname!=="localhost" && url.hostname!=="127.0.0.1") return false;
+  console.log(`[LEMBARASMART LOCAL] OTP pendaftaran ${email}: ${code}`);
+  return "local";
  }
- if(!env.RESEND_API_KEY || !env.MAIL_FROM)return false;
- try{
-  const logo=`${url.origin}/lembarasmart-horizontal.png`;
-  const result=await fetch("https://api.resend.com/emails",{
-    method:"POST",headers:{Authorization:`Bearer ${env.RESEND_API_KEY}`,"Content-Type":"application/json"},
-    body:JSON.stringify({from:env.MAIL_FROM,to:[email],subject:"Verifikasi akun LembaraSmart — kode 6 digit",html:brandedEmail(name,code,logo),text:`Halo ${name}, kode verifikasi LembaraSmart kamu: ${code}. Berlaku 5 menit. Jangan bagikan kepada siapa pun.`})
-  });if(!result.ok)console.error("Resend registration",result.status);return result.ok ? "email" : false;
- }catch(err){console.error("Registration email failed",err);return false;}
+ const sent = await sendProviderEmail(env, {
+   to: email,
+   subject: "Verifikasi akun LembaraSmart - kode 6 digit",
+   text: `Halo ${name},\n\nKode verifikasi akun LembaraSmart: ${code}\n\nKode berlaku 5 menit. Jangan bagikan kepada siapa pun.\n\nSelamat datang di LembaraSmart! Jelajahi koleksi dan ajukan peminjaman buku.`,
+ });
+ return sent ? "email" : false;
 }
 async function limited(env:RegistrationEnv,request:Request,email:string):Promise<boolean>{
  const ip=request.headers.get("CF-Connecting-IP")||"local-test";
@@ -129,7 +113,7 @@ export async function registrationRoute(request:Request,envInput:Env,url:URL,cre
  password_salt=excluded.password_salt,code_hash=excluded.code_hash,expires_at=excluded.expires_at,last_sent_at=excluded.last_sent_at,attempts=0`)
   .bind(email,name,hash,hashedSalt,codeHash,now+TTL,now,0,now).run();
  const delivery = await sendEmail(env,url,email,name,code);
- if (!delivery) return fail("Email OTP gagal dikirim. Konfigurasi Resend belum tersedia atau pengiriman ditolak. Hubungi pengelola.",502);
+ if (!delivery) return fail("Email OTP gagal dikirim. Periksa konfigurasi EmailJS dan koneksi Gmail. Hubungi pengelola.",502);
  return json({
   success:true,pending:true,email,delivery,
   message:delivery==="local"
