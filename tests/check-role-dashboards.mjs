@@ -21,9 +21,9 @@ assert.ok(!existsSync("src/features/Dashboard/StaffDashboardPage.tsx"), "Old com
 assert.ok(!existsSync("src/features/Dashboard/StaffDashboardPage.css"), "Old combined stylesheet must be removed");
 assert.match(owner, /\/api\/owner\/users/);
 assert.match(owner, /Tim & Akses|Kelola tim & akses/);
-assert.match(owner, /Tambah Owner/);
+assert.match(owner, /Tambah Owner|Undang Owner/);
 assert.doesNotMatch(admin, /\/api\/owner\/users/);
-assert.doesNotMatch(admin, /Tambah Owner|Kelola tim & akses|Undang atau cabut Admin/);
+assert.doesNotMatch(admin, /Tambah Owner|Undang Owner|Kelola tim & akses|Undang atau cabut Admin/);
 assert.match(admin, /\/api\/admin\/books/);
 assert.match(admin, /\/api\/loans\?scope=all/);
 assert.match(header, /Dashboard Owner/);
