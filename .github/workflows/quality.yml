@@ -77,6 +77,8 @@ jobs:
         run: node tests/check-staff-ready-qris.mjs
       - name: Verify local-only five-minute overdue and Rp50k testing interface
         run: node tests/check-local-loan-time.mjs
+      - name: Verify single localhost-only 2-minute borrow choice and 2-day fine tiers
+        run: node tests/check-two-minute-borrow.mjs
       - name: Validate separate fines and Owner QRIS pages and browser URLs
         run: node tests/check-payment-feature-pages.mjs
       - name: React XSS encoding regression (server-rendered component)
