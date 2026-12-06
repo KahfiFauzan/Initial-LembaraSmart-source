@@ -56,6 +56,8 @@ export default function OwnerDashboardPage({ onGo, onAddBook, user, section = "o
   const admins = data.members.filter(member => member.role === "admin");
   const members = data.members.filter(member => member.role === "user");
 
+  if(section==="approvals")return <OwnerBookApprovals onApproved={()=>{void refresh();}} />;
+  if(section==="incidents")return <StaffIncidentDesk user={user} onCirculation={()=>onGo("loans")} onOpenFines={()=>onGo("fines")}/>;
   return (
     <section className="owner-dashboard" aria-label="Dashboard Owner">
       {section === "overview" && <>
@@ -92,8 +94,7 @@ export default function OwnerDashboardPage({ onGo, onAddBook, user, section = "o
         <details className="ls-workflow-help"><summary>Ringkasan grafik peminjaman</summary><OwnerAnalyticsPanel /></details>
         <details className="ls-workflow-help"><summary>Panduan alur koleksi</summary><LibraryWorkflowGuide role="owner" onGo={onGo} onAddBook={onAddBook} /></details>
       </>}
-      {section==="approvals" && <OwnerBookApprovals onApproved={()=>{void refresh();}} />}
-      {section==="incidents" && <StaffIncidentDesk user={user} onCirculation={()=>onGo("loans")} onOpenFines={()=>onGo("fines")}/>}
+
     </section>
   );
 }

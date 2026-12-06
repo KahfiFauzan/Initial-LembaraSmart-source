@@ -28,6 +28,7 @@ export default function StaffIncidentDesk({user,onCirculation,onOpenFines}:{
 }) {
   const [data,setData]=useState<DeskData>(empty);
   const [selectedId,setSelectedId]=useState<number|null>(null);
+  const [toolsOpen,setToolsOpen]=useState(false);
   const [query,setQuery]=useState("");
   const [statusFilter,setStatusFilter]=useState<"open"|"closed"|"all">("open");
   const [tab,setTab]=useState<DeskTab>("denda");
@@ -107,7 +108,7 @@ export default function StaffIncidentDesk({user,onCirculation,onOpenFines}:{
       </tbody></table></div>
     </div>
     <p className="ls-ops-hint">{tab==="denda"?"Saldo terkini diperiksa dari tagihan transaksi, bukan dari tarif contoh.":tab==="rusak"?"Admin melaporkan kondisi saat pengembalian. Owner menyetujui; pembayaran diperiksa sebelum penyelesaian.": "Kompensasi kasus baru Rp150.000 atau pengganti buku asli ber-ISBN sama. Penggantian fisik diproses melalui layanan peminjaman."}</p>
-    <details className="ls-ops-help"><summary>QRIS kategori dan pengujian lokal</summary><DevLoanTimePanel onChanged={reload}/><StaffPresetQris tab={tab}/></details>
+    <details className="ls-ops-help" onToggle={event=>setToolsOpen(event.currentTarget.open)}><summary>QRIS kategori dan pengujian lokal</summary>{toolsOpen&&<><DevLoanTimePanel onChanged={reload}/><StaffPresetQris tab={tab}/></>}</details>
     <Dialog open={!!detail} onOpenChange={value=>{if(!value&&!busy){setSelectedId(null);setError("");}}}>
       <DialogContent className="ls-ops-dialog ls-ops-wide-dialog" onEscapeKeyDown={event=>{if(busy)event.preventDefault();}} onInteractOutside={event=>{if(busy)event.preventDefault();}}>
        <DialogTitle>{tab==="denda"?"Detail keterlambatan":tab==="rusak"?"Detail kerusakan":"Detail kehilangan"}</DialogTitle>

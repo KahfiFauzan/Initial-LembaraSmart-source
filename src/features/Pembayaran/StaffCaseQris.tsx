@@ -81,7 +81,7 @@ export default function StaffCaseQris({loanId,category}:Props){
               QRIS tagihan tidak ditampilkan.</p>:
           bill&&bill.balance_idr>0?
             <div className="ls-staff-case-pay">
-              {preview?<div className="ls-staff-case-qr">
+              {preview?<details className="ls-ops-help"><summary>Pratinjau nominal (mode uji, bukan pembayaran nyata)</summary><div className="ls-staff-case-qr">
                 <span>QRIS NOMINAL SESUAI TAGIHAN · MODE UJI</span>
                 <strong>{idr(preview.amount_idr)}</strong>
                 <div className="ls-staff-qris-svg">
@@ -90,11 +90,11 @@ export default function StaffCaseQris({loanId,category}:Props){
                 </div>
                 <small>Merchant: {preview.merchant_name}</small>
                 <p>Nominal berasal dari sisa tagihan database, bukan
-                  dari tarif contoh Owner. QR ini belum dinamis resmi GoPay.</p>
-              </div>:
+                  dari tarif contoh Owner. QR ini belum dinamis resmi GoPay. Jangan gunakan untuk membayar sungguhan.</p>
+              </div></details>:
               <p className="ls-staff-qris-warn">{error||
                 "Nominal QRIS uji belum tersedia. Gunakan QRIS statis asli di bawah."}</p>}
-              {settings?.configured&&<details className="ls-staff-qris-static">
+              {settings?.configured&&<details className="ls-staff-qris-static" open>
                 <summary>QRIS statis asli — nominal diisi manual</summary>
                 {settings.using_default?<DefaultMerchantQris/>:
                   settings.image_data_url?<img src={settings.image_data_url}
@@ -109,7 +109,7 @@ export default function StaffCaseQris({loanId,category}:Props){
         </>}
       <p className="ls-staff-qris-foot">Membuka QRIS tidak membuat transaksi,
         tidak menandai pembayaran lunas, dan tidak menerima dana otomatis.
-        Verifikasi pembayaran tetap di tab Denda &amp; QRIS.</p>
+        Verifikasi pembayaran melalui Denda &amp; Pembayaran.</p>
     </div>}
   </div>;
 }

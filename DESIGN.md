@@ -26,3 +26,4 @@ Run npm install to regenerate the lockfile for the new UI dependencies, then npm
 - Admin proposals: history-first list, separate add/edit dialog and detail view.
 - Book incidents: late/damaged/lost views, filter open/closed incidents, details and actual per-loan QRIS. The dedicated payment page remains the verification authority; test QRIS is clearly separated.
 - Book management: preserve the metadata editor; add search and status filtering and compact rows.
+- Owner loan monitoring and payment claims now use filterable tables and transaction details. Merchant settlement confirmation remains mandatory. Pending payment claims suppress new payment actions until reviewed.

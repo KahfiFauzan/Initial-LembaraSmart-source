@@ -36,6 +36,8 @@ assert.match(bookManager, /Jumlah eksemplar fisik/);
 assert.match(racks,/onAddBook/);
 assert.match(racks, /rack-assignment/);
 assert.match(racks, /Rak adalah alamat penyimpanan buku asli/);
+assert.match(racks, /Penempatan buku/);
+assert.match(racks, /onClick=\{\(\)=>void assign\(copy.id,value\)\}/, "Location is saved explicitly");
 assert.match(rackGuide, /Lihat Katalog \(daftar judul\)/);
 assert.match(rackGuide, /Tambah Buku · Kelola Koleksi/);
 assert.match(rackGuide, /Ajukan Buku · Dashboard Admin/);

@@ -19,8 +19,8 @@ assert.deepEqual([...panel.matchAll(/\{ key: "(daily|weekly|monthly|yearly)", la
 assert.match(panel, /owner-analytics-table/, "a readable report table must accompany the graph");
 assert.match(panel, /data\.trends\[period\]\.reduce/, "table should show actual totals");
 assert.match(panel, /<th scope="col">Jumlah peminjaman<\/th>/);
-assert.match(owner, /<OwnerAnalyticsPanel \/>[\s\S]*<OwnerBookApprovals/,
-  "Analytics should appear before long Owner approvals in dashboard");
+assert.match(owner, /if\(section==="approvals"\)return <OwnerBookApprovals/,
+  "Approval processing is a dedicated page, not a long dashboard section");
 assert.match(panel, /"Asia\/Jakarta"/);
 assert.match(panel, /avg_requested_days/);
 assert.match(panel, /avg_actual_days/);
@@ -34,7 +34,7 @@ assert.match(backend, /Asia\/Jakarta/);
 assert.match(backend, /top_books: topBooks\.results/);
 assert.match(worker, /ownerAnalyticsRoute\(request, env, user\)/);
 assert.match(worker, /bookWrite && user\.role !== "owner"/);
-assert.match(header, /user\?\.role === "owner"[\s\S]*"Tambah & Kelola Buku"[\s\S]*"admin"/);
+assert.match(header, /if \(role === "owner"\)[\s\S]*"Tambah & Kelola Buku"[\s\S]*"admin"/);
 assert.match(header, /"Grafik Peminjaman"/);
 
 console.log("PASS: analytics visible to Owner only, Admin operational, and book catalog mutations restricted by Worker.");

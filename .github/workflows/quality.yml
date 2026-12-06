@@ -59,6 +59,8 @@ jobs:
         run: node tests/check-loan-email.mjs
       - name: Validate responsive grouped Owner and Admin navigation
         run: node tests/check-header-layout.mjs
+      - name: Validate operational page source and preserved workflow guards
+        run: node tests/check-operations-ui.mjs
       - name: Validate independent Owner and Admin dashboard pages
         run: node tests/check-role-dashboards.mjs
       - name: Verify borrowing role separation and Owner monitoring

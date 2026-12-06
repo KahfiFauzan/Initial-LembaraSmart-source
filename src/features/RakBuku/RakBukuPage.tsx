@@ -41,7 +41,7 @@ export default function RakBukuPage({books,onOpenCatalog,onAddBook,canSeedDemo}:
  const [notice,setNotice]=useState("");
  const rackBooks=useMemo(()=>realBooksForRacks(books),[books]);
  const load=useCallback(async()=>{setLoading(true);try{const data=await api<Rack[]>("/api/racks");setRacks(data.data||[]);}finally{setLoading(false);}},[]);
- const loadCopies=useCallback(async(id:string)=>{if(!id){setCopies([]);return;}const data=await api<Copy[]>("/api/racks/copies?book_id="+encodeURIComponent(id));setCopies(data.data||[]);setCopyDrafts({});},[]);
+ const loadCopies=useCallback(async(id:string)=>{if(!id){setCopies([]);return;}const data=await api<Copy[]>("/api/racks/copies?book_id="+encodeURIComponent(id));setCopies(data.data||[]);},[]);
  useEffect(()=>{void load().catch(e=>setError(e instanceof Error?e.message:"Gagal memuat rak."));},[load]);
  useEffect(()=>{
    // Never keep a removed/hidden fixture book selected for a physical rack.
@@ -64,7 +64,7 @@ export default function RakBukuPage({books,onOpenCatalog,onAddBook,canSeedDemo}:
   try{
    const value=rackValue?Number(rackValue):null;
    const result=await api("/api/racks/copies/"+copyId,jsonRequest("PATCH",{rack_id:value}));
-   setNotice(result.message||"Lokasi buku diperbarui.");await Promise.all([load(),loadCopies(bookId)]);
+   setNotice(result.message||"Lokasi buku diperbarui.");setCopyDrafts(previous=>{const next={...previous};delete next[copyId];return next;});await Promise.all([load(),loadCopies(bookId)]);
   }catch(e){setError(e instanceof Error?e.message:"Tidak dapat memindahkan eksemplar.");}
   finally{setBusy(false);}
  }
