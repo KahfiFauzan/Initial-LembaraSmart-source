@@ -50,3 +50,19 @@
 .ls-ops .ls-staff-qris-ready{background:var(--ls-paper);margin-top:12px}.ls-ops .ls-staff-qris-heading span{display:none}.ls-ops .ls-staff-qris-picks>button[aria-pressed=true]{box-shadow:none}.ls-ops-dialog .ls-staff-case-panel{padding:12px}.ls-ops-dialog .ls-staff-case-amounts>strong{font-size:16px}.ls-ops-dialog .ls-staff-case-amounts span,.ls-ops-dialog .ls-staff-case-panel p{font-size:12px}
 .ls-ops-label-preview.is-medium{max-width:440px}.ls-ops-summary>button{margin-left:auto}
 @media(max-width:650px){.ls-ops-dialog{padding:16px!important}.ls-ops-facts{grid-template-columns:1fr}.ls-ops-facts>div:nth-child(odd){border-right:0}.ls-ops-review-table{min-width:360px}.ls-ops-summary>button{margin-left:0}.ls-ops-dialog-actions>button{flex:1 1 auto}.ls-ops-heading>.ls-ops-actions{width:100%}.ls-ops-heading>.ls-ops-actions>button{flex:1 1 auto}}
+
+/* Shared operational rhythm: title, actions, filters and data all use one alignment. */
+.ls-ops-heading{align-items:flex-end;margin-bottom:22px}
+.ls-ops-heading h1,.ls-ops h1{font-size:27px;line-height:1.25;letter-spacing:-.03em}
+.ls-ops-toolbar,.ls-ops-options,.ls-ops-pagination{padding:12px 16px;gap:10px}
+.ls-ops-toolbar>input[type=search]{max-width:420px}
+.ls-ops-toolbar>input[type=search]:only-child{max-width:100%}
+.ls-ops-scroll{scrollbar-width:thin;scrollbar-color:var(--ls-border) transparent}
+.ls-ops-table th,.ls-ops-table td{padding:11px 14px}
+.ls-ops-table tbody tr:hover{background:var(--ls-panel)}
+.ls-ops-table td:last-child{white-space:normal}
+.ls-ops-table td:last-child button{white-space:nowrap}
+.ls-ops-tabs{gap:17px;border-bottom:1px solid var(--ls-border);margin-bottom:16px}
+.ls-ops-tabs button{min-height:39px;height:auto;background:none;border:0;border-bottom:2px solid transparent;border-radius:0;color:var(--ls-muted);padding:8px 2px;font-size:13px}
+.ls-ops-tabs button[aria-pressed=true]{border-bottom-color:var(--ls-blue);color:var(--ls-blue);background:none;font-weight:650}
+@media(max-width:650px){.ls-ops-heading{align-items:flex-start;margin-bottom:16px}.ls-ops-heading h1,.ls-ops h1{font-size:24px}.ls-ops-toolbar,.ls-ops-options,.ls-ops-pagination{padding:10px 12px}.ls-ops-toolbar>input[type=search]{max-width:100%}.ls-ops-tabs{gap:12px}.ls-ops-tabs button{font-size:12px}}

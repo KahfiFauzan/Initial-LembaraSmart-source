@@ -47,3 +47,9 @@ Run npm install to regenerate the lockfile for the new UI dependencies, then npm
 - One palette in tokens.css, including portal components. No role-specific color token overrides. Keep the role-specific information architecture: member shelves, admin queues, owner monitoring.
 - Inventory management: actual table (title/author/thumbnail, ISBN, category, stock, recorded price, status, actions), status tabs, search, sort, compact rows; add/edit replaces the list with a focused editor. Upload and archive are secondary row actions; no guessed covers. The missing-cover filter is based on stored cover_url.
 - Preserve existing API, book actions and routes; verify in actual browser before calling the redesign visually complete.
+
+## Layout consolidation
+- One CSS grid for authenticated shell: sidebar 240px (216px at smaller desktops), sticky 60px topbar, main and footer. No independent padding-left or width overrides by role; header/mobile navigation live in SiteHeader.css. Content gutters 20–34px; reader 24–40px. At <=960px the sidebar gives way to existing mobile navigation.
+- Owner: recent transactions are primary, oversight and team links secondary; responsive columns based on content width. Admin: one queue with counted tabs, not duplicate KPIs and filters. Member: responsive cover shelves with 2–6 columns and unboxed current-loan rows.
+- Book management: fixed table columns, explicit title/filter/search hierarchy, row actions and status. Add/edit is a full-page form with information/inventory fields and a separate cover panel, stacked on small screens. All data and form validations remain tied to existing handlers.
+- Keep the shared blue palette from tokens.css; no new library or database change. Verify browser appearance and keyboard use before treating the redesign as final.

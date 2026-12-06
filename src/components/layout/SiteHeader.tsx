@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowLeftRight, BookOpen, Bookmark, ChartNoAxesColumnIncreasing, ChevronDown, CircleAlert, ClipboardCheck, CreditCard, Home, LayoutDashboard, LibraryBig, LogOut, Menu, Search, QrCode, Settings2, UserRound, Users, type LucideIcon } from "lucide-react";
+import { ArrowLeftRight, BookOpen, Bookmark, ChartNoAxesColumnIncreasing, ChevronDown, ChevronRight, CircleAlert, ClipboardCheck, CreditCard, Home, LayoutDashboard, LibraryBig, LogOut, Menu, Search, QrCode, Settings2, UserRound, Users, type LucideIcon } from "lucide-react";
 import type { User, View } from "../../shared/types";
 import { staffDashboardView } from "../../shared/types";
 import { Button } from "../ui/button";
@@ -43,6 +43,7 @@ export default function SiteHeader({ user, setupRequired, view, busy, setView, s
     window.addEventListener("keydown",keydown);return()=>window.removeEventListener("keydown",keydown);
   },[staff]);
   const pageResults=groups.flatMap(group=>group.items).filter(item=>item.label.toLowerCase().includes(pageQuery.trim().toLowerCase()));
+  const currentGroup=groups.find(group=>group.items.some(item=>item.view===view));
   const current = groups.flatMap(group => group.items).find(item => item.view === view);
   const pageTitle = current?.label ?? (view === "profile" ? "Profil & keamanan" : view === "detail" ? "Detail buku" : view === "catalog" ? "Buku" : view === "home" ? "Beranda" : view === "favorites" ? "Rak Digital Saya" : "LembaraSmart");
   const goTo = (page: View) => {
@@ -64,7 +65,7 @@ export default function SiteHeader({ user, setupRequired, view, busy, setView, s
   </nav>;
   return <>
     {workspace && user && <aside className="ls-shell-sidebar">
-      {logo}<div className="ls-shell-role">{user.role==="user"?"Perpustakaan pribadi":roleLabel(user.role)+" · LembaraSmart"}</div>
+      {logo}<div className="ls-shell-role">{user.role==="user"?"Perpustakaan pribadi":"Ruang kerja "+roleLabel(user.role)}</div>
       {nav}
       <div className="ls-shell-sidebar-foot"><Button type="button" variant="ghost" className="ls-shell-link" onClick={onProfile}><UserRound/>Profil & keamanan</Button></div>
     </aside>}
@@ -76,7 +77,7 @@ export default function SiteHeader({ user, setupRequired, view, busy, setView, s
             <DialogContent className="ls-shell-mobile-content"><DialogTitle className="sr-only">Navigasi LembaraSmart</DialogTitle><DialogDescription className="sr-only">Pilih halaman sesuai hak akses.</DialogDescription>{logo}{nav}</DialogContent>
           </Dialog></div>}
           {user?.role==="user"&&<span className="ls-reader-mobile-brand">LembaraSmart</span>}
-          <span className="ls-shell-page-title">{pageTitle}</span>
+          <div className="ls-shell-crumb">{currentGroup&&<><span>{currentGroup.title}</span><ChevronRight size={13} aria-hidden="true"/></>}<span className="ls-shell-page-title">{pageTitle}</span></div>
         </> : <>{logo}{!setupRequired && <nav className="ls-shell-public-nav" aria-label="Navigasi publik"><Button variant="ghost" onClick={()=>goTo("home")}>Beranda</Button><Button variant="ghost" onClick={()=>goTo("catalog")}>Buku</Button></nav>}</>}
       </div>
       {staff&&<Button type="button" variant="outline" className="ls-shell-search" aria-label="Cari halaman" onClick={()=>{setPageQuery("");setSearchOpen(true);}}><Search/><span>Cari halaman</span><kbd>Ctrl K</kbd></Button>}
