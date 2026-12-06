@@ -3,10 +3,7 @@ import type { FormEvent } from "react";
 import type { User } from "../../shared/types";
 import { api, jsonRequest } from "../../shared/api";
 import ForgotPassword from "../LoginAuth/ForgotPassword";
-import {ArrowLeft,ArrowUpRight,Eye,EyeOff,KeyRound,Mail,ShieldCheck,UserRound} from "lucide-react";
-import {Button} from "../../components/ui/button";
-import {Input} from "../../components/ui/input";
-import PageHeader from "../../components/layout/PageHeader";
+import ArrowIcon from "../../components/ui/ArrowIcon";
 import "./ProfilAkunPage.css";
 
 type Props = {
@@ -26,17 +23,11 @@ export default function ProfilAkunPage({ user, onUserUpdated, onPasswordChanged,
   const [nextPassword, setNextPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [resetMode, setResetMode] = useState(false);
-  const [section,setSection]=useState<"account"|"security">("account");
-  const [editingPassword,setEditingPassword]=useState(false);
-  const [showPassword,setShowPassword]=useState(false);
-  const [loadFailed,setLoadFailed]=useState(false);
-  const [loadAttempt,setLoadAttempt]=useState(0);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
 
   useEffect(() => {
     let active = true;
-    setLoadFailed(false);setHasPassword(null);
     void api("/api/account/profile")
       .then(result => {
         if (!active) return;
@@ -44,10 +35,10 @@ export default function ProfilAkunPage({ user, onUserUpdated, onPasswordChanged,
         setGoogleLinked(Boolean(result.google_linked));
       })
       .catch(cause => {
-        if (active) {setLoadFailed(true);setError(cause instanceof Error ? cause.message : "Gagal memuat detail akun.");}
+        if (active) setError(cause instanceof Error ? cause.message : "Gagal memuat detail akun.");
       });
     return () => { active = false; };
-  }, [user.id,loadAttempt]);
+  }, [user.id]);
 
   useEffect(() => { setDisplayName(user.display_name); }, [user.display_name]);
 
@@ -88,50 +79,105 @@ export default function ProfilAkunPage({ user, onUserUpdated, onPasswordChanged,
     } finally { setPasswordBusy(false); }
   }
 
-  const roleName=user.role==="owner"?"Owner":user.role==="admin"?"Admin":"Anggota";
-  const initials=user.display_name.trim().split(/\s+/).slice(0,2).map(part=>part[0]?.toUpperCase()).join("");
-  const clearPassword=()=>{setOldPassword("");setNextPassword("");setConfirmPassword("");setShowPassword(false);};
-  const changeSection=(value:"account"|"security")=>{if(profileBusy||passwordBusy)return;setSection(value);setResetMode(false);setEditingPassword(false);clearPassword();setError("");setNotice("");};
-  const recovery=()=>{clearPassword();setEditingPassword(false);setError("");setResetMode(true);};
-  return <section className="ls-profile-page ls-settings" aria-labelledby="ls-profile-title">
-    <PageHeader id="ls-profile-title" title="Pengaturan akun" description="Kelola identitas dan metode masuk akun." actions={<Button variant="outline" onClick={onBack}><ArrowLeft/>Kembali</Button>}/>
-    <div className="ls-settings-layout">
-      <aside className="ls-settings-nav" aria-label="Pengaturan akun">
-        <button type="button" aria-pressed={section==="account"} onClick={()=>changeSection("account")} disabled={profileBusy||passwordBusy}><UserRound size={18}/>Profil</button>
-        <button type="button" aria-pressed={section==="security"} onClick={()=>changeSection("security")} disabled={profileBusy||passwordBusy}><ShieldCheck size={18}/>Keamanan</button>
-      </aside>
-      <div className="ls-settings-main">
-       {notice&&<p className="ls-settings-alert" role="status">{notice}</p>}
-       {error&&<p className="ls-settings-alert is-error" role="alert">{error}</p>}
-       {section==="account"?<>
-        <section className="ls-settings-section" aria-labelledby="ls-profile-data">
-          <h2 id="ls-profile-data">Profil</h2>
-          <div className="ls-settings-identity"><div className="ls-settings-avatar" aria-hidden="true">{initials||"LS"}</div><div><strong>{user.display_name}</strong><span>{user.email}</span></div><span className="ls-settings-role">{roleName}</span></div>
-          <form className="ls-settings-form" onSubmit={event=>void saveProfile(event)}>
-            <div className="ls-settings-row"><div><label htmlFor="ls-profile-name">Nama tampilan</label><p>Digunakan di profil dan transaksi perpustakaan.</p></div><Input id="ls-profile-name" name="display-name" type="text" autoComplete="name" minLength={2} maxLength={50} required value={displayName} onChange={event=>setDisplayName(event.target.value)}/></div>
-            <div className="ls-settings-row"><div><strong>Email terdaftar</strong><p>Email digunakan untuk login dan pemulihan.</p></div><div className="ls-settings-value"><Mail size={16}/><span>{user.email}</span></div></div>
-            <div className="ls-settings-row"><div><strong>ID akun</strong><p>Nomor identitas internal.</p></div><code>LS-{String(user.id).padStart(5,"0")}</code></div>
-            <div className="ls-settings-form-actions"><Button type="button" variant="outline" disabled={profileBusy||displayName===user.display_name} onClick={()=>setDisplayName(user.display_name)}>Batal</Button><Button type="submit" disabled={profileBusy||displayName.trim()===user.display_name}>{profileBusy?"Menyimpan…":"Simpan perubahan"}</Button></div>
-          </form>
-        </section>
-       </>:<section className="ls-settings-section" aria-labelledby="ls-profile-security">
-          <h2 id="ls-profile-security">Keamanan</h2>
-          {loadFailed?<div className="ls-settings-row"><p>Metode masuk tidak dapat dimuat.</p><Button variant="outline" onClick={()=>{setError("");setLoadAttempt(value=>value+1);}}>Coba lagi</Button></div>:hasPassword===null?<p className="ls-settings-muted" role="status">Memeriksa metode masuk…</p>:<>
-           <div className="ls-settings-method"><div className="ls-settings-method-icon"><KeyRound size={20}/></div><div><strong>Password LembaraSmart</strong><p>{hasPassword?"Password sudah diatur.":"Belum ada password pada akun ini."}</p></div>{!resetMode&&!editingPassword&&<Button variant="outline" onClick={()=>{if(hasPassword){clearPassword();setEditingPassword(true);setError("");}else recovery();}}>{hasPassword?"Ganti password":"Buat password"}</Button>}</div>
-           {googleLinked&&<div className="ls-settings-method"><div className="ls-settings-method-icon"><span aria-hidden="true">G</span></div><div><strong>Google</strong><p>Terhubung. Password Google dikelola terpisah.</p></div><a href="https://myaccount.google.com/security" target="_blank" rel="noreferrer" className="ls-settings-external">Kelola <ArrowUpRight size={14}/></a></div>}
-           {resetMode?<div className="ls-settings-recovery"><ForgotPassword initialEmail={user.email} onBack={()=>setResetMode(false)} onComplete={onPasswordChanged}/></div>:editingPassword&&hasPassword?<form className="ls-settings-password" onSubmit={event=>void changePassword(event)}>
-             <h3>Ganti password</h3>
-             <label htmlFor="ls-current-password">Password LembaraSmart saat ini</label><Input id="ls-current-password" type={showPassword?"text":"password"} autoComplete="current-password" value={oldPassword} onChange={event=>setOldPassword(event.target.value)} required/>
-             <label htmlFor="ls-next-password">Password baru</label><Input id="ls-next-password" type={showPassword?"text":"password"} autoComplete="new-password" minLength={10} maxLength={128} value={nextPassword} onChange={event=>setNextPassword(event.target.value)} required/>
-             <label htmlFor="ls-confirm-password">Ulangi password baru</label><Input id="ls-confirm-password" type={showPassword?"text":"password"} autoComplete="new-password" minLength={10} maxLength={128} value={confirmPassword} onChange={event=>setConfirmPassword(event.target.value)} required/>
-             <button type="button" className="ls-settings-text-button" aria-pressed={showPassword} onClick={()=>setShowPassword(value=>!value)}>{showPassword?<EyeOff size={16}/>:<Eye size={16}/>} {showPassword?"Sembunyikan":"Tampilkan"} password</button>
-             <p className="ls-settings-muted">Minimal 10 karakter. Setelah diganti, seluruh sesi LembaraSmart akan keluar dan kamu perlu masuk kembali.</p>
-             <div className="ls-settings-form-actions"><Button type="button" variant="outline" disabled={passwordBusy} onClick={()=>{clearPassword();setEditingPassword(false);setError("");}}>Batal</Button><Button type="submit" disabled={passwordBusy}>{passwordBusy?"Memperbarui…":"Ganti password"}</Button></div>
-           </form>:null}
-           {!resetMode&&<div className="ls-settings-method"><div className="ls-settings-method-icon"><Mail size={20}/></div><div><strong>Pemulihan akun</strong><p>Verifikasi melalui kode OTP ke email terdaftar.</p></div><Button variant="outline" disabled={passwordBusy} onClick={recovery}>Reset password</Button></div>}
-          </>}
-        </section>}
+  return (
+    <section className="ls-profile-page" aria-labelledby="ls-profile-title">
+      <div className="ls-profile-heading">
+        <div>
+          <span className="ls-profile-eyebrow">AKUN / PENGATURAN PROFIL</span>
+          <h1 id="ls-profile-title">Profil saya.</h1>
+          <p>Perbarui nama yang tampil di perpustakaan dan kelola keamanan akunmu.</p>
+        </div>
+        <button type="button" className="ls-profile-back" onClick={onBack}>Kembali <ArrowIcon direction="right" size={16}/></button>
       </div>
-    </div>
-  </section>;
+
+      {notice && <p className="ls-profile-alert ls-profile-alert--success" role="status">{notice}</p>}
+      {error && <p className="ls-profile-alert ls-profile-alert--error" role="alert">{error}</p>}
+
+      <div className="ls-profile-grid">
+        <div className="ls-profile-main">
+          <section className="ls-profile-card" aria-labelledby="ls-profile-data">
+            <div className="ls-profile-card-head">
+              <span className="ls-profile-card-no">01 / INFORMASI AKUN</span>
+              <h2 id="ls-profile-data">Identitas anggota</h2>
+              <p>Nama ini digunakan dalam profil, notifikasi, dan data peminjaman.</p>
+            </div>
+            <form className="ls-profile-form" onSubmit={event => void saveProfile(event)}>
+              <label htmlFor="ls-profile-name">Nama tampilan</label>
+              <input id="ls-profile-name" name="display-name" type="text" autoComplete="name"
+                minLength={2} maxLength={50} required value={displayName}
+                onChange={event=>setDisplayName(event.target.value)}
+                placeholder="Nama yang ingin ditampilkan" />
+              <label htmlFor="ls-profile-email">Email terdaftar</label>
+              <input id="ls-profile-email" type="email" value={user.email} disabled readOnly />
+              <p className="ls-profile-hint">Email dikunci agar akun, OTP, dan riwayat peminjaman tetap terhubung dengan aman.</p>
+              <button type="submit" disabled={profileBusy || displayName.trim()===user.display_name} className="ls-profile-submit">
+                {profileBusy ? "Menyimpan..." : "Simpan perubahan"}
+                <ArrowIcon direction="right" size={16}/>
+              </button>
+            </form>
+          </section>
+
+          <section className="ls-profile-card" aria-labelledby="ls-profile-security">
+            <div className="ls-profile-card-head">
+              <span className="ls-profile-card-no">02 / KEAMANAN</span>
+              <h2 id="ls-profile-security">Password & pemulihan</h2>
+              {googleLinked && <p className="ls-profile-google-note">Google terhubung dengan akun ini. Password Google dikelola oleh Google, sedangkan password LembaraSmart adalah password terpisah.</p>}
+            </div>
+
+            {hasPassword === null ? <p className="ls-profile-hint">Memeriksa metode login akun...</p> : resetMode ? (
+              <div className="ls-profile-reset">
+                <ForgotPassword initialEmail={user.email} onBack={()=>setResetMode(false)} onComplete={onPasswordChanged} />
+              </div>
+            ) : hasPassword ? (
+              <>
+                <form className="ls-profile-form" onSubmit={event => void changePassword(event)}>
+                  <label htmlFor="ls-current-password">Password LembaraSmart saat ini</label>
+                  <input id="ls-current-password" type="password" autoComplete="current-password"
+                    value={oldPassword} onChange={event=>setOldPassword(event.target.value)} required />
+                  <label htmlFor="ls-next-password">Password baru</label>
+                  <input id="ls-next-password" type="password" autoComplete="new-password"
+                    minLength={10} maxLength={128} value={nextPassword}
+                    onChange={event=>setNextPassword(event.target.value)} required />
+                  <label htmlFor="ls-confirm-password">Ulangi password baru</label>
+                  <input id="ls-confirm-password" type="password" autoComplete="new-password"
+                    minLength={10} maxLength={128} value={confirmPassword}
+                    onChange={event=>setConfirmPassword(event.target.value)} required />
+                  <p className="ls-profile-hint">Minimal 10 karakter. Setelah diganti, semua sesi LembaraSmart akan keluar dan kamu perlu login kembali.</p>
+                  <button className="ls-profile-submit" type="submit" disabled={passwordBusy}>
+                    {passwordBusy ? "Memperbarui..." : "Ganti password"}
+                    <ArrowIcon direction="right" size={16}/>
+                  </button>
+                </form>
+                <button type="button" className="ls-profile-reset-link" onClick={()=>{setError("");setResetMode(true);}}>
+                  Lupa password saat ini? Reset lewat kode OTP email
+                </button>
+              </>
+            ) : (
+              <div className="ls-profile-google-account">
+                <p>Akun ini dibuat melalui Google, jadi belum memiliki password LembaraSmart. Kamu tetap bisa login dengan Google tanpa membuat password baru.</p>
+                <p>Jika ingin menambahkan login email & password LembaraSmart, verifikasi emailmu melalui OTP terlebih dahulu.</p>
+                <button type="button" className="ls-profile-submit" onClick={()=>{setError("");setResetMode(true);}}>
+                  Buat password melalui OTP email <ArrowIcon direction="right" size={16}/>
+                </button>
+              </div>
+            )}
+            {googleLinked && (
+              <p className="ls-profile-google-footer">Untuk mengganti password akun Google itu sendiri, buka <a href="https://myaccount.google.com/security" target="_blank" rel="noreferrer">Pengaturan Keamanan Google</a>.</p>
+            )}
+          </section>
+        </div>
+
+        <aside className="ls-profile-side" aria-label="Kartu keanggotaan">
+          <div className="ls-profile-member">
+            <span className="ls-profile-member-top">LEMBARASMART <span>MEMBER / CARD</span></span>
+            <div className="ls-profile-member-avatar">{user.display_name.trim().charAt(0).toUpperCase()}</div>
+            <strong>{user.display_name}</strong>
+            <span className="ls-profile-member-email">{user.email}</span>
+            <div className="ls-profile-member-bottom"><span>ID ANGGOTA <b>LS-{String(user.id).padStart(5,"0")}</b></span><span>{user.role === "owner" ? "OWNER" : user.role === "admin" ? "ADMIN" : "ANGGOTA"}</span></div>
+          </div>
+          {user.role==="user"&&<div className="ls-profile-aside-note"><span>BUKU MENUNGGU UNTUK DIBACA</span><p>Buka koleksi, temukan cerita baru, dan pinjam buku sesuai minatmu.</p></div>}
+        </aside>
+      </div>
+    </section>
+  );
 }

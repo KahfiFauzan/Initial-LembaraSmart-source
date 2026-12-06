@@ -1,5 +1,4 @@
 import {useCallback, useEffect, useState} from "react";
-import { Button } from "../../components/ui/button";
 import type {User} from "../../shared/types";
 import {isStaff} from "../../shared/types";
 import {api} from "../../shared/api";
@@ -8,11 +7,10 @@ import LibraryFines from "../PeminjamanBuku/LibraryFines";
 import MemberLoanTabs from "../PeminjamanBuku/MemberLoanTabs";
 import "../PeminjamanBuku/PeminjamanBukuPage.css";
 import "./FinesPage.css";
-import "../PeminjamanBuku/LoanWorkspace.css";
 
 /** Dedicated /denda feature, separate from borrowing and QR label scans. */
-export default function FinesPage({user,onCirculation,onQrisSettings,focusLoanId}:{
-  focusLoanId?:number|null;user:User;onCirculation:()=>void;onQrisSettings:()=>void;
+export default function FinesPage({user,onCirculation,onQrisSettings}:{
+  user:User;onCirculation:()=>void;onQrisSettings:()=>void;
 }) {
   const staff=isStaff(user.role);
   const [loans,setLoans]=useState<Loan[]>([]);
@@ -22,20 +20,40 @@ export default function FinesPage({user,onCirculation,onQrisSettings,focusLoanId
     setLoading(true);setError("");
     try{
       const data=await api<Loan[]>("/api/loans"+(staff?"?scope=all":""));
-      if(!Array.isArray(data.data))throw new Error("Daftar pinjaman tidak valid.");
-      setLoans(data.data);
+      setLoans(data.data??[]);
     }catch(cause){setError(cause instanceof Error?cause.message:"Daftar pinjaman gagal dimuat.");}
     finally{setLoading(false);}
   },[staff]);
 
   useEffect(()=>{void load();},[load]);
-  return <section className="ls-loan-workspace ls-fines-page" aria-labelledby="ls-fines-page-title">
-    <header className="ls-loan-title"><div><h1 id="ls-fines-page-title">{staff?"Denda & Pembayaran":"Tagihan & Denda Saya"}</h1><p>{staff?"Cocokkan laporan pembayaran dengan mutasi merchant sebelum verifikasi.":"Periksa saldo, laporan pembayaran, dan riwayat tagihanmu."}</p></div><div className="ls-loan-actions">
-      {user.role==="owner"&&<Button variant="outline" onClick={onQrisSettings}>Pengaturan QRIS</Button>}
-      <Button variant="outline" disabled={loading} onClick={()=>void load()}>{loading?"Memuat...":"Perbarui"}</Button></div>
-    </header>
+  const active=loans.filter(loan=>loan.status==="active");
+  const returned=loans.filter(loan=>loan.status==="returned");
+  const overdue=active.filter(loan=>loan.due_at!==null && loan.due_at<Date.now());
+  return <section className="ls-fines-page ls-circulation-v2" aria-labelledby="ls-fines-page-title">
     {!staff&&<MemberLoanTabs active="fines" onLoans={onCirculation} onFines={()=>void load()}/>}
-    {error&&<p className="ls-ops-error" role="alert">{error}</p>}
-    {loading?<p className="ls-ops-hint">Memuat data tagihan...</p>:error?<Button variant="outline" onClick={()=>void load()}>Coba lagi</Button>:<LibraryFines key={user.id} user={user} loans={loans} focusLoanId={focusLoanId}/>}
+    <header className="ls-fines-page-head">
+      <div><span>LEMBARASMART / PEMBAYARAN</span>
+        <h1 id="ls-fines-page-title">{staff?"Denda & Verifikasi Pembayaran":"Tagihan & Denda Saya"}</h1>
+        <p>{staff
+          ? "Periksa laporan pembayaran QRIS yang disampaikan anggota. Verifikasi hanya setelah mutasi merchant benar-benar menunjukkan dana masuk."
+          : "Lihat rincian denda keterlambatan atau biaya buku rusak berdasarkan transaksi peminjaman. Jika perlu membayar, gunakan QRIS merchant yang disediakan dan laporkan nomor referensinya."}
+        </p></div>
+      <div className="ls-fines-page-actions">
+        {staff&&<button type="button" onClick={onCirculation}>{user.role==="owner"?"Pantau Peminjaman":"Layanan Peminjaman"}</button>}
+        {user.role==="owner"&&<button className="ls-fines-page-main-action" type="button"
+          onClick={onQrisSettings}>Pengaturan QRIS Statis</button>}
+        <button type="button" disabled={loading} onClick={()=>void load()}>
+          {loading?"Memuat...":"Perbarui Data"}
+        </button>
+      </div>
+    </header>
+    {error&&<p className="ls-flow-error" role="alert">{error}</p>}
+    <div className="ls-fines-page-summary" aria-label="Ringkasan peminjaman terkait pembayaran">
+      <article><small>Pinjaman berjalan</small><strong>{loading?"—":active.length}</strong></article>
+      <article><small>Lewat jatuh tempo</small><strong>{loading?"—":overdue.length}</strong></article>
+      <article><small>Sudah dikembalikan</small><strong>{loading?"—":returned.length}</strong></article>
+    </div>
+    {loading?<p className="ls-fines-page-loading">Memuat data tagihan...</p>:
+      <LibraryFines user={user} loans={loans}/>}
   </section>;
 }

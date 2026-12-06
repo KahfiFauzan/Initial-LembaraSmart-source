@@ -1,1 +1,8 @@
-.owner-reports-page{padding:0 0 32px;min-width:0}.owner-reports-back{margin:0 0 14px}
+.owner-reports-page{padding:22px 0 64px;color:var(--ls-navy)}
+.owner-reports-nav{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:16px 20px;background:var(--ls-paper);border:1px solid var(--ls-border);border-radius:10px}
+.owner-reports-nav span{font-size:10px;letter-spacing:.13em;font-weight:800;color:var(--ls-blue)}
+.owner-reports-nav p{font-size:12px;line-height:1.65;color:var(--ls-muted);margin:8px 0 0}
+.owner-reports-nav button{padding:11px 14px;border:1px solid var(--ls-border);background:var(--ls-panel);color:var(--ls-navy);font-size:11px;font-weight:750;border-radius:7px}
+.owner-reports-nav button:focus-visible{outline:2px solid var(--ls-blue);outline-offset:2px}
+.owner-reports-page .owner-analytics{margin-top:22px}
+@media(max-width:600px){.owner-reports-nav{padding:14px}}

@@ -77,9 +77,8 @@ assert "WHERE rack_id IS NULL AND retired_at IS NULL" in RACK_API
 assert "loan.status='active'" in RACK_API
 assert "DELETE FROM library_racks" not in RACK_API
 assert "DROP TABLE" not in RACK_API.upper()
-assert "DEMO_RACKS.map" in RACK_UI and "Enam rak contoh; belum masuk database." in RACK_UI
-assert "tab===\"racks\"&&!loading&&racks.length===0&&canSeedDemo" in RACK_UI
+assert "DEMO_RACKS" in RACK_UI and "rack-demo-grid" in RACK_UI
 assert '"localhost","127.0.0.1"' in RACK_UI
-assert "Isi enam rak contoh lokal" in RACK_UI and "onClick={()=>void seedDemo()}" in RACK_UI
+assert "Isi 6 rak contoh di database lokal" in RACK_UI
 assert 'canSeedDemo={user?.role === "owner"}' in APP_PAGES
 print("PASS: Owner-only, localhost-only in-app sample racks with safe preview and no remote seeding")

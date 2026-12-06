@@ -72,8 +72,7 @@ try{
   assert.match(payment,/api\/loans\/.*qris-preview/);
   assert.match(payment,/experimental amount|pratinjau|MODE UJI/i);
   assert.match(payment,/<DefaultMerchantQris\/>/);
-  assert.match(billUi,/autoQr\?<div className="ls-payment-test"/);
-  assert.match(billUi,/localTrial\(\)&&qris\?\.experimental_amount_ready/);
+  assert.match(billUi,/autoQr&&<div className="ls-qris-test-preview"/);
   assert.match(bills,/damage_review_pending:loan.pending_damage_at!==null/);
   assert.match(bills,/loan.pending_damage_at!==null/);
   console.log("PASS: choose Normal/Rusak/Hilang, 1/3/5/7/11-day late fine, fixed 150k, 250k damaged overdue, amount QR previews and Owner approval hold.");

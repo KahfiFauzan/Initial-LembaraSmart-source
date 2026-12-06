@@ -2,8 +2,6 @@ import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import type { Book } from "../../shared/types";
 import "./BorrowDialog.css";
-import {Button} from "../../components/ui/button";
-import BookCover from "../../components/books/BookCover";
 
 type Props = {
   book: Book;
@@ -37,13 +35,13 @@ export default function BorrowDialog({ book, busy, onClose, onConfirm }: Props) 
       <section className="borrow-dialog" role="dialog" aria-modal="true" aria-labelledby="borrow-dialog-heading">
         <header className="borrow-dialog-heading">
           <div>
-            
+            <small>LEMBARASMART / PEMINJAMAN</small>
             <h2 id="borrow-dialog-heading">Ajukan peminjaman</h2>
           </div>
           <button className="borrow-dialog-close" type="button" onClick={onClose} disabled={busy} aria-label="Tutup">×</button>
         </header>
         <form onSubmit={submit}>
-          <div className="ls-loan-detail-book"><div className="ls-loan-cover"><BookCover book={book} compact/></div><div><h3>{book.title}</h3><p>{book.author}</p><small>Stok tercatat: {book.stock} eksemplar</small></div></div>
+          <p className="borrow-dialog-book">{book.title}<span>{book.author}</span></p>
           <label htmlFor="borrow-days">Lama peminjaman</label>
           <select id="borrow-days" value={days} onChange={(event) => setDays(Number(event.target.value))}>
             {allowLocalTrial&&<option value={0}>2 menit (uji lokal · denda Rp20.000 setelah lewat)</option>}
@@ -65,8 +63,8 @@ export default function BorrowDialog({ book, busy, onClose, onConfirm }: Props) 
               atau nominal denda di server produksi.</small>}
           </div>
           <div className="borrow-dialog-actions">
-            <Button type="button" variant="outline" onClick={onClose} disabled={busy}>Batal</Button>
-            <Button type="submit" disabled={busy}>{busy ? "Mengirim…" : "Ajukan buku"}</Button>
+            <button type="button" className="button button-ghost" onClick={onClose} disabled={busy}>Batal</button>
+            <button type="submit" className="button button-primary" disabled={busy}>{busy ? "Mengirim…" : "Ajukan buku"}</button>
           </div>
         </form>
       </section>

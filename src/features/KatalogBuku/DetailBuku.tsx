@@ -1,6 +1,5 @@
 import type { Book } from "../../shared/types";
 import BookCover from "../../components/books/BookCover";
-import {coverIsbn,googleEditionUrl} from "../../components/books/coverSources";
 import ArrowIcon from "../../components/ui/ArrowIcon";
 import "./DetailBuku.css";
 
@@ -17,7 +16,6 @@ type Props = {
 export default function DetailBuku({ book, saved, busy, loggedIn, onBack, onBorrow, onSave }: Props) {
   const available = book.stock > 0;
   const synopsis = book.synopsis?.trim();
-  const isbn=coverIsbn(book.isbn);
 
   return (
     <section className="ls-detail" aria-labelledby="ls-detail-title">
@@ -25,6 +23,7 @@ export default function DetailBuku({ book, saved, busy, loggedIn, onBack, onBorr
         <button type="button" className="ls-detail-back" onClick={onBack}>
           <ArrowIcon direction="left" size={16} /> Kembali ke koleksi
         </button>
+        <span className="ls-detail-kicker">PERPUSTAKAAN / INFORMASI BUKU</span>
       </div>
 
       <div className="ls-detail-layout">
@@ -32,8 +31,7 @@ export default function DetailBuku({ book, saved, busy, loggedIn, onBack, onBorr
           <div className="ls-detail-cover">
             <BookCover book={book} />
           </div>
-          {!book.cover_url&&isbn&&<a href={"https://openlibrary.org/isbn/"+isbn} target="_blank" rel="noreferrer" className="ls-detail-cover-source">Referensi edisi: Open Library</a>}
-          {isbn&&googleEditionUrl(isbn)&&<a href={googleEditionUrl(isbn)!} target="_blank" rel="noreferrer" className="ls-detail-cover-source">Referensi edisi: Google Books</a>}
+          <span className="ls-detail-cover-note">Ketersediaan berdasarkan stok perpustakaan</span>
         </aside>
 
         <div className="ls-detail-content">
@@ -57,7 +55,7 @@ export default function DetailBuku({ book, saved, busy, loggedIn, onBack, onBorr
           </div>
 
           <div className="ls-detail-cta">
-            {!onBorrow&&<p>Peminjaman hanya dapat diajukan oleh anggota.</p>}
+            <p>{onBorrow ? "Tertarik dengan buku ini?" : "Akun Owner dan Admin hanya mengelola koleksi; pengajuan pinjaman dilakukan Anggota."}</p>
             {onBorrow && <button
               className="ls-detail-borrow"
               type="button"
@@ -65,6 +63,7 @@ export default function DetailBuku({ book, saved, busy, loggedIn, onBack, onBorr
               onClick={() => onBorrow(book)}
             >
               {available ? loggedIn ? "Ajukan peminjaman" : "Masuk untuk meminjam" : "Belum tersedia"}
+              <ArrowIcon direction="right" size={16} />
             </button>}
             <button
               className="ls-detail-save"

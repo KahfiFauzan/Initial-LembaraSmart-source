@@ -9,10 +9,6 @@ import {
 import "./ManajemenPenggunaPage.css";
 import OwnerAdminInvites from "./OwnerAdminInvites";
 import OwnerInvites from "./OwnerInvites";
-import PageHeader from "../../components/layout/PageHeader";
-import {Button} from "../../components/ui/button";
-import {Input} from "../../components/ui/input";
-import {RefreshCw,Search} from "lucide-react";
 
 type Role = "owner" | "admin" | "user";
 
@@ -36,8 +32,6 @@ export default function ManajemenPenggunaPage({ currentOwnerEmail }: { currentOw
 
   const [search, setSearch] =
     useState("");
-  const [tab,setTab]=useState<"accounts"|"invites">("accounts");
-  const [filter,setFilter]=useState<"all"|Role>("all");
 
   const [busyId, setBusyId] =
     useState<number | null>(null);
@@ -73,8 +67,7 @@ export default function ManajemenPenggunaPage({ currentOwnerEmail }: { currentOw
         );
       }
 
-      if(!Array.isArray(body.data))throw new Error("Daftar pengguna tidak valid.");
-      setMembers(body.data);
+      setMembers(body.data || []);
     } finally {
       setLoading(false);
     }
@@ -173,7 +166,7 @@ export default function ManajemenPenggunaPage({ currentOwnerEmail }: { currentOw
       search.trim().toLowerCase();
 
     return members.filter((member) =>
-      (filter==="all"||member.role===filter)&&(
+      (
         member.display_name +
         " " +
         member.email +
@@ -183,7 +176,7 @@ export default function ManajemenPenggunaPage({ currentOwnerEmail }: { currentOw
         .toLowerCase()
         .includes(key)
     );
-  }, [members, search,filter]);
+  }, [members, search]);
 
   const ownerCandidates=members.filter(member=>member.role!=="owner" &&
     !["owner@example.com","admin@example.com","rexxazstore@example.com"].includes(member.email.toLowerCase()) &&
@@ -201,9 +194,64 @@ export default function ManajemenPenggunaPage({ currentOwnerEmail }: { currentOw
     (member) => member.role === "user"
   ).length;
 
-  return <section className="owner-page ls-team-page">
-      <PageHeader title="Tim & Akses" description="Kelola peran dan undangan perpustakaan." actions={<Button variant="outline" disabled={loading} onClick={()=>{setError("");void loadUsers().catch((cause:unknown)=>setError(cause instanceof Error?cause.message:"Gagal memperbarui."));}}><RefreshCw/>Perbarui</Button>}/>
-      <nav className="ls-team-tabs" aria-label="Tim dan akses"><button type="button" aria-pressed={tab==="accounts"} onClick={()=>setTab("accounts")}>Daftar akun</button><button type="button" aria-pressed={tab==="invites"} onClick={()=>setTab("invites")}>Undangan</button></nav>
+  return (
+    <section className="owner-page">
+      <div className="owner-title-row">
+        <div>
+          <span className="owner-eyebrow">
+            OWNER DASHBOARD
+          </span>
+
+          <h2>Manajemen Pengguna</h2>
+
+          <p>
+            Atur akses anggota tanpa mengubah
+            SQL melalui PowerShell.
+          </p>
+        </div>
+
+        <button
+          className="button button-ghost"
+          type="button"
+          onClick={() => {
+            setError("");
+
+            void loadUsers().catch(
+              (cause: unknown) =>
+                setError(
+                  cause instanceof Error
+                    ? cause.message
+                    : "Gagal memperbarui."
+                )
+            );
+          }}
+        >
+          Perbarui Data
+        </button>
+      </div>
+
+      <div className="owner-stats">
+        <div>
+          <small>TOTAL PENGGUNA</small>
+          <strong>{members.length}</strong>
+        </div>
+
+        <div>
+          <small>OWNER</small>
+          <strong>{ownerCount}</strong>
+        </div>
+
+        <div>
+          <small>ADMIN</small>
+          <strong>{adminCount}</strong>
+        </div>
+
+        <div>
+          <small>ANGGOTA</small>
+          <strong>{userCount}</strong>
+        </div>
+      </div>
+
       {error && (
         <p
           className="owner-alert owner-alert-error"
@@ -222,9 +270,25 @@ export default function ManajemenPenggunaPage({ currentOwnerEmail }: { currentOw
         </p>
       )}
 
-      <div hidden={tab!=="invites"} className="ls-team-invites"><OwnerInvites currentOwnerEmail={currentOwnerEmail} candidates={ownerCandidates} /><OwnerAdminInvites /></div>
-      <div hidden={tab!=="accounts"} className="ls-team-accounts"><div className="owner-table-container"><div className="ls-team-filters" aria-label="Filter peran">{([["all","Semua",members.length],["owner","Owner",ownerCount],["admin","Admin",adminCount],["user","Anggota",userCount]] as const).map(([id,label,count])=><button key={id} type="button" aria-pressed={filter===id} onClick={()=>setFilter(id)}>{label}<span>{loading||error?"—":count}</span></button>)}</div>
-        <div className="owner-table-head"><label><Search size={16}/><Input type="search" aria-label="Cari pengguna" placeholder="Cari nama atau email..." value={search} onChange={event=>setSearch(event.target.value)}/></label><span>{filtered.length} akun</span></div>
+      <OwnerInvites currentOwnerEmail={currentOwnerEmail} candidates={ownerCandidates} />
+
+      <OwnerAdminInvites />
+
+      <div className="owner-table-container">
+        <div className="owner-table-head">
+          <strong>Daftar Akun</strong>
+
+          <input
+            type="search"
+            aria-label="Cari pengguna"
+            placeholder="Cari nama, email, role..."
+            value={search}
+            onChange={(event) =>
+              setSearch(event.target.value)
+            }
+          />
+        </div>
+
         <div className="owner-table-scroll">
           <table className="owner-table">
             <thead>
@@ -286,7 +350,7 @@ export default function ManajemenPenggunaPage({ currentOwnerEmail }: { currentOw
                           ? "Owner"
                           : member.role === "admin"
                             ? "Admin"
-                            : "Anggota"}
+                            : "User"}
                       </span>
                     </td>
 
@@ -326,6 +390,7 @@ export default function ManajemenPenggunaPage({ currentOwnerEmail }: { currentOw
         Akun yang sudah terdaftar juga dapat dipromosikan oleh Owner.
         Cabut akses Admin melalui daftar pengguna jika diperlukan.
         Undangan Owner memerlukan konfirmasi password akun Owner yang sedang login, dan penerima harus menerima link email sebelum akses aktif.
-      </p></div>
-    </section>;
+      </p>
+    </section>
+  );
 }

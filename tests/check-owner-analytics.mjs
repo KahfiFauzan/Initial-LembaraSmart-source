@@ -11,7 +11,7 @@ const worker=read("worker/index.ts");
 const header=read("src/components/layout/SiteHeader.tsx");
 
 assert.match(owner, /import OwnerAnalyticsPanel from "\.\/OwnerAnalyticsPanel"/);
-assert.match(owner, /<OwnerAnalyticsPanel compact onFullReport=/);
+assert.match(owner, /<OwnerAnalyticsPanel\s*\/>/);
 assert.match(panel, /\/api\/owner\/analytics/);
 assert.match(panel, /"daily".*"weekly".*"monthly".*"yearly"/s);
 assert.deepEqual([...panel.matchAll(/\{ key: "(daily|weekly|monthly|yearly)", label: /g)].map(x=>x[1]),
@@ -19,8 +19,7 @@ assert.deepEqual([...panel.matchAll(/\{ key: "(daily|weekly|monthly|yearly)", la
 assert.match(panel, /owner-analytics-table/, "a readable report table must accompany the graph");
 assert.match(panel, /data\.trends\[period\]\.reduce/, "table should show actual totals");
 assert.match(panel, /<th scope="col">Jumlah peminjaman<\/th>/);
-assert.match(owner, /if\(section==="approvals"\)return <OwnerBookApprovals/,
-  "Approval processing is a dedicated page, not a long dashboard section");
+assert.match(owner, /onGo\("owner-approvals"\)/);
 assert.match(panel, /"Asia\/Jakarta"/);
 assert.match(panel, /avg_requested_days/);
 assert.match(panel, /avg_actual_days/);
@@ -34,7 +33,7 @@ assert.match(backend, /Asia\/Jakarta/);
 assert.match(backend, /top_books: topBooks\.results/);
 assert.match(worker, /ownerAnalyticsRoute\(request, env, user\)/);
 assert.match(worker, /bookWrite && user\.role !== "owner"/);
-assert.match(header, /if \(role === "owner"\)[\s\S]*"Manajemen buku"[\s\S]*"admin"/);
-assert.match(header, /"Laporan peminjaman"/);
+assert.match(header, /user\?\.role === "owner"[\s\S]*"Tambah & Kelola Buku"[\s\S]*"admin"/);
+assert.match(header, /"Grafik Peminjaman"/);
 
 console.log("PASS: analytics visible to Owner only, Admin operational, and book catalog mutations restricted by Worker.");

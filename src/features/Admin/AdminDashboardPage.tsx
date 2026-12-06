@@ -1,15 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import { Button } from "../../components/ui/button";
-import { localDate } from "../PeminjamanBuku/memberTypes";
-import {ArrowRight,ScanLine,Search,ChevronRight,RefreshCw} from "lucide-react";
-import PageHeader from "../../components/layout/PageHeader";
-import BookCover from "../../components/books/BookCover";
-import {Input} from "../../components/ui/input";
 import { api } from "../../shared/api";
 import type { Book, User, View } from "../../shared/types";
 import type { Loan } from "../PeminjamanBuku/memberTypes";
-import AdminBookProposals from "./AdminBookProposals";
-import StaffIncidentDesk from "../Pembayaran/StaffIncidentDesk";
 import LibraryWorkflowGuide from "../LibraryWorkflow/LibraryWorkflowGuide";
 import "./AdminDashboardPage.css";
 
@@ -19,12 +11,10 @@ import "./AdminDashboardPage.css";
  */
 type AdminSnapshot = { books: Book[]; loans: Loan[] };
 
-export default function AdminDashboardPage({ onGo, user, onOpenLoan, section = "overview" }: { onGo: (view: View) => void; user: User; onOpenLoan?:(id:number)=>void; section?: "overview" | "proposals" | "incidents" }) {
+export default function AdminDashboardPage({ onGo, user }: { onGo: (view: View) => void; user: User }) {
   const [data, setData] = useState<AdminSnapshot>({ books: [], loans: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [queueTab,setQueueTab]=useState<"pending"|"overdue"|"active">("pending");
-  const [query,setQuery]=useState("");
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -34,8 +24,7 @@ export default function AdminDashboardPage({ onGo, user, onOpenLoan, section = "
         api<Book[]>("/api/admin/books"),
         api<Loan[]>("/api/loans?scope=all"),
       ]);
-      if(!Array.isArray(books.data)||!Array.isArray(loans.data))throw Error("Respons inventaris atau pinjaman tidak lengkap.");
-      setData({ books: books.data, loans: loans.data });
+      setData({ books: books.data ?? [], loans: loans.data ?? [] });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Data Admin tidak dapat dimuat.");
     } finally {
@@ -43,47 +32,93 @@ export default function AdminDashboardPage({ onGo, user, onOpenLoan, section = "
     }
   }, []);
 
-  useEffect(() => { if(section === "overview") void refresh(); }, [refresh, section]);
+  useEffect(() => { void refresh(); }, [refresh]);
 
   const currentBooks = data.books.filter(book => book.archived_at === null);
   const availableBooks = currentBooks.filter(book => book.stock > 0);
   const pending = data.loans.filter(loan => loan.status === "pending");
   const active = data.loans.filter(loan => loan.status === "active");
   const overdue = active.filter(loan => loan.due_at !== null && loan.due_at < Date.now());
-  const matching = (queueTab==="pending"?pending:queueTab==="overdue"?overdue:active).filter(loan=>[loan.title,loan.borrower,loan.copy_code,loan.id].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
-  const queue=matching.slice(0,10);
+  const queue = [...pending, ...overdue.filter(loan => !pending.some(item => item.id === loan.id))].slice(0, 7);
 
   const openBookRequest = () => {
-    if(section !== "proposals") { onGo("admin-proposals"); return; }
-    window.dispatchEvent(new Event("ls-admin-proposal-add"));
-    document.getElementById("admin-proposals-heading")?.scrollIntoView({behavior:"smooth",block:"start"});
+    onGo("admin-proposals");
   };
 
-  if(section === "proposals") return <AdminBookProposals />;
-  if(section === "incidents") return <StaffIncidentDesk user={user} onCirculation={() => onGo("loans")} onOpenFines={()=>onGo("fines")}/>;
+  return (
+    <section className="admin-dashboard" aria-label="Dashboard Admin">
+      <header className="admin-dashboard-header">
+        <div>
+          <span className="admin-dashboard-overline">LEMBARASMART / ADMIN</span>
+          <h1>Aktivitas perpustakaan.</h1>
+          <p>Ajukan judul baru untuk disetujui Owner, tempatkan buku di rak, lalu proses peminjaman dan pengembalian.</p>
+        </div>
+        <button type="button" className="admin-dashboard-reload" onClick={() => void refresh()} disabled={loading}>
+          {loading ? "Memuat..." : "Perbarui data"}
+        </button>
+      </header>
 
-  return <section className="admin-dashboard ls-admin-home" aria-label="Dashboard Admin">
-   <PageHeader title="Dashboard Admin" description="Antrean layanan perpustakaan" actions={<><Button variant="outline" disabled={loading} onClick={()=>void refresh()} aria-label="Perbarui dashboard"><RefreshCw/>{loading?"Memuat...":"Perbarui"}</Button><Button onClick={()=>onGo("loans")}><ScanLine/>Layanan peminjaman</Button></>}/>
-   {error&&<p role="alert" className="ls-ops-error">{error}</p>}
-   <div className="ls-admin-home-grid">
-    <section className="ls-admin-queue-panel">
-      <div className="ls-admin-section-head"><h2>Antrean peminjaman</h2><button type="button" className="ls-admin-text-action" onClick={()=>onGo("loans")}>Lihat semua <ChevronRight size={15}/></button></div>
-      <div className="ls-ops-surface">
-       <div className="ls-admin-queue-filters" aria-label="Filter antrean">{([["pending","Menunggu",pending.length],["overdue","Terlambat",overdue.length],["active","Dipinjam",active.length]] as const).map(([id,label,count])=><button type="button" key={id} aria-pressed={queueTab===id} onClick={()=>setQueueTab(id)}>{label}<span>{loading||error?"—":count}</span></button>)}</div>
-       <div className="ls-admin-queue-search"><label><Search size={16} aria-hidden="true"/><Input type="search" value={query} onChange={event=>setQuery(event.target.value)} placeholder="Cari buku, anggota, atau kode" aria-label="Cari antrean"/></label>{query&&<Button size="sm" variant="ghost" onClick={()=>setQuery("")}>Reset</Button>}</div>
-       <div className="ls-ops-scroll"><table className="ls-ops-table ls-admin-queue-table"><thead><tr><th scope="col">Buku / transaksi</th><th scope="col">Anggota</th><th scope="col">{queueTab==="pending"?"Durasi":"Jatuh tempo"}</th><th scope="col">Status</th><th scope="col"><span className="sr-only">Aksi</span></th></tr></thead><tbody>{loading?<tr><td colSpan={5}>Memuat antrean…</td></tr>:error?<tr><td colSpan={5}>Data belum tersedia.</td></tr>:queue.length===0?<tr><td colSpan={5} className="ls-admin-empty">Tidak ada transaksi sesuai filter.</td></tr>:queue.map(loan=><tr key={loan.id}>
-        <td><div className="ls-admin-queue-book"><div className="ls-admin-queue-cover"><BookCover book={loan} compact/></div><div><button className="ls-table-title" type="button" onClick={()=>onOpenLoan?onOpenLoan(loan.id):onGo("loans")}>{loan.title}</button><small>#{loan.id}{loan.copy_code?" · "+loan.copy_code:""}</small><small className="ls-admin-queue-mobile">{loan.borrower??"Anggota"} · {loan.status==="pending"?loan.test_duration_minutes===2?"2 menit (uji lokal)":loan.duration_days+" hari":localDate(loan.due_at)}</small></div></div></td>
-        <td>{loan.borrower??"Anggota"}</td><td>{loan.status==="pending"?(loan.test_duration_minutes===2?"2 menit (uji lokal)":loan.duration_days+" hari"):localDate(loan.due_at)}</td><td><span className="ls-admin-status" data-status={loan.status==="pending"?"pending":queueTab==="overdue"?"late":"active"}><i aria-hidden="true"/>{loan.status==="pending"?"Menunggu":queueTab==="overdue"?"Terlambat":"Dipinjam"}</span></td>
-        <td><Button size="sm" variant="ghost" aria-label={"Buka transaksi "+loan.id} onClick={()=>onOpenLoan?onOpenLoan(loan.id):onGo("loans")}><ChevronRight/></Button></td>
-       </tr>)}</tbody></table></div>
-       <footer className="ls-admin-table-foot">{loading||error?"Antrean belum tersedia":queue.length+" dari "+matching.length+" transaksi pada daftar yang dimuat"}<button type="button" onClick={()=>onGo("loans")}>Buka layanan</button></footer>
+      {error && <p role="alert" className="admin-dashboard-error">{error}</p>}
+
+      <LibraryWorkflowGuide role="admin" onGo={onGo} onAddBook={openBookRequest} />
+
+      <div className="admin-dashboard-metrics" aria-label="Ringkasan peminjaman">
+        <article className="admin-dashboard-highlight">
+          <small>Menunggu petugas</small><strong>{loading ? "—" : pending.length}</strong><span>Pengajuan belum diproses</span>
+        </article>
+        <article><small>Dipinjam</small><strong>{loading ? "—" : active.length}</strong><span>Pinjaman aktif</span></article>
+        <article><small>Terlambat</small><strong>{loading ? "—" : overdue.length}</strong><span>Perlu tindak lanjut</span></article>
+        <article><small>Judul tersedia</small><strong>{loading ? "—" : availableBooks.length}</strong><span>Siap dipinjam anggota</span></article>
       </div>
+
+
+
+      <div className="admin-dashboard-layout">
+        <section className="admin-dashboard-panel" aria-labelledby="admin-dashboard-queue">
+          <header className="admin-dashboard-panel-header">
+            <div><span>ANTREAN PETUGAS</span><h2 id="admin-dashboard-queue">Perlu ditindaklanjuti</h2></div>
+            <button type="button" onClick={() => onGo("loans")}>Buka layanan</button>
+          </header>
+          {loading ? <p className="admin-dashboard-empty">Memuat antrean...</p> :
+            queue.length === 0 ? <p className="admin-dashboard-empty">Tidak ada pengajuan menunggu atau pinjaman terlambat.</p> :
+              <div className="admin-dashboard-queue">
+                {queue.map(loan => (
+                  <div className="admin-dashboard-queue-item" key={loan.id}>
+                    <span className="admin-dashboard-number">#{loan.id}</span>
+                    <div>
+                      <strong>{loan.title}</strong>
+                      <small>{loan.borrower ?? "Anggota perpustakaan"}</small>
+                    </div>
+                    <span className={loan.status === "pending" ? "admin-dashboard-pill is-pending" : "admin-dashboard-pill is-late"}>
+                      {loan.status === "pending" ? "Menunggu" : "Terlambat"}
+                    </span>
+                  </div>
+                ))}
+              </div>}
+        </section>
+
+        <aside className="admin-dashboard-panel admin-dashboard-actions" aria-labelledby="admin-dashboard-actions">
+          <header className="admin-dashboard-panel-header">
+            <div><span>MENU PETUGAS</span><h2 id="admin-dashboard-actions">Pekerjaan Admin</h2></div>
+          </header>
+          <button type="button" onClick={() => onGo("loans")}><strong>Layanan Peminjaman</strong><small>Proses pengajuan anggota, serah-terima, dan pengembalian</small></button>
+          <button type="button" onClick={() => onGo("catalog")}><strong>Lihat koleksi</strong><small>Periksa judul dan ketersediaan tanpa mengubah data induk</small></button>
+          <button type="button" onClick={openBookRequest}><strong>Pengajuan buku</strong><small>Ajukan penambahan atau perubahan kepada Owner</small></button>
+          <button type="button" onClick={() => onGo("incidents")}><strong>Kasus buku</strong><small>Kerusakan, kehilangan dan keterlambatan</small></button>
+          <button type="button" onClick={() => onGo("fines")}><strong>Denda & Pembayaran</strong><small>Periksa laporan pembayaran dan cocokkan dengan mutasi merchant</small></button>
+          <button type="button" onClick={() => onGo("racks")}><strong>Rak & eksemplar</strong><small>Lokasi penyimpanan fisik</small></button>
+          <button type="button" onClick={() => onGo("labels")}><strong>QR & label</strong><small>Label buku dan kode pemindaian</small></button>
+        </aside>
+      </div>
+
+
+
+      <section className="admin-dashboard-inventory" aria-labelledby="admin-dashboard-books">
+        <div><span>INVENTARIS</span><h2 id="admin-dashboard-books">Ketersediaan koleksi</h2></div>
+        <p><strong>{loading ? "—" : currentBooks.length}</strong> judul aktif <span>·</span>
+          <strong>{loading ? "—" : availableBooks.length}</strong> judul tersedia</p>
+        <button type="button" onClick={() => onGo("catalog")}>Buka katalog</button>
+      </section>
     </section>
-    <aside className="ls-admin-inventory"><div className="ls-admin-section-head"><h2>Koleksi & inventaris</h2></div>
-      <dl><div><dt>Judul aktif</dt><dd>{loading||error?"—":currentBooks.length}</dd></div><div><dt>Judul tersedia</dt><dd>{loading||error?"—":availableBooks.length}</dd></div><div><dt>Eksemplar tersedia</dt><dd>{loading||error?"—":currentBooks.reduce((sum,book)=>sum+book.stock,0)}</dd></div></dl>
-      <div className="ls-admin-action-list">{([["catalog","Lihat koleksi"],["racks","Penempatan rak"],["labels","Cetak QR & label"],["fines","Verifikasi pembayaran"],["incidents","Kasus buku"]] as const).map(([target,label])=><button key={target} onClick={()=>onGo(target)} type="button">{label}<ArrowRight size={14}/></button>)}<button type="button" onClick={openBookRequest}>Ajukan buku baru<ArrowRight size={14}/></button></div>
-    </aside>
-   </div>
-   <details className="ls-workflow-help"><summary>Panduan alur koleksi</summary><LibraryWorkflowGuide role="admin" onGo={onGo} onAddBook={openBookRequest}/></details>
-  </section>;
+  );
 }

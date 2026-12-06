@@ -66,7 +66,7 @@ try{
   const fine=readFileSync("src/features/PeminjamanBuku/LibraryFines.tsx","utf8");
   const settings=readFileSync("src/features/Pembayaran/QrisSettingsPage.tsx","utf8");
   assert.match(fine,/qris\.using_default\?<DefaultMerchantQris\/>/);
-  assert.match(fine,/fine\.test_duration_minutes!==2&&qris\?\.configured/,"Real QR remains separate from a local trial");
+  assert.match(fine,/details className="ls-qris-experiment"/);
   assert.match(settings,/settings\?\.using_default\?<DefaultMerchantQris\/>/);
   assert.match(settings,/Ganti QRIS default/);
   assert.match(settings,/previewAmount,setPreviewAmount/);

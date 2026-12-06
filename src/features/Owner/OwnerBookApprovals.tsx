@@ -1,10 +1,6 @@
 import {useCallback,useEffect,useState} from "react";
 import {api,jsonRequest} from "../../shared/api";
-import { Button } from "../../components/ui/button";
-import { Input } from "../../components/ui/input";
-import { Badge } from "../../components/ui/badge";
-import { Dialog, DialogContent, DialogTitle, DialogDescription } from "../../components/ui/dialog";
-
+import "./OwnerBookApprovals.css";
 
 type BookData={
  title:string;author:string;isbn:string;category:string;stock:number;
@@ -24,10 +20,6 @@ const date=(time:number)=>new Intl.DateTimeFormat("id-ID",{
 
 export default function OwnerBookApprovals({onApproved}:{onApproved:()=>void}) {
  const [rows,setRows]=useState<RequestRow[]>([]);
- const [statusFilter,setStatusFilter]=useState<"pending"|"approved"|"rejected"|"all">("pending");
- const [kindFilter,setKindFilter]=useState<"all"|RequestRow["kind"]>("all");
- const [query,setQuery]=useState("");
- const [selectedId,setSelectedId]=useState<number|null>(null);
  const [notes,setNotes]=useState<Record<number,string>>({});
  const [busyId,setBusyId]=useState<number|null>(null);
  const [loading,setLoading]=useState(true);
@@ -56,7 +48,6 @@ export default function OwnerBookApprovals({onApproved}:{onApproved:()=>void}) {
      }));
      setMessage(result.message??"Pengajuan berhasil ditinjau.");
      setNotes(previous=>({...previous,[item.id]:""}));
-     setSelectedId(null);
      await load();
      if(decision==="approved"){
        onApproved();
@@ -66,43 +57,92 @@ export default function OwnerBookApprovals({onApproved}:{onApproved:()=>void}) {
    finally{setBusyId(null);}
  }
  const pending=rows.filter(row=>row.status==="pending");
- const titleOf=(row:RequestRow)=>row.kind==="damage"?(row.existing_title??"Pinjaman #"+row.loan_id):row.kind==="edit"?(row.existing_title??(row.payload as BookData).title):(row.payload as BookData).title;
- const statusOf=(status:RequestRow["status"])=>status==="pending"?"Menunggu":status==="approved"?"Disetujui":"Ditolak";
- const filtered=rows.filter(row=>(statusFilter==="all"||row.status===statusFilter)&&(kindFilter==="all"||row.kind===kindFilter)&&[titleOf(row),row.proposer_name,row.proposer_email,String(row.id)].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
- const selected=rows.find(row=>row.id===selectedId);
- const fields: {key:keyof BookData;label:string}[]=[
-  {key:"title",label:"Judul"},{key:"author",label:"Penulis"},{key:"isbn",label:"ISBN"},{key:"category",label:"Kategori"},{key:"stock",label:"Stok tersedia"},{key:"page_count",label:"Jumlah halaman"},{key:"replacement_price_idr",label:"Harga penggantian tercatat"},{key:"synopsis",label:"Sinopsis"}
- ];
- const format=(key:keyof BookData,value:BookData[keyof BookData]|undefined)=>value===null||value===undefined||value===""?"—":key==="replacement_price_idr"&&typeof value==="number"?"Rp "+value.toLocaleString("id-ID"):String(value);
- return <section className="ls-ops" aria-labelledby="owner-book-approvals-title">
-   <header className="ls-ops-heading"><div><h1 id="owner-book-approvals-title">Persetujuan Buku</h1><p>Tinjau pengajuan Admin sebelum perubahan koleksi atau laporan kerusakan berlaku.</p></div><Button variant="outline" disabled={loading||busyId!==null} onClick={()=>void load()}>{loading?"Memuat...":"Perbarui"}</Button></header>
-   {error&&!selected&&<p className="ls-ops-error" role="alert">{error}</p>}
-   {message&&<p className="ls-ops-success" role="status">{message}</p>}
-   <nav className="ls-ops-tabs" aria-label="Status pengajuan">{(["pending","approved","rejected","all"] as const).map(value=><Button key={value} variant={statusFilter===value?"secondary":"ghost"} aria-pressed={statusFilter===value} onClick={()=>setStatusFilter(value)}>{value==="pending"?"Menunggu ("+(loading?"—":pending.length)+")":value==="approved"?"Disetujui":value==="rejected"?"Ditolak":"Semua"}</Button>)}</nav>
-   <div className="ls-ops-surface">
-    <div className="ls-ops-toolbar"><Input type="search" placeholder="Cari judul, pengaju atau nomor pengajuan" aria-label="Cari pengajuan" value={query} onChange={event=>setQuery(event.target.value)}/><select aria-label="Jenis pengajuan" value={kindFilter} onChange={event=>setKindFilter(event.target.value as typeof kindFilter)}><option value="all">Semua jenis</option><option value="add">Buku baru</option><option value="edit">Perubahan buku</option><option value="damage">Kerusakan buku</option></select></div>
-    <div className="ls-ops-scroll"><table className="ls-ops-table"><thead><tr><th scope="col">Pengajuan</th><th scope="col">Judul / jenis</th><th scope="col">Diajukan oleh</th><th scope="col">Tanggal</th><th scope="col">Status</th><th scope="col">Aksi</th></tr></thead><tbody>
-    {loading?<tr><td colSpan={6}>Memuat pengajuan...</td></tr>:filtered.length===0?<tr><td colSpan={6}>{error?"Data belum dapat dimuat.":"Tidak ada pengajuan sesuai filter."}</td></tr>:filtered.map(item=><tr key={item.id}><td><code>#{item.id}</code></td><td><strong>{titleOf(item)}</strong><small>{label(item.kind)}</small></td><td><strong>{item.proposer_name}</strong><small>{item.proposer_email}</small></td><td>{date(item.created_at)}</td><td><Badge variant={item.status==="rejected"?"destructive":"outline"}>{statusOf(item.status)}</Badge></td><td><Button size="sm" variant="outline" disabled={busyId!==null} onClick={()=>{setError("");setSelectedId(item.id);}}>{item.status==="pending"?"Tinjau":"Detail"}</Button></td></tr>)}
-    </tbody></table></div>
-    <div className="ls-ops-pagination"><span>{filtered.length} dari {rows.length} pengajuan</span></div>
+ const reviewed=rows.filter(row=>row.status!=="pending");
+ return <section className="owner-book-approvals" aria-labelledby="owner-book-approvals-title">
+   <header className="owner-book-approvals-heading">
+     <div><span>PERSETUJUAN KHUSUS OWNER</span>
+       <h2 id="owner-book-approvals-title">Pengajuan dari Admin</h2>
+       <p>Periksa buku baru, perubahan koleksi, dan laporan kerusakan sebelum data atau tagihan berlaku.</p></div>
+     <button type="button" onClick={()=>void load()} disabled={loading||busyId!==null}>
+       {loading?"Memuat...":"Perbarui pengajuan"}
+     </button>
+   </header>
+   {error&&<p className="owner-book-approvals-error" role="alert">{error}</p>}
+   {message&&<p className="owner-book-approvals-success" role="status">{message}</p>}
+   <div className="owner-book-approvals-summary">
+     <strong>{loading?"—":pending.length}</strong>
+     <span>pengajuan menunggu keputusan Owner</span>
    </div>
-   <Dialog open={!!selected} onOpenChange={value=>{if(!value&&busyId===null){setSelectedId(null);setError("");}}}>
-    <DialogContent className="ls-ops-dialog ls-ops-wide-dialog" onEscapeKeyDown={event=>{if(busyId!==null)event.preventDefault();}} onInteractOutside={event=>{if(busyId!==null)event.preventDefault();}}>
-     <DialogTitle>{selected?"Pengajuan #"+selected.id:"Detail pengajuan"}</DialogTitle>
-     <DialogDescription>{selected?label(selected.kind)+" · "+statusOf(selected.status):"Rincian pengajuan"}</DialogDescription>
-     {selected&&<>
-      <h3 className="ls-ops-detail-title">{titleOf(selected)}</h3><p className="ls-ops-hint">{selected.proposer_name} · {selected.proposer_email} · {date(selected.created_at)}</p>
-      {selected.kind==="damage"?<div className="ls-ops-detail-note"><strong>Pinjaman #{selected.loan_id}</strong><p>{(selected.payload as {notes:string}).notes}</p><small>Untuk laporan baru, persetujuan Owner memicu penanganan kerusakan sesuai aturan backend. Tagihan belum berlaku selama pengajuan menunggu.</small></div>:
-       <div className="ls-ops-scroll"><table className="ls-ops-table ls-ops-review-table"><thead><tr><th>Data</th>{selected.kind==="edit"&&selected.snapshot&&<th>Sebelumnya</th>}<th>{selected.kind==="edit"?"Diajukan":"Data buku baru"}</th></tr></thead><tbody>
-       {fields.map(field=>{const next=(selected.payload as BookData)[field.key];const previous=selected.snapshot?.[field.key];const changed=selected.kind==="edit"&&!!selected.snapshot&&JSON.stringify(previous)!==JSON.stringify(next);return <tr key={field.key} data-selected={changed||undefined}><th scope="row">{field.label}</th>{selected.kind==="edit"&&selected.snapshot&&<td>{format(field.key,previous)}</td>}<td>{format(field.key,next)}{changed&&<small>Diubah</small>}</td></tr>;})}
-       </tbody></table></div>}
-      {selected.status==="pending"?<>
-       {error&&<p className="ls-ops-error" role="alert">{error}</p>}
-       <div className="ls-ops-form"><label>Catatan peninjauan (wajib jika ditolak)<textarea rows={3} maxLength={400} value={notes[selected.id]??""} disabled={busyId!==null} onChange={event=>setNotes(previous=>({...previous,[selected.id]:event.target.value}))} placeholder="Alasan keputusan"/></label></div>
-       <div className="ls-ops-dialog-actions"><Button variant="outline" disabled={busyId!==null} onClick={()=>setSelectedId(null)}>Batal</Button><Button variant="destructive" disabled={busyId!==null||!(notes[selected.id]??"").trim()} onClick={()=>void review(selected,"rejected")}>Tolak</Button><Button disabled={busyId!==null} onClick={()=>void review(selected,"approved")}>{busyId===selected.id?"Memproses...":"Setujui pengajuan"}</Button></div>
-      </>:<><div className="ls-ops-detail-note"><strong>Keputusan: {statusOf(selected.status)}</strong><p>{selected.reviewed_at?date(selected.reviewed_at):"Waktu keputusan belum tercatat"}</p><p>{selected.review_note||"Tidak ada catatan."}</p></div><div className="ls-ops-dialog-actions"><Button variant="outline" onClick={()=>setSelectedId(null)}>Tutup</Button></div></>}
-     </>}
-    </DialogContent>
-   </Dialog>
+   {loading?<p className="owner-book-approvals-empty">Memuat pengajuan...</p>:
+     pending.length===0?<p className="owner-book-approvals-empty">Tidak ada pengajuan baru untuk disetujui.</p>:
+     <div className="owner-book-approvals-list">
+       {pending.map(item=>{
+         const book=item.kind==="damage"?null:item.payload as BookData;
+         const damage=item.kind==="damage"?item.payload as {notes:string}:null;
+         return <article className="owner-book-approvals-item" key={item.id}>
+           <div className="owner-book-approvals-meta">
+             <span className="owner-book-approvals-type">{label(item.kind)}</span>
+             <span>#{item.id} · {date(item.created_at)}</span>
+           </div>
+           <h3>{item.kind==="add"?book?.title:(item.existing_title||"Buku #"+item.book_id)}</h3>
+           <p className="owner-book-approvals-proposer">
+             Pengaju: <strong>{item.proposer_name}</strong> · {item.proposer_email}
+           </p>
+           {book&&<div className="owner-book-approvals-details">
+             <p><span>Penulis</span><strong>{book.author}</strong></p>
+             <p><span>ISBN</span><strong>{book.isbn}</strong></p>
+             <p><span>Kategori</span><strong>{book.category}</strong></p>
+             <p><span>Stok tersedia</span><strong>{book.stock}</strong></p>
+             <p><span>Halaman</span><strong>{book.page_count??"Belum dicatat"}</strong></p>
+             <p><span>Harga penggantian</span><strong>{book.replacement_price_idr!==null?
+               "Rp"+book.replacement_price_idr.toLocaleString("id-ID"):"Belum dicatat"}</strong></p>
+             {book.synopsis&&<p className="owner-book-approvals-long">
+               <span>Sinopsis</span><strong>{book.synopsis}</strong>
+             </p>}
+             {item.kind==="edit"&&item.snapshot&&
+               <div className="owner-book-approvals-diff">
+                 <b>Perubahan yang diajukan:</b>
+                 {Object.entries(book).filter(([key,value])=>
+                   item.snapshot && JSON.stringify(value)!==JSON.stringify(
+                     item.snapshot[key as keyof BookData]
+                   )).map(([key,value])=><p key={key}>
+                     <span>{key.replaceAll("_"," ")}</span>
+                     <small>{String(item.snapshot?.[key as keyof BookData]??"—")}</small>
+                     <strong>{String(value??"—")}</strong>
+                   </p>)}
+               </div>}
+           </div>}
+           {damage&&<div className="owner-book-approvals-damage">
+             <strong>Pinjaman #{item.loan_id}</strong>
+             <p>{damage.notes}</p>
+             <small>Kerusakan dilaporkan setelah buku diterima Admin. Tagihan belum dibuat.
+               Jika disetujui, biaya dihitung menggunakan harga penggantian yang tersimpan di database.</small>
+           </div>}
+           <label className="owner-book-approvals-note">
+             Catatan peninjauan (wajib jika ditolak)
+             <textarea rows={2} maxLength={400} value={notes[item.id]??""}
+               onChange={event=>setNotes(previous=>({...previous,[item.id]:event.target.value}))}
+               placeholder="Misalnya: ISBN sudah benar; stok sesuai pemeriksaan fisik" />
+           </label>
+           <div className="owner-book-approvals-buttons">
+             <button type="button" className="owner-book-approvals-approve"
+               disabled={busyId!==null} onClick={()=>void review(item,"approved")}>
+               {busyId===item.id?"Memproses...":"Setujui pengajuan"}
+             </button>
+             <button type="button" className="owner-book-approvals-reject"
+               disabled={busyId!==null||!(notes[item.id]??"").trim()}
+               onClick={()=>void review(item,"rejected")}>Tolak</button>
+           </div>
+         </article>;
+       })}
+     </div>}
+   {reviewed.length>0&&<details className="owner-book-approvals-history">
+     <summary>Riwayat keputusan ({reviewed.length})</summary>
+     <div>{reviewed.slice(0,15).map(item=><div key={item.id}>
+       <strong>{label(item.kind)} — {item.existing_title??(item.kind==="damage"?"Pinjaman #"+item.loan_id:(item.payload as BookData).title)}</strong>
+       <span>{item.status==="approved"?"Disetujui":"Ditolak"} · {item.reviewed_at?date(item.reviewed_at):""}</span>
+       {item.review_note&&<small>{item.review_note}</small>}
+     </div>)}</div>
+   </details>}
  </section>;
 }

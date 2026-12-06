@@ -1,20 +1,37 @@
-import {useState} from "react";
-import {QRCodeSVG} from "qrcode.react";
-import type {User} from "../../shared/types";
-import {Button} from "../../components/ui/button";
+import { useState } from "react";
+import { QRCodeSVG } from "qrcode.react";
+import type { User } from "../../shared/types";
 import Code128Barcode from "./Code128Barcode";
-import {memberQrValue} from "./memberQr";
+import { memberQrValue } from "./memberQr";
 
-/** The QR identifies a member, never authenticates a login or authorizes a loan. */
-export default function MemberCard({user}:{user:User}){
- const code=memberQrValue(user.id);
- const [laser,setLaser]=useState(false);
- return <section className="ls-member-pass" aria-label="Kartu anggota LembaraSmart">
-   <div className="ls-member-pass-name"><strong>{user.display_name}</strong><small>{user.email}</small></div>
-   <div className="ls-member-pass-qr" role="img" aria-label={"QR kartu anggota "+code}><QRCodeSVG value={code} size={220} level="Q" marginSize={3} fgColor="#112D46" bgColor="#FFFFFF"/></div>
-   <code>{code}</code>
-   <Button variant="outline" size="sm" aria-expanded={laser} onClick={()=>setLaser(value=>!value)}>{laser?"Sembunyikan barcode":"Tampilkan barcode scanner 1D"}</Button>
-   {laser&&<div className="ls-member-pass-barcode"><Code128Barcode value={code}/></div>}
-   <p>QR ini dapat dipakai untuk semua peminjaman dan pengembalian. Petugas tetap harus mengonfirmasi transaksi.</p>
- </section>;
+/** The same member QR stays valid across multiple loans. It is NOT a login key. */
+export default function MemberCard({user}:{user:User}) {
+  const code=memberQrValue(user.id);
+  const [laser,setLaser]=useState(false);
+  return <section className="ls-mc-card" aria-labelledby="ls-mc-title">
+    <div className="ls-mc-copy">
+      <span className="ls-mc-eyebrow">LEMBARASMART / KARTU ANGGOTA</span>
+      <h3 id="ls-mc-title">Satu QR untuk semua peminjaman.</h3>
+      <p>Ketika meminjam buku, cukup tunjukkan QR akun ini kepada petugas.
+        Petugas akan melihat daftar pengajuanmu dan mencatat kode buku yang diserahkan.</p>
+      <dl>
+        <div><dt>Nama</dt><dd>{user.display_name}</dd></div>
+        <div><dt>Kode anggota</dt><dd>{code}</dd></div>
+      </dl>
+      <small>QR hanya berisi nomor anggota, bukan password. Persetujuan pinjaman tetap dilakukan petugas.</small>
+    </div>
+    <div className="ls-mc-qr-wrap">
+      <div className="ls-mc-qr" role="img" aria-label={`QR kartu anggota ${code}`}>
+        <QRCodeSVG value={code} size={184} level="Q" marginSize={3}
+          fgColor="#112D46" bgColor="#FFFFFF" />
+      </div>
+      <strong>{code}</strong>
+      <button className="ls-mc-laser-link" type="button" aria-expanded={laser}
+        onClick={()=>setLaser(v=>!v)}>
+        {laser?"Sembunyikan barcode garis":"Pakai scanner laser 1D? Tampilkan barcode"}
+      </button>
+      {laser && <div className="ls-mc-laser"><Code128Barcode value={code}/>
+        <small>Barcode alternatif untuk alat scanner 1D saja.</small></div>}
+    </div>
+  </section>;
 }

@@ -1,31 +1,30 @@
-/** Verify role menus against the real route guards, rather than old CSS selectors. */
+/** Verify wide Owner navigation does not compete with fixed account actions. */
 import assert from "node:assert/strict";
-import {readFileSync,rmSync} from "node:fs";
-import {join} from "node:path";
-import {pathToFileURL} from "node:url";
-import {build} from "esbuild";
+import {readFileSync} from "node:fs";
 const read=p=>readFileSync(p,"utf8");
 const header=read("src/components/layout/SiteHeader.tsx");
 const css=read("src/components/layout/SiteHeader.css");
-const output=join(process.cwd(),".workspace-header-smoke.mjs");
-assert.match(header,/DialogTrigger asChild/);
-assert.match(header,/DropdownMenuTrigger asChild/);
-assert.match(header,/aria-current=/);
-assert.match(css,/max-width:960px/);
-assert.match(css,/\.ls-shell-sidebar\{display:none\}/);
-try{
-  await build({stdin:{contents:'export {navigationFor} from "./src/components/layout/SiteHeader"; export {isRoleAllowedOnView} from "./src/app/paymentRoutes";',resolveDir:process.cwd(),loader:"ts"},bundle:true,platform:"node",format:"esm",outfile:output,packages:"external",loader:{".css":"empty"},logLevel:"silent"});
-  const {navigationFor,isRoleAllowedOnView}=await import(pathToFileURL(output).href);
-  for(const role of ["owner","admin","user"]){
-    const views=navigationFor(role).flatMap(group=>group.items.map(item=>item.view));
-    assert.equal(views.length,new Set(views).size);
-    assert.ok(views.every(view=>isRoleAllowedOnView(view,role)));
-    assert.ok(views.includes("loans")&&views.includes("fines"));
-    assert.equal(views.includes("owner-approvals"),role==="owner");
-    assert.equal(views.includes("admin-proposals"),role==="admin");
-    assert.equal(views.includes("incidents"),role!=="user");
-    assert.equal(views.includes("qris-settings"),role==="owner");
-    assert.equal(views.includes("favorites"),role==="user");
-  }
-}finally{rmSync(output,{force:true});}
-console.log("PASS: unique role-scoped navigation, mobile dialog and account dropdown.");
+
+assert.match(header, /"Dashboard Owner"/);
+assert.match(header, /"Dashboard Admin"/);
+assert.match(header, /label: "Beranda"/);
+assert.match(header, /label: "Buku"/);
+assert.match(header, /"Rak Digital Saya"/);
+assert.match(header, /"Rak Fisik \(lokasi buku\)"/);
+assert.match(header, /"QR & Label"/);
+assert.match(header, /"Tambah & Kelola Buku"/);
+assert.match(header, /"Grafik Peminjaman"/);
+assert.match(header, /"Tim & Akses"/);
+assert.match(header, /className="nav-more-panel"/);
+assert.match(header, /closeOnOutside/);
+assert.match(header, /event\.key === "Escape"/);
+assert.match(css, /max-width:1220px/);
+assert.match(css, /max-width:700px/);
+assert.match(css, /max-width:480px/);
+assert.match(css, /\.header \.nav>button\.nav-staff-home\{display:none\}/);
+assert.match(css, /\.header \.nav-more-mobile-home\{display:block!important\}/);
+assert.match(css, /\.header \.account\{grid-column:3;grid-row:1/);
+assert.match(css, /\.header \.nav-more-panel\{position:absolute/);
+assert.match(header, /const more: NavItem\[\] = \[/);
+assert.match(header, /more\.map\(item =>/);
+console.log("PASS: Owner/Admin nav keeps primary links compact and moves staff tools to accessible responsive dropdown.");

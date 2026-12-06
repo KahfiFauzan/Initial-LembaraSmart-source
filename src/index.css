@@ -1,34 +1,6 @@
-/* Tailwind v4 without preflight so existing scanner and form styles remain intact. */
-@layer theme, base, components, utilities;
-@import "tailwindcss/theme.css" layer(theme);
-@import "tailwindcss/utilities.css" layer(utilities);
-@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
-@theme inline {
-  --color-background: var(--ls-cream);
-  --color-foreground: var(--ls-navy);
-  --color-card: var(--ls-paper);
-  --color-card-foreground: var(--ls-navy);
-  --color-popover: var(--ls-paper);
-  --color-popover-foreground: var(--ls-navy);
-  --color-primary: var(--ls-action);
-  --color-primary-foreground: #fff;
-  --color-secondary: var(--ls-elevated);
-  --color-secondary-foreground: var(--ls-navy);
-  --color-muted: var(--ls-elevated);
-  --color-muted-foreground: var(--ls-muted);
-  --color-accent: var(--ls-elevated);
-  --color-accent-foreground: var(--ls-navy);
-  --color-destructive: var(--ls-danger-action);
-  --color-border: var(--ls-border);
-  --color-input: var(--ls-border);
-  --color-ring: var(--ls-blue);
-  --radius-sm: 5px;
-  --radius-md: 7px;
-  --radius-lg: 8px;
-}
 
 :root {
-  font-family: var(--ls-font);
+  font-family: "DM Sans", "Segoe UI", Arial, sans-serif;
   color: var(--ls-navy);
   background: var(--ls-cream);
   font-synthesis: none;

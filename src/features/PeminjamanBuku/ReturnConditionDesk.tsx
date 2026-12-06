@@ -17,12 +17,11 @@ type ReturnQuote={
 type Props={
  loan:Loan;memberId:number;role:User["role"];busy:boolean;
  onCompleted:(receipt:ReturnResult)=>Promise<void>;
- onWorkingChange?:(value:boolean)=>void;
  onViewBill:(receipt:ReturnResult)=>void;
 };
 
 export default function ReturnConditionDesk({
-  loan,memberId,role,busy,onCompleted,onViewBill,onWorkingChange
+  loan,memberId,role,busy,onCompleted,onViewBill
 }:Props){
   const [condition,setCondition]=useState<ReturnCondition>("normal");
   const [notes,setNotes]=useState("");
@@ -34,7 +33,7 @@ export default function ReturnConditionDesk({
 
   useEffect(()=>{
     let live=true;
-    setLoading(true);setQuote(null);
+    setLoading(true);
     setError("");
     void api<ReturnQuote>("/api/loans/"+loan.id+"/return-quote")
       .then(result=>{if(live)setQuote(result.data??null);})
@@ -59,17 +58,17 @@ export default function ReturnConditionDesk({
       {member_id:memberId,physically_received:true}:
       condition==="damage"?
         {physically_received:true,notes:notes.trim()}:{notes:notes.trim()};
-    setWorking(true);onWorkingChange?.(true);setError("");
+    setWorking(true);setError("");
     try{
       await api("/api/loans/"+loan.id+"/"+endpoint,jsonRequest("POST",data));
       setConfirmed(false);setNotes("");
       await onCompleted(receipt);
     }catch(cause){
       setError(cause instanceof Error?cause.message:"Pengembalian belum dapat diproses.");
-    }finally{setWorking(false);onWorkingChange?.(false);}
+    }finally{setWorking(false);}
   }
 
-  return <article className="ls-return-desk ls-return-compact">
+  return <article className="ls-return-desk">
     <div className="ls-return-desk-header">
       <div>
         <strong>{loan.title}</strong>
@@ -103,9 +102,9 @@ export default function ReturnConditionDesk({
             </label>)}
         </fieldset>
         <div className="ls-return-bill">
-          <span>Rincian tagihan sebelum konfirmasi</span>
+          <span>RINCIAN OTOMATIS / SEBELUM KONFIRMASI</span>
           <dl>
-            <div><dt>Denda keterlambatan{condition==="loss"?" (tidak ditagihkan)":""}</dt><dd>{idr(condition==="loss"?0:quote.late_idr)}</dd></div>
+            <div><dt>Denda keterlambatan</dt><dd>{idr(quote.late_idr)}</dd></div>
             <div><dt>{condition==="damage"?"Biaya buku rusak":
               condition==="loss"?"Kompensasi buku hilang":"Kondisi normal"}</dt>
               <dd>{idr(condition==="damage"?quote.damage_flat_idr:

@@ -3,11 +3,6 @@ import { createPortal, flushSync } from "react-dom";
 import { QRCodeSVG } from "qrcode.react";
 import Code128Barcode from "./Code128Barcode";
 import { api } from "../../shared/api";
-import { Button } from "../../components/ui/button";
-import { Input } from "../../components/ui/input";
-import { Badge } from "../../components/ui/badge";
-import { Dialog, DialogContent, DialogTitle, DialogDescription } from "../../components/ui/dialog";
-import { Printer, Search, Eye, ChevronLeft, ChevronRight } from "lucide-react";
 import "./QrLabelsPage.css";
 
 type CopyLabel = {
@@ -58,10 +53,6 @@ export default function QrLabelsPage() {
   const [bookId, setBookId] = useState("all");
   const [availability, setAvailability] = useState("active");
   const [selectedId, setSelectedId] = useState<number | null>(null);
-  const [checked,setChecked]=useState<number[]>([]);
-  const [query,setQuery]=useState("");
-  const [page,setPage]=useState(1);
-  const [previewOpen,setPreviewOpen]=useState(false);
   const [layout, setLayout] = useState<Format>("compact");
   const [includeLaserBarcode, setIncludeLaserBarcode] = useState(false);
   const [printing, setPrinting] = useState<CopyLabel[]>([]);
@@ -116,23 +107,13 @@ export default function QrLabelsPage() {
 
   const filtered = useMemo(() => copies.filter(copy =>
     (bookId === "all" || String(copy.book_id) === bookId) &&
-    [copy.title,copy.author,copy.isbn,copy.copy_code,copy.rack_code??""].join(" ").toLocaleLowerCase("id-ID").includes(query.trim().toLocaleLowerCase("id-ID")) &&
     (availability === "all" ||
       (availability === "active" && !copy.retired_at) ||
       (availability === "ready" && !copy.retired_at && !copy.borrowed) ||
       (availability === "borrowed" && !copy.retired_at && !!copy.borrowed) ||
       (availability === "retired" && !!copy.retired_at))
-  ), [copies, bookId, availability, query]);
-  const active = filtered.find(copy => copy.id === selectedId) ?? null;
-  const selected=filtered.filter(copy=>checked.includes(copy.id));
-  const pageCount=Math.max(1,Math.ceil(filtered.length/20));
-  const currentPage=Math.min(page,pageCount);
-  const visible=filtered.slice((currentPage-1)*20,currentPage*20);
-  const allPageChecked=visible.length>0&&visible.every(copy=>checked.includes(copy.id));
-  function resetSelection(){setPage(1);setChecked([]);setSelectedId(null);}
-  function toggle(id:number){setChecked(previous=>previous.includes(id)?previous.filter(x=>x!==id):previous.length<MAX_BATCH?[...previous,id]:previous);}
-  function togglePage(){setChecked(previous=>allPageChecked?previous.filter(id=>!visible.some(copy=>copy.id===id)):[...new Set([...previous,...visible.map(copy=>copy.id)])].slice(0,MAX_BATCH));}
-  function showPreview(id:number){setSelectedId(id);setPreviewOpen(true);}
+  ), [copies, bookId, availability]);
+  const active = filtered.find(copy => copy.id === selectedId) ?? filtered[0] ?? null;
 
   function startPrint(items: CopyLabel[]) {
     if (!items.length || items.length > MAX_BATCH) return;
@@ -146,41 +127,110 @@ export default function QrLabelsPage() {
   const ready = copies.filter(copy => !copy.retired_at && !copy.borrowed).length;
   const borrowed = copies.filter(copy => !copy.retired_at && !!copy.borrowed).length;
 
-  return <section className="ls-ops" aria-labelledby="ls-qr-title">
-    <header className="ls-ops-heading"><div><h1 id="ls-qr-title">QR & Label Buku</h1><p>Cari eksemplar, pilih label, lalu cetak untuk ditempel pada buku fisik.</p></div><Button disabled={!selected.length||loading} onClick={()=>startPrint(selected)}><Printer/>Cetak terpilih ({selected.length})</Button></header>
-    <div className="ls-ops-summary"><span><b>{loading?"—":copies.length}</b> eksemplar</span><span><b>{loading?"—":ready}</b> tersedia</span><span><b>{loading?"—":borrowed}</b> dipinjam</span></div>
-    {error&&<p role="alert" className="ls-ops-error">{error}</p>}
-    <div className="ls-print-workspace"><div className="ls-ops-surface">
-      <div className="ls-ops-toolbar">
-        <label className="ls-ops-search"><span className="sr-only">Cari eksemplar</span><Search size={16}/><Input type="search" placeholder="Cari judul, ISBN, kode LSB atau rak" value={query} onChange={event=>{setQuery(event.target.value);resetSelection();}}/></label>
-        <label><span className="sr-only">Judul buku</span><select value={bookId} onChange={event=>{setBookId(event.target.value);resetSelection();}}><option value="all">Semua judul</option>{books.map(([id,title])=><option key={id} value={id}>{title}</option>)}</select></label>
-        <label><span className="sr-only">Status eksemplar</span><select value={availability} onChange={event=>{setAvailability(event.target.value);resetSelection();}}><option value="active">Aktif</option><option value="ready">Tersedia</option><option value="borrowed">Dipinjam</option><option value="retired">Ditarik</option><option value="all">Semua status</option></select></label>
+  return (
+    <section className="ls-qr-page" aria-labelledby="ls-qr-title">
+      <header className="ls-qr-intro">
+        <div>
+          <span className="ls-qr-eyebrow">INVENTARIS FISIK / 01</span>
+          <h1 id="ls-qr-title">QR & Label Buku</h1>
+          <p>Setiap eksemplar memiliki kode QR unik. Petugas memindainya saat penyerahan dan pengembalian buku. Persetujuan pengajuan tetap dilakukan melalui menu Sirkulasi.</p>
+        </div>
+        <div className="ls-qr-summary">
+          <span><strong>{copies.length}</strong> label</span>
+          <span><strong>{ready}</strong> tersedia</span>
+          <span><strong>{borrowed}</strong> dipinjam</span>
+        </div>
+      </header>
+
+      <div className="ls-qr-steps" aria-label="Cara kerja label QR">
+        <div><span>01</span><strong>Tempel label</strong><small>Cetak, lalu pasang pada buku fisik</small></div>
+        <div><span>02</span><strong>ACC pengajuan</strong><small>Setujui permintaan di Sirkulasi</small></div>
+        <div><span>03</span><strong>Scan saat serah terima</strong><small>Validasi kode unik dan catat transaksi</small></div>
       </div>
-      <div className="ls-ops-scroll">
-        <table className="ls-ops-table"><thead><tr><th scope="col"><input type="checkbox" aria-label="Pilih semua eksemplar di halaman ini" checked={allPageChecked} disabled={!visible.length} onChange={togglePage}/></th><th scope="col">Judul / penulis</th><th scope="col">Kode eksemplar</th><th scope="col">Rak</th><th scope="col">Status</th><th scope="col">Aksi</th></tr></thead>
-        <tbody>{loading?<tr><td colSpan={6}>Memuat eksemplar...</td></tr>:!visible.length?<tr><td colSpan={6}>{error?"Data gagal dimuat. Muat ulang halaman untuk mencoba lagi.":"Tidak ada eksemplar sesuai filter."}</td></tr>:visible.map(copy=><tr key={copy.id} data-selected={checked.includes(copy.id)||undefined}>
-          <td><input type="checkbox" aria-label={"Pilih "+copy.copy_code} checked={checked.includes(copy.id)} disabled={!checked.includes(copy.id)&&checked.length>=MAX_BATCH} onChange={()=>toggle(copy.id)}/></td>
-          <td><strong>{copy.title}</strong><small>{copy.author}</small></td><td><code>{copy.copy_code}</code></td><td>{copy.rack_code??"Belum diatur"}</td>
-          <td><Badge variant={copy.retired_at?"destructive":"outline"}>{status(copy)}</Badge></td><td><Button size="sm" variant="outline" onClick={()=>showPreview(copy.id)}><Eye/>Pratinjau</Button></td>
-        </tr>)}</tbody></table>
+
+      {error && <p className="ls-qr-alert" role="alert">{error}</p>}
+
+      <div className="ls-qr-layout">
+        <div className="ls-qr-panel">
+          <header className="ls-qr-panel-title"><h2>Daftar eksemplar</h2><span>{filtered.length} ditampilkan</span></header>
+          <div className="ls-qr-filters">
+            <label>Judul buku
+              <select value={bookId} onChange={event => { setBookId(event.target.value); setSelectedId(null); }}>
+                <option value="all">Semua judul buku</option>
+                {books.map(([id, title]) => <option key={id} value={id}>{title}</option>)}
+              </select>
+            </label>
+            <label>Status
+              <select value={availability} onChange={event => { setAvailability(event.target.value); setSelectedId(null); }}>
+                <option value="active">Semua label aktif</option>
+                <option value="ready">Tersedia</option>
+                <option value="borrowed">Sedang dipinjam</option>
+                <option value="retired">Ditarik</option>
+                <option value="all">Semua status</option>
+              </select>
+            </label>
+          </div>
+          <div className="ls-qr-copy-list">
+            {loading ? <p className="ls-qr-placeholder">Memuat eksemplar...</p> :
+              !filtered.length ? <p className="ls-qr-placeholder">Tidak ada eksemplar sesuai filter.</p> :
+              filtered.map(copy => (
+                <button type="button" key={copy.id} onClick={() => setSelectedId(copy.id)}
+                  aria-pressed={active?.id === copy.id} className={"ls-qr-copy-row" + (active?.id === copy.id ? " selected" : "")}>
+                  <span className="ls-qr-copy-info">
+                    <strong>{copy.title}</strong>
+                    <small>{copy.copy_code}</small>
+                    <small>{copy.rack_code ? "Rak " + copy.rack_code : "Rak belum diatur"}</small>
+                  </span>
+                  <span className={copy.retired_at ? "ls-qr-status retired" : copy.borrowed ? "ls-qr-status loaned" : "ls-qr-status ready"}>
+                    {status(copy)}
+                  </span>
+                </button>
+              ))}
+          </div>
+          <p className="ls-qr-footnote">Menampilkan maksimal 1.000 eksemplar. Kode QR tetap sama walaupun buku dipindahkan ke rak lain.</p>
+        </div>
+
+        <div className="ls-qr-panel ls-qr-preview">
+          <header className="ls-qr-panel-title"><h2>Pratinjau label</h2><span>Siap dicetak</span></header>
+          {active ? <>
+            <div className="ls-qr-preview-paper">
+              <div className="ls-qr-preview-head"><span>LEMBARA<strong>SMART</strong></span><small>QR BUKU FISIK</small></div>
+              <QRCodeSVG value={active.copy_code} level="Q" marginSize={3} size={234} bgColor="#FFFFFF" fgColor="#112D46"/>
+              <strong className="ls-qr-preview-code">{active.copy_code}</strong>
+              {includeLaserBarcode && <div className="ls-qr-preview-linear"><Code128Barcode value={active.copy_code}/></div>}
+              <p className="ls-qr-preview-book">{active.title}</p>
+              <p className="ls-qr-preview-author">{active.author}</p>
+              <div className="ls-qr-preview-meta"><span>Eksemplar {active.copy_number}</span><span>{active.rack_code ? "Rak " + active.rack_code : "Rak belum diatur"}</span></div>
+            </div>
+            <p className="ls-qr-note">QR ini adalah identitas buku fisik (LSB-...), untuk scan ketika buku diserahkan dan dikembalikan. Tidak dipakai untuk ACC pengajuan anggota.</p>
+          </> : <p className="ls-qr-placeholder">Pilih eksemplar untuk melihat QR ukuran besar.</p>}
+          <div className="ls-qr-print-actions">
+            <label>Ukuran kertas label
+              <select value={layout} onChange={event => setLayout(event.target.value as Format)}>
+                <option value="compact">Kecil (62 × 46 mm)</option>
+                <option value="medium">Sedang (92 × 64 mm)</option>
+              </select>
+            </label>
+            <label className="ls-qr-label-extra-option">
+              <input type="checkbox" checked={includeLaserBarcode}
+                onChange={event => setIncludeLaserBarcode(event.target.checked)} />
+              Tambahkan barcode garis (opsional, hanya untuk scanner laser 1D)
+            </label>
+            <button className="ls-qr-print-primary" type="button" disabled={!active}
+              onClick={() => active && startPrint([active])}>Cetak label ini</button>
+            <button className="ls-qr-print-secondary" type="button" disabled={!filtered.length || filtered.length > MAX_BATCH}
+              onClick={() => startPrint(filtered)}>Cetak {filtered.length} label (A4)</button>
+            {filtered.length > MAX_BATCH && <small>Untuk cetak massal, batasi pilihan hingga {MAX_BATCH} label per proses.</small>}
+          </div>
+        </div>
       </div>
-      <div className="ls-ops-pagination"><span>{filtered.length} hasil · {selected.length}/{MAX_BATCH} dipilih</span><div><Button size="icon" variant="outline" aria-label="Halaman sebelumnya" disabled={currentPage<=1} onClick={()=>setPage(currentPage-1)}><ChevronLeft/></Button><span>{currentPage} / {pageCount}</span><Button size="icon" variant="outline" aria-label="Halaman berikutnya" disabled={currentPage>=pageCount} onClick={()=>setPage(currentPage+1)}><ChevronRight/></Button></div></div>
-    </div>
-    <aside className="ls-ops-surface ls-print-settings"><div className="ls-ops-inner-heading"><h2>Pengaturan cetak</h2><p>Atur format label sebelum mencetak.</p></div>      <div className="ls-ops-options">
-        <label>Ukuran label <select value={layout} onChange={event=>setLayout(event.target.value as Format)}><option value="compact">62 × 46 mm</option><option value="medium">92 × 64 mm</option></select></label>
-        <label className="ls-ops-check"><input type="checkbox" checked={includeLaserBarcode} onChange={event=>setIncludeLaserBarcode(event.target.checked)}/>Sertakan barcode garis (scanner 1D)</label>
-        <Button size="sm" variant="ghost" disabled={!selected.length} onClick={()=>setChecked([])}>Kosongkan pilihan</Button>
-      </div>
-<div className="ls-print-selected"><span>Label terpilih</span><strong>{selected.length}</strong><Button disabled={!selected.length||loading} onClick={()=>startPrint(selected)}><Printer/>Cetak label</Button></div></aside></div>
-    <p className="ls-ops-hint">Maksimal 150 label per cetak, dari 1.000 eksemplar yang dimuat. Kode LSB adalah identitas buku fisik; peminjaman diproses menggunakan QR akun anggota.</p>
-    <Dialog open={previewOpen&&!!active} onOpenChange={setPreviewOpen}><DialogContent className="ls-ops-dialog">
-      <DialogTitle>Pratinjau label</DialogTitle><DialogDescription>{active?.copy_code} · {layout==="compact"?"62 × 46 mm":"92 × 64 mm"}</DialogDescription>
-      {active&&<div className={"ls-ops-label-preview "+(layout==="medium"?"is-medium":"")}><PrintedLabel copy={active} includeLaserBarcode={includeLaserBarcode}/></div>}
-      <div className="ls-ops-dialog-actions"><Button variant="outline" onClick={()=>setPreviewOpen(false)}>Tutup</Button><Button disabled={!active} onClick={()=>{if(active)startPrint([active]);}}><Printer/>Cetak label ini</Button></div>
-    </DialogContent></Dialog>
-    {createPortal(
+
+      {createPortal(
         <div className={"ls-label-print-grid format-" + layout} aria-hidden="true">
           {printing.map(copy => <PrintedLabel key={copy.id} copy={copy} includeLaserBarcode={includeLaserBarcode}/>)}
-        </div>, printRoot)}
-  </section>;
+        </div>,
+        printRoot
+      )}
+    </section>
+  );
 }

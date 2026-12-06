@@ -1,6 +1,6 @@
 /** Page composition. Each screen owns its own UI in src/features/. */
-import { useEffect, useState } from "react";
 import { isStaff, staffDashboardView } from "../shared/types";
+import LibraryHero from "../components/layout/LibraryHero";
 import LoginAuth from "../features/LoginAuth/LoginAuth";
 import KatalogBukuPage from "../features/KatalogBuku/KatalogBukuPage";
 import DetailBuku from "../features/KatalogBuku/DetailBuku";
@@ -13,6 +13,9 @@ import ManajemenPenggunaPage from "../features/ManajemenPengguna/ManajemenPenggu
 import OwnerDashboardPage from "../features/Owner/OwnerDashboardPage";
 import OwnerReportsPage from "../features/Owner/OwnerReportsPage";
 import AdminDashboardPage from "../features/Admin/AdminDashboardPage";
+import AdminBookProposals from "../features/Admin/AdminBookProposals";
+import OwnerBookApprovals from "../features/Owner/OwnerBookApprovals";
+import StaffIncidentDesk from "../features/Pembayaran/StaffIncidentDesk";
 import VerifyRegistration from "../features/LoginAuth/VerifyRegistration";
 import VerifyEmailLogin from "../features/LoginAuth/VerifyEmailLogin";
 import PeminjamanBukuPage from "../features/PeminjamanBuku/PeminjamanBukuPage";
@@ -98,14 +101,10 @@ export default function AppPages({ state, loginAuthActions, manajemenBukuActions
     preview,
     setError,
     selectedLoanId,
-    setSelectedLoanId,
     loadCatalog,
     borrowBook,
     setBorrowBook
   } = state;
-
-  const [billingFocusId,setBillingFocusId]=useState<number|null>(null);
-  useEffect(()=>{if(view!=="fines")setBillingFocusId(null);},[view]);
 
   const { handleAuth, handleGoogle } = loginAuthActions;
   const { startAdd, startEdit, saveBook, changeArchive, changeExistingCover } = manajemenBukuActions;
@@ -138,6 +137,7 @@ export default function AppPages({ state, loginAuthActions, manajemenBukuActions
             setMessage("Akun pribadi berhasil dibuat. Silakan login dengan email dan password baru; akun dummy tetap tersedia di localhost.");
           }} />
         ) : (<>
+        {!authMode&&!forgotOpen&&(view === "admin" || view === "owner" || view === "loans" || view === "racks") && <LibraryHero view={view} count={catalog.length} role={user?.role} />}
 
         {message && (
           <div
@@ -247,9 +247,6 @@ export default function AppPages({ state, loginAuthActions, manajemenBukuActions
 
         {view === "home" && (
           <BerandaPage
-            user={user}
-            onOpenLoan={id=>{setSelectedLoanId(id);setView("loans");}}
-            onFavorites={()=>{setQuery("");setCategory("Semua");setView("favorites");}}
             books={catalog}
             favoritesSet={favoritesSet}
             busy={busy}
@@ -278,17 +275,16 @@ export default function AppPages({ state, loginAuthActions, manajemenBukuActions
           <OwnerReportsPage onBack={() => setView("owner-dashboard")} />
         )}
         {view === "admin-dashboard" && user?.role === "admin" && !setupRequired && (
-          <AdminDashboardPage user={user} onGo={setView} onOpenLoan={id=>{setSelectedLoanId(id);setView("loans");}} />
+          <AdminDashboardPage user={user} onGo={setView} />
         )}
 
-        {view === "admin-proposals" && user?.role === "admin" && !setupRequired && <AdminDashboardPage user={user} onGo={setView} section="proposals" />}
-        {view === "owner-approvals" && user?.role === "owner" && !setupRequired && <OwnerDashboardPage user={user} onGo={setView} onAddBook={() => {startAdd();setView("admin");}} section="approvals" />}
-        {view === "incidents" && user?.role === "admin" && !setupRequired && <AdminDashboardPage user={user} onGo={setView} section="incidents" />}
-        {view === "incidents" && user?.role === "owner" && !setupRequired && <OwnerDashboardPage user={user} onGo={setView} onAddBook={() => {startAdd();setView("admin");}} section="incidents" />}
+        {view === "admin-proposals" && user?.role === "admin" && !setupRequired && <AdminBookProposals />}
+        {view === "owner-approvals" && user?.role === "owner" && !setupRequired && <OwnerBookApprovals onApproved={()=>void loadAdmin()} />}
+        {view === "incidents" && user && isStaff(user.role) && !setupRequired && <StaffIncidentDesk user={user} onCirculation={()=>setView("loans")} />}
 
         {/* KATALOG DAN FAVORIT */}
         {(view === "catalog" || view === "favorites") && (
-          <KatalogBukuPage staffMode={isStaff(user?.role)} mode={view} books={view === "favorites" ? favorites : catalog} category={category} setCategory={setCategory} query={query} setQuery={setQuery} busy={busy} loading={loading} favoritesSet={favoritesSet} toggleFavorite={toggleFavorite} onDetails={openBookDetail} onBorrow={user && isStaff(user.role) ? undefined : requestLoan}
+          <KatalogBukuPage mode={view} books={view === "favorites" ? favorites : catalog} category={category} setCategory={setCategory} query={query} setQuery={setQuery} busy={busy} loading={loading} favoritesSet={favoritesSet} toggleFavorite={toggleFavorite} onDetails={openBookDetail} onBorrow={user && isStaff(user.role) ? undefined : requestLoan}
           onBrowseCatalog={() => {setQuery("");setCategory("Semua");setView("catalog");}} />
         )}
 
@@ -303,7 +299,7 @@ export default function AppPages({ state, loginAuthActions, manajemenBukuActions
           <OwnerLoansPage onBack={() => setView("owner-dashboard")} onOpenFines={() => setView("fines")} />
         )}
         {view === "loans" && user && user.role !== "owner" && !setupRequired && (
-          <PeminjamanBukuPage user={user} focusLoanId={selectedLoanId} onBrowse={()=>setView("catalog")} onClearFocus={()=>setSelectedLoanId(null)} onOpenFines={(loanId)=>{setSelectedLoanId(null);setBillingFocusId(loanId??null);setView("fines");}} refresh={async () => {
+          <PeminjamanBukuPage user={user} focusLoanId={selectedLoanId} onOpenFines={() => setView("fines")} refresh={async () => {
             await loadCatalog();
             if (isStaff(user.role)) await loadAdmin();
           }} />
@@ -311,7 +307,7 @@ export default function AppPages({ state, loginAuthActions, manajemenBukuActions
 
         {/* Billing and merchant setup have separate views AND browser URLs. */}
         {view === "fines" && user && !setupRequired && (
-          <FinesPage user={user} focusLoanId={billingFocusId} onCirculation={() => setView("loans")}
+          <FinesPage user={user} onCirculation={() => setView("loans")}
             onQrisSettings={() => setView("qris-settings")}/>
         )}
         {view === "qris-settings" && user?.role === "owner" && !setupRequired && (
@@ -334,7 +330,7 @@ export default function AppPages({ state, loginAuthActions, manajemenBukuActions
         )}
 
         {view === "racks" && isStaff(user?.role) && (
-          <RakBukuPage books={catalog} onOpenCatalog={() => setView("catalog")} onOpenDigital={() => setView("favorites")} onAddBook={() => {if(user?.role === "owner"){startAdd();setView("admin");}else{setView("admin-proposals");}}} canSeedDemo={user?.role === "owner"} uploadingId={uploadingId} onUploadCover={user?.role==="owner"?changeExistingCover:undefined} />
+          <RakBukuPage books={catalog} onOpenCatalog={() => setView("catalog")} onOpenDigital={() => setView("favorites")} onAddBook={() => {if(user?.role === "owner"){startAdd();setView("admin");}else{setView("admin-proposals");}}} canSeedDemo={user?.role === "owner"} />
         )}
         {view === "labels" && isStaff(user?.role) && (
           <QrLabelsPage />
