@@ -34,7 +34,7 @@ assert.match(backend, /Asia\/Jakarta/);
 assert.match(backend, /top_books: topBooks\.results/);
 assert.match(worker, /ownerAnalyticsRoute\(request, env, user\)/);
 assert.match(worker, /bookWrite && user\.role !== "owner"/);
-assert.match(header, /if \(role === "owner"\)[\s\S]*"Tambah & Kelola Buku"[\s\S]*"admin"/);
-assert.match(header, /"Grafik Peminjaman"/);
+assert.match(header, /if \(role === "owner"\)[\s\S]*"Manajemen buku"[\s\S]*"admin"/);
+assert.match(header, /"Laporan peminjaman"/);
 
 console.log("PASS: analytics visible to Owner only, Admin operational, and book catalog mutations restricted by Worker.");

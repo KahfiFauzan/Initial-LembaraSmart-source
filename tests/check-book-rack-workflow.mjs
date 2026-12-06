@@ -16,7 +16,7 @@ const bookManager=read("src/features/ManajemenBuku/ManajemenBukuPage.tsx");
 const proposals=read("src/features/Admin/AdminBookProposals.tsx");
 
 assert.match(types, /"owner-reports"/);
-assert.match(header, /Grafik Peminjaman"[\s\S]*"owner-reports"/);
+assert.match(header, /Laporan peminjaman"[\s\S]*"owner-reports"/);
 assert.match(pages, /view === "owner-reports" && user\?\.role === "owner"/);
 assert.doesNotMatch(admin,/owner-reports|OwnerAnalyticsPanel|OwnerReportsPage/);
 assert.match(owner, /LibraryWorkflowGuide role="owner"/);
@@ -24,7 +24,7 @@ assert.match(admin, /LibraryWorkflowGuide role="admin"/);
 assert.match(guide, /onAddBook/);
 assert.match(guide, /Tambah buku dulu/);
 assert.match(guide, /Rak Fisik adalah lokasi buku asli/);
-assert.match(guide, /Lihat Grafik Peminjaman/);
+assert.match(guide, /Lihat Laporan peminjaman/);
 assert.match(reports, /OwnerAnalyticsPanel/);
 assert.match(chart, /"daily".*"weekly".*"monthly".*"yearly"/s);
 assert.match(chart, /owner-analytics-table/);

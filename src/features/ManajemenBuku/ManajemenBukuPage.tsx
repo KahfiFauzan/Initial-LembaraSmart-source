@@ -56,7 +56,7 @@ export default function ManajemenBukuPage({adminBooks,busy,uploadingId,formOpen,
         </div>
        </section>
        <section className="ls-inventory-field-section"><h2>Inventaris fisik</h2><div className="ls-inventory-field-grid">
-         <label>Stok tersedia<Input required type="number" min={0} max={10000} step={1} value={bookForm.stock} onChange={event=>setBookForm({...bookForm,stock:Number(event.target.value)})}/></label>
+         <label>Jumlah eksemplar fisik (stok tersedia)<Input required type="number" min={0} max={10000} step={1} value={bookForm.stock} onChange={event=>setBookForm({...bookForm,stock:Number(event.target.value)})}/></label>
          <label>Jumlah halaman <small>(opsional)</small><Input type="number" min={1} max={10000} step={1} value={bookForm.page_count??""} onChange={event=>setBookForm({...bookForm,page_count:event.target.value===""?null:Number(event.target.value)})}/></label>
          <label className="ls-inventory-full">Harga buku tercatat (Rp) <small>(opsional)</small><Input type="number" min={1000} max={100000000} step={1} placeholder="120000" value={bookForm.replacement_price_idr??""} onChange={event=>setBookForm({...bookForm,replacement_price_idr:event.target.value===""?null:Number(event.target.value)})}/><small>Harga pembelian asli; bukan nominal kompensasi otomatis.</small></label>
        </div></section>
