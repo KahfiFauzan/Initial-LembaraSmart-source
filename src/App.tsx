@@ -24,10 +24,12 @@ export default function App() {
     <div className="site">
       <SiteHeader
         user={state.user}
+        books={state.catalog}
+        onBook={book=>{state.setAuthMode(null);state.setForgotOpen(false);peminjamanBukuActions.openBookDetail(book);}}
+        onNavigate={view=>{state.setAuthMode(null);state.setForgotOpen(false);state.resetMessages();state.setSelectedLoanId(null);state.setView(view);window.scrollTo({top:0,behavior:"instant"});}}
         setupRequired={state.setupRequired}
         view={state.view}
         busy={state.busy}
-        setView={state.setView}
         setFormOpen={state.setFormOpen}
         onLogin={() => {
           state.resetMessages();

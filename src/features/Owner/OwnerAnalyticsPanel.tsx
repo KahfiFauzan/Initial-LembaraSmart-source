@@ -60,6 +60,8 @@ const localTimestamp = (value: string) => {
 };
 
 function BorrowingChart({ series, period }: { series: Bucket[]; period: Period }) {
+  const [selected,setSelected]=useState<string|null>(null);
+  const active=series.find(point=>point.key===selected)??series.at(-1);
   const peak = Math.max(0, ...series.map(item => item.count));
   const step = Math.max(1, Math.ceil(peak/4));
   const max = step*4;
@@ -67,7 +69,8 @@ function BorrowingChart({ series, period }: { series: Bucket[]; period: Period }
   const each = width / Math.max(series.length,1);
   const barW = Math.min(48,each * 0.62);
   return <figure className="owner-analytics-plot">
-    <svg viewBox="0 0 900 224" role="img"
+    <div className="ls-chart-inspector" aria-live="polite"><span>{active?dateLabel(active.key,period):"Tidak ada data"}</span><strong>{active?qty(active.count):"—"} <small>buku diserahkan</small></strong></div>
+    <svg viewBox="0 0 900 224" role="group"
       aria-label={`Grafik jumlah buku yang diserahkan dalam ${MODES.find(mode => mode.key === period)?.description}. ${series.map(x => dateLabel(x.key,period) + ": " + x.count).join(", ")}`}>
       {[0,.25,.5,.75,1].map(tick => {
         const y = plotY + plotH - tick * plotH;
@@ -80,10 +83,11 @@ function BorrowingChart({ series, period }: { series: Bucket[]; period: Period }
         const barHeight = point.count / max * plotH;
         const x = plotX + index * each + (each - barW) / 2;
         const y = plotY + plotH - barHeight;
-        return <g key={point.key}>
+        return <g key={point.key} className={"ls-chart-point"+(active?.key===point.key?" is-active":"")} role="button" tabIndex={0} aria-label={dateLabel(point.key,period)+": "+point.count+" buku"} aria-pressed={active?.key===point.key} onMouseEnter={()=>setSelected(point.key)} onFocus={()=>setSelected(point.key)} onClick={()=>setSelected(point.key)} onKeyDown={event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();setSelected(point.key);}}}>
+          <rect className="ls-chart-hit" x={plotX+index*each} y={plotY} width={each} height={plotH+35} rx="3" fill="transparent"/>
           <title>{dateLabel(point.key,period)}: {point.count} buku dipinjam</title>
           {point.count > 0 && <rect x={x} y={y} width={barW} height={Math.max(2,barHeight)}
-            rx="2" fill="var(--ls-blue)" />}
+            rx="2" fill="var(--ls-blue)" className="ls-chart-bar" />}
           <text x={x + barW / 2} y={Math.max(16,y - 7)} fontSize="11"
             textAnchor="middle" fill="var(--ls-navy)" fontWeight="700">{point.count || ""}</text>
           <text x={x + barW / 2} y={192} fill="var(--ls-muted)" fontSize={period === "daily" ? "12" : "10"}
@@ -159,7 +163,7 @@ export default function OwnerAnalyticsPanel() {
           </div>
         </header>
         <p className="owner-analytics-period">{MODES.find(mode => mode.key === period)?.description}</p>
-        <BorrowingChart series={data.trends[period]} period={period} />
+        <BorrowingChart key={period} series={data.trends[period]} period={period} />
         <div className="owner-analytics-table-wrap">
           <div className="owner-analytics-table-head">
             <strong>Rincian peminjaman · {MODES.find(mode => mode.key === period)?.label}</strong>

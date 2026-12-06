@@ -1,4 +1,6 @@
+import {useState} from "react";
 import BookCover from "./BookCover";
+import BookQuickPreview from "./BookQuickPreview";
 import ArrowIcon from "../ui/ArrowIcon";
 import type { Book } from "../../shared/types";
 import "./BookCard.css";
@@ -14,12 +16,14 @@ type Props = {
 };
 
 export default function BookCard({ book, saved, busy, onSave, onDetails, onBorrow, compact = false }: Props) {
+  const [previewOpen,setPreviewOpen]=useState(false);
   return (
     <article className={`ls-book-card${compact ? " ls-book-card--compact" : ""}`}>
       <div className="ls-book-art">
-        <button className="ls-book-open" type="button" onClick={() => onDetails(book)}
-          aria-label={`Lihat detail buku ${book.title}`}>
+        <button className="ls-book-open" type="button" onClick={() => setPreviewOpen(true)}
+          aria-label={`Pratinjau ${book.title}`}>
           <BookCover book={book} />
+          <span className="ls-book-preview-hint" aria-hidden="true">Pratinjau</span>
         </button>
         <button
           className={`ls-book-save${saved ? " is-saved" : ""}`}
@@ -56,6 +60,7 @@ export default function BookCard({ book, saved, busy, onSave, onDetails, onBorro
           </button>
         )}
       </div>
+      {previewOpen&&<BookQuickPreview book={book} saved={saved} busy={busy} onSave={onSave} onDetails={onDetails} onBorrow={onBorrow} onDismiss={()=>setPreviewOpen(false)}/>}
     </article>
   );
 }

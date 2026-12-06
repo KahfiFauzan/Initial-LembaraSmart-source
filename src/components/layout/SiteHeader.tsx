@@ -1,5 +1,6 @@
-import { useEffect, useRef } from "react";
-import type { User, View } from "../../shared/types";
+import { useEffect, useRef, useState } from "react";
+import CommandPalette,{type CommandItem} from "./CommandPalette";
+import type { Book, User, View } from "../../shared/types";
 import { isStaff } from "../../shared/types";
 import ThemeSwitch from "../../theme/ThemeSwitch";
 import NotificationBell from "../../features/Notifikasi/NotificationBell";
@@ -7,10 +8,12 @@ import "./SiteHeader.css";
 
 type Props = {
   user: User | null;
+  books: Book[];
+  onBook:(book:Book)=>void;
+  onNavigate:(view:View)=>void;
   setupRequired: boolean;
   view: View;
   busy: boolean;
-  setView: (view: View) => void;
   setFormOpen: (value: boolean) => void;
   onLogin: () => void;
   onLogout: () => void;
@@ -21,8 +24,9 @@ type Props = {
 type NavItem = { label: string; view: View; login?: boolean; accessibility?: string; mobileHideForStaff?: boolean };
 
 export default function SiteHeader({
-  user, setupRequired, view, busy, setView, setFormOpen, onLogin, onLogout, onProfile, onViewLoan
+  user, books, onBook, onNavigate, setupRequired, view, busy, setFormOpen, onLogin, onLogout, onProfile, onViewLoan
 }: Props) {
+  const [commandOpen,setCommandOpen]=useState(false);
   const moreMenu = useRef<HTMLDetailsElement>(null);
   const staff = isStaff(user?.role);
   const dashboard: NavItem[] = user?.role === "owner"
@@ -73,9 +77,22 @@ export default function SiteHeader({
     if (moreMenu.current) moreMenu.current.open = false;
     if (requiresLogin && !user) { onLogin(); return; }
     if (page === "admin") setFormOpen(false);
-    setView(page);
+    onNavigate(page);
   };
 
+  useEffect(()=>{
+    const shortcut=(event:globalThis.KeyboardEvent)=>{
+      if(!setupRequired&&!busy&&(event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="k"&&!event.altKey){
+        if(document.querySelector("dialog[open]")&&!commandOpen)return;
+        event.preventDefault();setCommandOpen(value=>!value);
+      }
+    };
+    window.addEventListener("keydown",shortcut);
+    return ()=>window.removeEventListener("keydown",shortcut);
+  },[setupRequired,busy,commandOpen]);
+  const commands:CommandItem[]=[...primary,...more].map(item=>({id:item.view,label:item.accessibility??item.label,hint:item.view===view?"Halaman saat ini":"Buka "+item.label,group:"Halaman",action:()=>goTo(item.view,item.login)}));
+  if(user)commands.push({id:"profile",label:"Profil & keamanan",hint:"Pengaturan akun",group:"Halaman",action:onProfile});
+  for(const book of books)if(!book.archived_at)commands.push({id:"book-"+book.id,label:book.title,hint:book.author,search:book.isbn+" "+book.category,group:"Buku",action:()=>onBook(book)});
   const moreIsActive = more.some(item => item.view === view);
   return (
     <header className="header">
@@ -126,6 +143,7 @@ export default function SiteHeader({
         </nav>}
 
         <div className="account">
+          {!setupRequired&&<button type="button" className="ls-command-trigger" aria-label="Pencarian cepat" aria-keyshortcuts="Control+k Meta+k" title="Cari halaman atau buku (Ctrl+K)" disabled={busy} onClick={()=>setCommandOpen(true)}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><kbd>Ctrl K</kbd></button>}
           <ThemeSwitch />
           {user && !setupRequired && <NotificationBell userId={user.id} onViewLoan={onViewLoan} />}
           {user ? (
@@ -165,6 +183,7 @@ export default function SiteHeader({
           )}
         </div>
       </div>
+      {commandOpen&&!setupRequired&&<CommandPalette items={commands} onDismiss={()=>setCommandOpen(false)}/>}
     </header>
   );
 }

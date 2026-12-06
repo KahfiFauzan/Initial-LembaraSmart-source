@@ -1,4 +1,5 @@
 /** Page composition. Each screen owns its own UI in src/features/. */
+import ActionToast from "../components/ui/ActionToast";
 import { isStaff, staffDashboardView } from "../shared/types";
 import LoginAuth from "../features/LoginAuth/LoginAuth";
 import KatalogBukuPage from "../features/KatalogBuku/KatalogBukuPage";
@@ -100,6 +101,7 @@ export default function AppPages({ state, loginAuthActions, manajemenBukuActions
     preview,
     setError,
     selectedLoanId,
+    setSelectedLoanId,
     loadCatalog,
     borrowBook,
     setBorrowBook
@@ -120,8 +122,10 @@ export default function AppPages({ state, loginAuthActions, manajemenBukuActions
     ? catalog.find(book => book.id === detailBook.id) || detailBook
     : null;
 
+  const favoriteToast=message==="Ditambahkan ke favorit."||message==="Dihapus dari favorit.";
   return (
     <>
+      {favoriteToast&&<ActionToast message={message} onClear={setMessage}/>}
       <main className="main">
         {setupRequired && user ? (
           <AccountSetup user={user} onComplete={() => {
@@ -137,7 +141,7 @@ export default function AppPages({ state, loginAuthActions, manajemenBukuActions
           }} />
         ) : (<>
 
-        {message && (
+        {message && !favoriteToast && (
           <div
             className="alert alert-success"
             role="status"
@@ -245,6 +249,9 @@ export default function AppPages({ state, loginAuthActions, manajemenBukuActions
 
         {view === "home" && (
           <BerandaPage
+            user={user}
+            onSearch={text=>{setQuery(text);setCategory("Semua");setView("catalog");}}
+            onFavorites={()=>{setQuery("");setCategory("Semua");setView("favorites");}}
             books={catalog}
             favoritesSet={favoritesSet}
             busy={busy}
@@ -273,7 +280,7 @@ export default function AppPages({ state, loginAuthActions, manajemenBukuActions
           <OwnerReportsPage onBack={() => setView("owner-dashboard")} />
         )}
         {view === "admin-dashboard" && user?.role === "admin" && !setupRequired && (
-          <AdminDashboardPage user={user} onGo={setView} />
+          <AdminDashboardPage user={user} onGo={setView} onOpenLoan={id=>{setSelectedLoanId(id);setView("loans");window.scrollTo({top:0,behavior:"instant"});}} />
         )}
 
         {view === "admin-proposals" && user?.role === "admin" && !setupRequired && <AdminBookProposals />}

@@ -282,3 +282,8 @@
   .header .nav>button{padding:11px 6px}
   .header .nav-more summary{padding:11px 6px}
 }
+
+/* Search utility is compact on small screens; keep the original horizontal header. */
+@media(min-width:1221px){.header .header-inner{column-gap:14px}.header .nav{gap:2px}.header .nav>button{padding-inline:8px}.header .nav-more summary{padding-inline:8px}}
+@media(max-width:480px){.header .brand{width:128px}.header .account{gap:4px}.header .header-inner{padding-inline:12px}}
+@media(max-width:350px){.header .brand{width:110px}.header .account .ls-command-trigger{width:31px;min-height:36px}.header .account .ls-theme-switch{width:36px;min-width:36px}}

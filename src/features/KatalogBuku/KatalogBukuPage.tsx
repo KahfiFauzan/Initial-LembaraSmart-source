@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import BookCard from "../../components/books/BookCard";
+import BookSkeleton from "../../components/books/BookSkeleton";
 import ArrowIcon from "../../components/ui/ArrowIcon";
 import { CATEGORIES } from "../../shared/types";
 import type { Book } from "../../shared/types";
@@ -69,7 +70,7 @@ export default function KatalogBukuPage({ mode, books, favoritesSet, category, s
         </div>
       </div>
       {loading ? (
-        <div className="catalog-empty" role="status"><h2>Sedang menyiapkan koleksi...</h2><p>Data buku sedang diambil dari perpustakaan.</p></div>
+        <BookSkeleton/>
       ) : filtered.length === 0 ? (
         <div className="catalog-empty"><h2>{!catalogMode && books.length === 0 ? "Rak Digital masih kosong." : catalogMode && books.length === 0 ? "Katalog belum tersedia." : "Buku belum ditemukan."}</h2>
         <p>{!catalogMode && books.length === 0 ? "Simpan buku dari katalog dengan ikon bookmark. Setelah disimpan, bukunya tampil di sini." : catalogMode && books.length === 0 ? "Petugas belum menambahkan buku ke katalog." : "Coba kata kunci lain atau lihat semua kategori."}</p>
