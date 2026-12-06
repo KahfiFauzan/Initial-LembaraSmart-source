@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import CommandPalette,{type CommandItem} from "./CommandPalette";
 import type { Book, User, View } from "../../shared/types";
-import { isStaff } from "../../shared/types";
+import { isStaff, staffDashboardView } from "../../shared/types";
 import ThemeSwitch from "../../theme/ThemeSwitch";
 import NotificationBell from "../../features/Notifikasi/NotificationBell";
 import "./SiteHeader.css";
@@ -29,38 +29,46 @@ export default function SiteHeader({
   const [commandOpen,setCommandOpen]=useState(false);
   const moreMenu = useRef<HTMLDetailsElement>(null);
   const staff = isStaff(user?.role);
-  const dashboard: NavItem[] = user?.role === "owner"
-    ? [{ label: "Dashboard", accessibility: "Dashboard Owner", view: "owner-dashboard" }]
-    : user?.role === "admin"
-      ? [{ label: "Dashboard", accessibility: "Dashboard Admin", view: "admin-dashboard" }]
-      : [];
-
-  const primary: NavItem[] = [
-    ...dashboard,
-    { label: "Beranda", view: "home", mobileHideForStaff: staff },
-    { label: "Buku", accessibility: "Jelajahi Buku", view: "catalog" },
-    { label: user?.role === "owner" ? "Pantau Pinjaman" : user?.role === "admin" ? "Layanan Peminjaman" : "Pinjaman Saya",
-      accessibility: user?.role === "owner" ? "Pantau seluruh pinjaman anggota" : user?.role === "admin" ? "Layanan peminjaman dan pengembalian buku" : "Pinjaman Saya",
-      view: "loans", login: true },
+  const homeView:View=user?staffDashboardView(user.role):"home";
+  const primary:NavItem[]=user?.role==="owner"?[
+    {label:"Dashboard",accessibility:"Dashboard Owner",view:"owner-dashboard"},
+    {label:"Koleksi",accessibility:"Tambah & Kelola Buku",view:"admin"},
+    {label:"Persetujuan",accessibility:"Persetujuan buku",view:"owner-approvals"}
+  ]:user?.role==="admin"?[
+    {label:"Dashboard",accessibility:"Dashboard Admin",view:"admin-dashboard"},
+    {label:"Layanan",accessibility:"Layanan peminjaman dan pengembalian buku",view:"loans"},
+    {label:"Pengajuan",accessibility:"Pengajuan buku",view:"admin-proposals"}
+  ]:user?.role==="user"?[
+    {label:"Beranda",accessibility:"Dashboard Anggota",view:"member-dashboard"},
+    {label:"Buku",accessibility:"Jelajahi Buku",view:"catalog"},
+    {label:"Pinjaman Saya",view:"loans",login:true},
+    {label:"Rak Digital",accessibility:"Rak Digital Saya",view:"favorites",login:true}
+  ]:[
+    { label: "Beranda", view:"home"},
+    { label: "Buku", accessibility:"Jelajahi Buku",view:"catalog"}
   ];
-  const more: NavItem[] = [
-    { label: staff ? "Denda & Pembayaran" : "Tagihan & Denda Saya", view: "fines", login: true },
-    { label: "Rak Digital Saya", view: "favorites", login: true },
-    ...(staff ? [
-      { label: "Rak Fisik (lokasi buku)", view: "racks" as View },
-      { label: "QR & Label", view: "labels" as View },
-      { label: "Kasus buku", view: "incidents" as View },
-    ] : []),
-    ...(user?.role === "admin" ? [
-      { label: "Pengajuan buku", view: "admin-proposals" as View },
-    ] : []),
-    ...(user?.role === "owner" ? [
-      { label: "Pengaturan QRIS Statis", view: "qris-settings" as View },
-      { label: "Grafik Peminjaman", view: "owner-reports" as View },
-      { label: "Tambah & Kelola Buku", view: "admin" as View },
-      { label: "Tim & Akses", view: "owner" as View },
-      { label: "Persetujuan buku", view: "owner-approvals" as View },
-    ] : []),
+  const more: NavItem[] = user?.role === "owner"?[
+    {label:"Grafik Peminjaman",view:"owner-reports"},
+    {label:"Pantau Pinjaman",view:"loans"},
+    {label:"Denda & Pembayaran",view:"fines"},
+    {label:"Kasus buku",view:"incidents"},
+    {label:"Rak Fisik (lokasi buku)",view:"racks"},
+    {label:"QR & Label",view:"labels"},
+    {label:"Tim & Akses",view:"owner"},
+    {label:"Pengaturan QRIS Statis",view:"qris-settings"},
+    {label:"Katalog buku",view:"catalog"}
+  ]:user?.role === "admin"?[
+    {label:"Denda & Pembayaran",view:"fines"},
+    {label:"Kasus buku",view:"incidents"},
+    {label:"Rak Fisik (lokasi buku)",view:"racks"},
+    {label:"QR & Label",view:"labels"},
+    {label:"Katalog buku",view:"catalog"}
+  ]:user?.role==="user"?[
+    {label:"Tagihan & Denda Saya",view:"fines",login:true}
+  ]:[
+    {label:"Pinjaman Saya",view:"loans",login:true},
+    {label:"Rak Digital Saya",view:"favorites",login:true},
+    {label:"Tagihan & Denda Saya",view:"fines",login:true}
   ];
 
   useEffect(() => {
@@ -95,10 +103,10 @@ export default function SiteHeader({
   for(const book of books)if(!book.archived_at)commands.push({id:"book-"+book.id,label:book.title,hint:book.author,search:book.isbn+" "+book.category,group:"Buku",action:()=>onBook(book)});
   const moreIsActive = more.some(item => item.view === view);
   return (
-    <header className="header">
+    <header className="header" data-role={user?.role??"guest"}>
       <div className="header-inner">
-        <button className="brand" onClick={() => goTo("home")} type="button"
-          aria-label="LembaraSmart — kembali ke beranda">
+        <button className="brand" onClick={() => goTo(homeView)} type="button"
+          aria-label="LembaraSmart — kembali ke dashboard">
           <img className="brand-logo brand-logo--light" src="/lembarasmart-horizontal.svg" alt="LembaraSmart" />
           <img className="brand-logo brand-logo--dark" src="/lembarasmart-horizontal-dark.svg" alt="" aria-hidden="true" />
         </button>
@@ -108,7 +116,7 @@ export default function SiteHeader({
             <button key={item.view} type="button"
               className={[
                 view === item.view ? "nav-active" : "",
-                item.mobileHideForStaff ? "nav-staff-home" : "",
+
               ].filter(Boolean).join(" ")}
               aria-label={item.accessibility ?? item.label}
               aria-current={view === item.view ? "page" : undefined}
@@ -120,16 +128,14 @@ export default function SiteHeader({
           <details ref={moreMenu} className={`nav-more ${moreIsActive ? "nav-more-active" : ""}`}
             onKeyDown={(event) => { if (event.key === "Escape") moreMenu.current!.open = false; }}>
             <summary aria-label="Buka menu navigasi lainnya" aria-current={moreIsActive ? "page" : undefined}>
-              Lainnya
+              {staff?"Lainnya":"Menu"}
               <svg viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor"
                 strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
                 <path d="m5 7 5 5 5-5" />
               </svg>
             </summary>
             <div className="nav-more-panel">
-              <p className="nav-more-heading">{staff ? "PERPUSTAKAAN" : "NAVIGASI"}</p>
-              {staff && <button className="nav-more-mobile-home" type="button"
-                onClick={() => goTo("home")}>Beranda</button>}
+              <p className="nav-more-heading">{user?.role==="owner"?"Pengawasan & pengaturan":user?.role==="admin"?"Operasional":"Akun perpustakaan"}</p>
               {more.map(item => (
                 <button type="button" key={item.view}
                   className={view === item.view ? "is-current" : ""}

@@ -5,6 +5,7 @@ import LoginAuth from "../features/LoginAuth/LoginAuth";
 import KatalogBukuPage from "../features/KatalogBuku/KatalogBukuPage";
 import DetailBuku from "../features/KatalogBuku/DetailBuku";
 import BerandaPage from "../features/Beranda/BerandaPage";
+import MemberDashboardPage from "../features/Anggota/MemberDashboardPage";
 import SambutanAnggota from "../features/Beranda/SambutanAnggota";
 import ProfilAkunPage from "../features/ProfilAkun/ProfilAkunPage";
 import ManajemenBukuPage from "../features/ManajemenBuku/ManajemenBukuPage";
@@ -198,7 +199,7 @@ export default function AppPages({ state, loginAuthActions, manajemenBukuActions
             onVerified={async (account, setup, linked) => {
               setUser(account);
               setView((appViewFromPath(window.location.pathname) &&
-                isRoleAllowedOnView(appViewFromPath(window.location.pathname)!,account.role))
+                appViewFromPath(window.location.pathname)!=="home" && isRoleAllowedOnView(appViewFromPath(window.location.pathname)!,account.role))
                 ? appViewFromPath(window.location.pathname)! : staffDashboardView(account.role),
                 account.role);
               setSetupRequired(setup);
@@ -215,7 +216,7 @@ export default function AppPages({ state, loginAuthActions, manajemenBukuActions
         {registerEmail && !user && (
           <VerifyRegistration email={registerEmail} delivery={registrationDelivery} onBack={() => {setRegisterEmail("");setRegistrationDelivery(null);setAuthMode("login");resetMessages();}} onVerified={async (account) => {
             setUser(account);setGoogleLinked(false);setRegisterEmail("");setRegistrationDelivery(null);setAuthForm({display_name:"",email:"",password:""});
-            await loadFavorites();setWelcomeMember(account);setView("home");setMessage(`Akun berhasil diverifikasi. Selamat datang, ${account.display_name}!`);
+            await loadFavorites();setWelcomeMember(account);setView("member-dashboard",account.role);setMessage(`Akun berhasil diverifikasi. Selamat datang, ${account.display_name}!`);
           }} />
         )}
 
@@ -225,7 +226,7 @@ export default function AppPages({ state, loginAuthActions, manajemenBukuActions
         )}
 
         {!authMode&&!forgotOpen&&!pendingLoginEmail&&!registerEmail&&(<>
-        {view === "home" && user && !setupRequired && welcomeMember?.id === user.id && (
+        {view === "member-dashboard" && user?.role==="user" && !setupRequired && welcomeMember?.id === user.id && (
           <SambutanAnggota member={user}
             onExplore={() => {setWelcomeMember(null);setQuery("");setCategory("Semua");setView("catalog");}}
             onFavorites={() => {setWelcomeMember(null);setQuery("");setCategory("Semua");setView("favorites");}}
@@ -243,33 +244,23 @@ export default function AppPages({ state, loginAuthActions, manajemenBukuActions
               resetMessages();
               setMessage("Password LembaraSmart berhasil diperbarui. Semua sesi lama sudah ditutup. Silakan login kembali.");
             }}
-            onBack={() => setView("home")}
+            onBack={() => setView(staffDashboardView(user.role))}
           />
         )}
 
-        {view === "home" && (
-          <BerandaPage
-            user={user}
-            onSearch={text=>{setQuery(text);setCategory("Semua");setView("catalog");}}
+        {view === "home" && !user && (
+          <BerandaPage books={catalog} favoritesSet={favoritesSet} busy={busy} loading={loading}
+            onExplore={()=>{setCategory("Semua");setQuery("");setView("catalog");}}
+            onLoans={()=>{resetMessages();setAuthMode("login");setMessage("Masuk terlebih dahulu untuk melihat pinjaman.");}}
+            onBorrow={requestLoan} onDetails={openBookDetail} onFavorite={toggleFavorite}/>
+        )}
+        {view === "member-dashboard" && user?.role === "user" && !setupRequired && (
+          <MemberDashboardPage key={user.id} user={user} books={catalog} favorites={favorites} busy={busy} loading={loading}
+            onSearch={text=>{setQuery(text);setCategory("Semua");setView("catalog");window.scrollTo({top:0});}}
+            onExplore={()=>{setQuery("");setCategory("Semua");setView("catalog");}}
             onFavorites={()=>{setQuery("");setCategory("Semua");setView("favorites");}}
-            books={catalog}
-            favoritesSet={favoritesSet}
-            busy={busy}
-            loading={loading}
-            onExplore={(selectedCategory = "Semua") => {
-              setCategory(selectedCategory);
-              setQuery("");
-              setView("catalog");
-            }}
-            onLoans={() => {
-              if (user) setView("loans");
-              else { resetMessages(); setAuthMode("login"); setMessage("Masuk terlebih dahulu untuk melihat pinjaman."); }
-            }}
-            onBorrow={user && isStaff(user.role) ? undefined : requestLoan}
-            loanButtonLabel={user?.role === "owner" ? "Pantau pinjaman" : user?.role === "admin" ? "Layanan peminjaman" : "Pinjaman saya"}
-            onDetails={openBookDetail}
-            onFavorite={toggleFavorite}
-          />
+            onLoans={()=>{setSelectedLoanId(null);setView("loans");}}
+            onDetails={openBookDetail} onBorrow={requestLoan} onFavorite={toggleFavorite}/>
         )}
 
         {/* Separate pages, with independent layouts, loading and role guards. */}

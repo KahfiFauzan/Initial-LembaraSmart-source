@@ -135,7 +135,10 @@ export function useAppState() {
         return;
       }
       const route=appViewFromPath(path);
-      if(route==="detail"){
+      if(user&&!setupRequired&&(!route||route==="home")){
+        const fallback=staffDashboardView(user.role);
+        window.history.replaceState({lsView:fallback},"",browserPathForView(fallback,user.role));setViewState(fallback);
+      }else if(route==="detail"){
         const book=catalog.find(item=>item.id===bookIdFromPath(path));
         if(book){setDetailBook(book);setViewState("detail");}
         else setViewState("catalog");
@@ -163,7 +166,7 @@ export function useAppState() {
     }
   },[loading,user,authMode,forgotOpen,pendingLoginEmail,registerEmail]);
 
-  const [detailsBackView, setDetailsBackView] = useState<"home" | "catalog" | "favorites">("home");
+  const [detailsBackView, setDetailsBackView] = useState<"home" | "catalog" | "favorites" | "member-dashboard" | "admin-dashboard" | "owner-dashboard">("home");
   const [selectedLoanId, setSelectedLoanId] = useState<number | null>(null);
 
   const [message, setMessage] =
@@ -227,7 +230,7 @@ export function useAppState() {
           if(authModeFromPath(path)||forgotPasswordFromPath(path)){
             setAuthModeState(null);setForgotOpenState(false);
             setView(staffDashboardView(current.role),current.role);
-          }else if(requested&&isRoleAllowedOnView(requested,current.role)){
+          }else if(requested&&requested!=="home"&&isRoleAllowedOnView(requested,current.role)){
             if(requested==="detail"){
               const id=bookIdFromPath(path);
               const book=books.data?.find(item=>item.id===id);

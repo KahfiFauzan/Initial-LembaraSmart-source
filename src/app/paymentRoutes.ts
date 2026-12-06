@@ -7,7 +7,7 @@ export const LOGIN_PATH="/login";
 export const REGISTER_PATH="/daftar";
 export const FORGOT_PASSWORD_PATH="/lupa-password";
 const fixed:Record<Exclude<View,"loans"|"detail">,string>={
-  "home":"/","catalog":"/buku","favorites":"/rak-digital","profile":"/profil",
+  "home":"/","member-dashboard":"/anggota/dashboard","catalog":"/buku","favorites":"/rak-digital","profile":"/profil",
   "owner-dashboard":"/owner/dashboard","owner-reports":"/owner/laporan",
   "admin-dashboard":"/admin/dashboard","fines":FINE_PATH,
   "qris-settings":QRIS_SETTINGS_PATH,"racks":"/rak-fisik","labels":"/label-buku",
@@ -42,6 +42,7 @@ export function authModeFromPath(pathname:string):"login"|"register"|null{
 export const forgotPasswordFromPath=(pathname:string)=>norm(pathname)===FORGOT_PASSWORD_PATH;
 export function isRoleAllowedOnView(view:View,role:Role|undefined):boolean{
   switch(view){
+    case "member-dashboard":return role==="user";
     case "owner-dashboard":case "owner-reports":case "owner":
     case "admin":case "qris-settings":case "owner-approvals":return role==="owner";
     case "admin-dashboard":case "admin-proposals":return role==="admin";

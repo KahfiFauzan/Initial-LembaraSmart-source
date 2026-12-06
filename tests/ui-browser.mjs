@@ -29,7 +29,7 @@ const loans=[makeLoan(0,"active",now+day*3),makeLoan(1,"pending",null),makeLoan(
 const counts=[3,6,4,7,5,9,6];
 const analytics={timezone:"Asia/Jakarta",overview:{issued_today:6,issued_yesterday:9,issued_week:40,issued_prev_week:31,issued_month:145,issued_prev_month:130,issued_year:950,issued_prev_year:820,issued_all_time:1770,active_loans:2,pending_loans:1,overdue_loans:1,avg_loan_days:6,avg_actual_days:5},trends:{daily:counts.map((count,i)=>({key:new Date(now-(6-i)*day).toISOString().slice(0,10),count})),weekly:[{key:"2026-11-30",count:40}],monthly:[{key:"2026-12",count:40}],yearly:[{key:"2026",count:950}]},top_books:[],latest_books:[]};
 const copies=books.map(b=>({id:b.id,book_id:b.id,copy_number:1,copy_code:"LSB-"+String(b.id).padStart(6,"0"),title:b.title,author:b.author,isbn:b.isbn,rack_code:"A-01",rack_name:"Fiksi",rack_room:"Lantai 1",retired_at:null,borrowed:false}));
-const specs=[["user","/","Halo, Alya.",".ls-home-feature-grid .ls-book-card"],["user","/buku","Jelajahi koleksi",".catalog-grid .ls-book-card"],["admin","/admin/dashboard","Dashboard Admin",".admin-dashboard-queue-item"],["owner","/owner/dashboard","Dashboard Owner",".owner-analytics-plot svg"],["owner","/owner/kelola-buku","Manajemen Buku",".admin-row"],["owner","/profil","Profil & keamanan",".ls-profile-card"]];
+const specs=[["user","/anggota/dashboard","Halo, Alya.",".ls-home-feature-grid .ls-book-card"],["user","/buku","Jelajahi koleksi",".catalog-grid .ls-book-card"],["admin","/admin/dashboard","Dashboard Admin",".admin-dashboard-queue-item"],["owner","/owner/dashboard","Dashboard Owner",".owner-analytics-plot svg"],["owner","/owner/kelola-buku","Manajemen Buku",".admin-row"],["owner","/profil","Profil & keamanan",".ls-profile-card"]];
 const browser=await chromium.launch({headless:true});
 let passed=0;
 try{
@@ -67,14 +67,22 @@ try{
      await page.goto(origin+path,{waitUntil:"domcontentloaded"});
      await page.getByRole("heading",{name:heading,exact:true}).first().waitFor();
      await page.locator(selector).first().waitFor();
+     if(path.endsWith("/dashboard")){
+       await page.waitForURL(origin+path);assert.equal(await page.getByText("Jelajahi kategori",{exact:true}).count(),0);
+       const selectors={user:".ls-member-dashboard",admin:".admin-dashboard",owner:".owner-dashboard"};
+       assert.equal(await page.locator(selectors[role]).count(),1);
+       for(const [other,selector] of Object.entries(selectors))if(other!==role)assert.equal(await page.locator(selector).count(),0);
+       await page.goto(origin+"/");await page.waitForURL(origin+path);await page.getByRole("heading",{name:heading,exact:true}).first().waitFor();await page.locator(selector).first().waitFor();
+     }
      if(role==="user"||path.includes("kelola-buku")){
       const img=page.locator('.book-cover img[src="/edition-covers/9780735211292.jpg"]').first();
       await img.scrollIntoViewIfNeeded();
       await page.waitForFunction(()=>[...document.querySelectorAll('.book-cover img[src="/edition-covers/9780735211292.jpg"]')].some(img=>img.complete&&img.naturalWidth>1));
       if(path==="/buku"){for(const b of books){const art=page.locator('.book-cover img[src="/edition-covers/'+b.isbn+'.jpg"]').first();await art.scrollIntoViewIfNeeded();await art.evaluate(img=>img.decode());assert.ok(await art.evaluate(img=>img.naturalWidth>1));}}
      }
-     if(role==="user"&&path==="/"){
+     if(role==="user"&&path==="/anggota/dashboard"){
        await page.locator(".ls-member-priority").getByText("Lewat jatuh tempo",{exact:true}).waitFor();
+       await page.getByRole("button",{name:/Rak digitalku/}).click();assert.equal(await page.locator(".ls-home-feature-grid .ls-book-card").count(),2);await page.getByRole("button",{name:/Tersedia untuk dipinjam/}).click();
        await page.getByRole("searchbox",{name:"Cari buku di perpustakaan"}).fill("Clean Code");
        await page.getByRole("button",{name:"Cari buku",exact:true}).click();
        await page.waitForURL(origin+"/buku");

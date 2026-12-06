@@ -39,7 +39,7 @@ try{
   const {appViewFromPath,browserPathForView,authModeFromPath,
     forgotPasswordFromPath,bookIdFromPath,isRoleAllowedOnView}=routes;
   const expected=[
-    ["home",undefined,"/"],["catalog",undefined,"/buku"],
+    ["home",undefined,"/"],["member-dashboard","user","/anggota/dashboard"],["catalog",undefined,"/buku"],
     ["favorites",undefined,"/rak-digital"],
     ["profile","user","/profil"],["loans","user","/pinjaman"],
     ["loans","admin","/admin/peminjaman"],["loans","owner","/owner/pinjaman"],
@@ -65,6 +65,10 @@ try{
   assert.equal(authModeFromPath("/daftar/"),"register");
   assert.equal(forgotPasswordFromPath("/lupa-password"),true);
   assert.equal(appViewFromPath("/login"),null);
+  assert.equal(isRoleAllowedOnView("member-dashboard","user"),true);
+  assert.equal(isRoleAllowedOnView("member-dashboard","owner"),false);
+  assert.equal(isRoleAllowedOnView("member-dashboard","admin"),false);
+  assert.equal(isRoleAllowedOnView("member-dashboard",undefined),false);
   assert.equal(isRoleAllowedOnView("loans",undefined),false);
   assert.equal(isRoleAllowedOnView("loans","user"),true);
   assert.equal(isRoleAllowedOnView("owner-dashboard","user"),false);

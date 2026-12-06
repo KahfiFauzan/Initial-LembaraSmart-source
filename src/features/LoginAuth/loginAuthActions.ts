@@ -87,7 +87,7 @@ export function createLoginAuthActions(state: AppState) {
 
       setUser(result.user);
       setView((appViewFromPath(window.location.pathname) &&
-          isRoleAllowedOnView(appViewFromPath(window.location.pathname)!,result.user.role))
+          appViewFromPath(window.location.pathname)!=="home" && isRoleAllowedOnView(appViewFromPath(window.location.pathname)!,result.user.role))
           ? appViewFromPath(window.location.pathname)! : staffDashboardView(result.user.role),
           result.user.role);
       setSetupRequired(Boolean(result.setup_required));
@@ -147,7 +147,7 @@ export function createLoginAuthActions(state: AppState) {
         if (!result.user) throw new Error("Akun dari backend belum diterima.");
         setUser(result.user);
         setView((appViewFromPath(window.location.pathname) &&
-          isRoleAllowedOnView(appViewFromPath(window.location.pathname)!,result.user.role))
+          appViewFromPath(window.location.pathname)!=="home" && isRoleAllowedOnView(appViewFromPath(window.location.pathname)!,result.user.role))
           ? appViewFromPath(window.location.pathname)! : staffDashboardView(result.user.role),
           result.user.role);
         setWelcomeMember(result.new_account ? result.user : null);
