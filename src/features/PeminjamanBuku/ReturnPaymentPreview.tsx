@@ -6,6 +6,7 @@ import {idr} from "./memberTypes";
 import DefaultMerchantQris from "../Pembayaran/DefaultMerchantQris";
 import type {ReturnResult} from "./ReturnConditionDesk";
 import "./ReturnConditionDesk.css";
+import {Button} from "../../components/ui/button";
 
 type Props={receipt:ReturnResult;onOpenFines:()=>void;onDismiss:()=>void};
 
@@ -26,12 +27,12 @@ export default function ReturnPaymentPreview({receipt,onOpenFines,onDismiss}:Pro
         if(!active)return;
         const summary=bill.data??null;
         setFine(summary);
-        if(!summary||summary.balance_idr<=0)return;
+        if(!summary||summary.balance_idr<=0||summary.damage_review_pending||summary.pending_idr>0)return;
         const setting=await api<QrisSettings>("/api/library-qris");
         if(!active)return;
         const configured=setting as unknown as QrisSettings;
         setMerchant(configured);
-        if(!configured.experimental_amount_ready||summary.pending_idr>0)return;
+        if(!configured.experimental_amount_ready||summary.pending_idr>0||!["localhost","127.0.0.1","[::1]"].includes(window.location.hostname.toLowerCase()))return;
         try{
           const response=await api<QrisAmountPreview>(
             "/api/loans/"+receipt.loanId+"/qris-preview");
@@ -48,9 +49,9 @@ export default function ReturnPaymentPreview({receipt,onOpenFines,onDismiss}:Pro
     return()=>{active=false;};
   },[receipt.loanId,receipt.pendingOwner,receipt.condition]);
 
-  return <section className="ls-return-receipt" aria-label="Hasil pengembalian dan QRIS">
+  return <section className="ls-return-receipt ls-return-compact" aria-label="Hasil pengembalian dan QRIS">
     <div className="ls-return-receipt-top">
-      <div><span>PENGEMBALIAN / HASIL PEMERIKSAAN</span>
+      <div>
         <h3>{receipt.title}</h3>
         <p>Transaksi #{receipt.loanId}</p></div>
       <button type="button" className="ls-flow-secondary" onClick={onDismiss}>Tutup</button>
@@ -74,8 +75,8 @@ export default function ReturnPaymentPreview({receipt,onOpenFines,onDismiss}:Pro
             fine.pending_idr>0?<p className="ls-flow-warning">
               Ada laporan pembayaran menunggu pemeriksaan merchant.
               QR baru ditahan untuk mencegah pembayaran ganda.</p>:
-            <div className="ls-return-qr-showcase">
-              {preview?<div className="ls-return-generated">
+            fine.damage_review_pending?<p className="ls-flow-warning">Menunggu persetujuan Owner.</p>:<div className="ls-return-qr-showcase">
+              {preview?<details className="ls-ops-help"><summary>Pratinjau nominal (mode uji, bukan pembayaran nyata)</summary><div className="ls-return-generated">
                 <span>QR DENGAN NOMINAL OTOMATIS — MODE UJI</span>
                 <strong>{idr(preview.amount_idr)}</strong>
                 <div className="ls-return-svg"><QRCodeSVG
@@ -85,10 +86,10 @@ export default function ReturnPaymentPreview({receipt,onOpenFines,onDismiss}:Pro
                 <p>Nominal disisipkan otomatis dari tagihan D1.
                   <b> Ini bukan QRIS dinamis resmi GoPay</b> dan penerimaan pembayaran
                   tidak dijamin. Jangan kirim transfer nyata menggunakan QR mode uji.</p>
-              </div>:
+              </div></details>:
                 <p className="ls-flow-warning">{error||
                   "Pratinjau nominal belum tersedia. Gunakan QRIS statis asli."}</p>}
-              <details className="ls-return-static">
+              {fine.test_duration_minutes!==2&&<details className="ls-return-static" open>
                 <summary>QRIS statis asli (untuk pembayaran dengan nominal manual)</summary>
                 {merchant?.using_default?<DefaultMerchantQris/>:
                   merchant?.image_data_url?<img src={merchant.image_data_url}
@@ -96,15 +97,15 @@ export default function ReturnPaymentPreview({receipt,onOpenFines,onDismiss}:Pro
                     <p>Owner belum memasang QRIS merchant yang valid.</p>}
                 <p>Masukkan secara manual nominal <b>{idr(fine.balance_idr)}</b>
                   di aplikasi pembayaran sebelum mengonfirmasi transfer.</p>
-              </details>
+              </details>}
             </div>}
         </>:error?<p className="ls-flow-error">{error}</p>:
           <p className="ls-flow-warning">Tagihan belum tersedia. Periksa Denda &amp; Pembayaran.</p>
     }
     <div className="ls-return-receipt-actions">
-      <button type="button" className="ls-flow-primary" onClick={onOpenFines}>
+      <Button type="button" onClick={onOpenFines}>
         Buka Denda &amp; Pembayaran
-      </button>
+      </Button>
       <small>QR bukan bukti lunas. Petugas tetap wajib memeriksa mutasi
         GoPay Merchant sebelum memverifikasi pembayaran.</small>
     </div>

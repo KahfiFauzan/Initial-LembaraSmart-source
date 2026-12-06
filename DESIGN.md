@@ -27,3 +27,10 @@ Run npm install to regenerate the lockfile for the new UI dependencies, then npm
 - Book incidents: late/damaged/lost views, filter open/closed incidents, details and actual per-loan QRIS. The dedicated payment page remains the verification authority; test QRIS is clearly separated.
 - Book management: preserve the metadata editor; add search and status filtering and compact rows.
 - Owner loan monitoring and payment claims now use filterable tables and transaction details. Merchant settlement confirmation remains mandatory. Pending payment claims suppress new payment actions until reviewed.
+
+## Borrowing and billing workspace
+- References: https://tailgrids.com/blog/shadcn-alternatives and https://mantine.dev/core/app-shell/ . Use concise operational patterns, not another UI dependency. Use native controls and existing shadcn/Radix wrappers.
+- Members: book-cover list, capacity indicator based on active and pending records, compact top tabs, separate QR membership dialog, detailed loan dialog with explicit cancellation, and direct links to the selected bill.
+- Staff: single-member lookup, separate scan dialog (camera/image/USB), service queue, one selected loan, explicit matching of physical copy before issue; normal/damaged/lost returns share a single inspection form. Cash compensation settlement is handled by Cases; physical replacement remains in circulation.
+- Billing: server-calculated balances, clear status filters, no invented totals while data is missing, staff payment claim queue and on-demand loan lookup. Bill detail precedes payment; verified merchant settlement remains mandatory. Local preview is not a real payment method. Hide real QR for 2-minute dummy transactions in the new borrower and return screens.
+- Existing D1 data, routes, loan limits, fee rules and payment endpoints are unchanged. No new package added in this revision. Test keyboard navigation, camera permission, image/USB scan, phone widths, expired 2-minute trial, approval-pending state, rejected and verified claims, original-book replacement, and network failures.

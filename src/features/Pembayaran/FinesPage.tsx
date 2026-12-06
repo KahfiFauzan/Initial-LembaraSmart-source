@@ -8,10 +8,11 @@ import LibraryFines from "../PeminjamanBuku/LibraryFines";
 import MemberLoanTabs from "../PeminjamanBuku/MemberLoanTabs";
 import "../PeminjamanBuku/PeminjamanBukuPage.css";
 import "./FinesPage.css";
+import "../PeminjamanBuku/LoanWorkspace.css";
 
 /** Dedicated /denda feature, separate from borrowing and QR label scans. */
-export default function FinesPage({user,onCirculation,onQrisSettings}:{
-  user:User;onCirculation:()=>void;onQrisSettings:()=>void;
+export default function FinesPage({user,onCirculation,onQrisSettings,focusLoanId}:{
+  focusLoanId?:number|null;user:User;onCirculation:()=>void;onQrisSettings:()=>void;
 }) {
   const staff=isStaff(user.role);
   const [loans,setLoans]=useState<Loan[]>([]);
@@ -27,13 +28,13 @@ export default function FinesPage({user,onCirculation,onQrisSettings}:{
   },[staff]);
 
   useEffect(()=>{void load();},[load]);
-  return <section className="ls-ops ls-fines-page ls-circulation-v2" aria-labelledby="ls-fines-page-title">
-    {!staff&&<MemberLoanTabs active="fines" onLoans={onCirculation} onFines={()=>void load()}/>}
-    <header className="ls-ops-heading"><div><h1 id="ls-fines-page-title">{staff?"Denda & Pembayaran":"Tagihan & Denda Saya"}</h1><p>{staff?"Cocokkan laporan pembayaran dengan mutasi merchant sebelum verifikasi.":"Pilih pinjaman untuk melihat tagihan dan cara membayar."}</p></div><div className="ls-ops-actions">
+  return <section className="ls-loan-workspace ls-fines-page" aria-labelledby="ls-fines-page-title">
+    <header className="ls-loan-title"><div><h1 id="ls-fines-page-title">{staff?"Denda & Pembayaran":"Tagihan & Denda Saya"}</h1><p>{staff?"Cocokkan laporan pembayaran dengan mutasi merchant sebelum verifikasi.":"Periksa saldo, laporan pembayaran, dan riwayat tagihanmu."}</p></div><div className="ls-loan-actions">
       {user.role==="owner"&&<Button variant="outline" onClick={onQrisSettings}>Pengaturan QRIS</Button>}
       <Button variant="outline" disabled={loading} onClick={()=>void load()}>{loading?"Memuat...":"Perbarui"}</Button></div>
     </header>
+    {!staff&&<MemberLoanTabs active="fines" onLoans={onCirculation} onFines={()=>void load()}/>}
     {error&&<p className="ls-ops-error" role="alert">{error}</p>}
-    {loading?<p className="ls-ops-hint">Memuat data tagihan...</p>:<LibraryFines user={user} loans={loans}/>}
+    {loading?<p className="ls-ops-hint">Memuat data tagihan...</p>:<LibraryFines key={user.id} user={user} loans={loans} focusLoanId={focusLoanId}/>}
   </section>;
 }
