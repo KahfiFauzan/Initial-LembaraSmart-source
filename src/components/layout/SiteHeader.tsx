@@ -21,7 +21,7 @@ export function navigationFor(role: User["role"]): NavGroup[] {
     { title: "Ringkasan", items: [{ label: "Dashboard", view: "owner-dashboard", icon: LayoutDashboard, accessibility: "Dashboard Owner" }, { label: "Laporan peminjaman", view: "owner-reports", icon: ChartNoAxesColumnIncreasing }] },
     { title: "Koleksi", items: [{ label: "Manajemen buku", view: "admin", icon: BookOpen }, { label: "Persetujuan buku", view: "owner-approvals", icon: ClipboardCheck }, { label: "Rak fisik", view: "racks", icon: LibraryBig }, { label: "QR & Label", view: "labels", icon: QrCode }] },
     { title: "Operasional", items: [{ label: "Pantau Pinjaman", view: "loans", icon: ArrowLeftRight }, { label: "Denda & Pembayaran", view: "fines", icon: CreditCard }, { label: "Kasus buku", view: "incidents", icon: CircleAlert }] },
-    { title: "Pengaturan", items: [{ label: "Tim & Akses", view: "owner", icon: Users }, { label: "Pengaturan QRIS", view: "qris-settings", icon: Settings2 }] },
+    { title: "Pengaturan", items: [{ label: "Tim & Akses", view: "owner", icon: Users }, { label: "Pengaturan QRIS Statis", view: "qris-settings", icon: Settings2 }] },
   ];
   if (role === "admin") return [
     { title: "Layanan", items: [{ label: "Dashboard", view: "admin-dashboard", icon: LayoutDashboard, accessibility: "Dashboard Admin" }, { label: "Layanan Peminjaman", view: "loans", icon: ArrowLeftRight }, { label: "Denda & Pembayaran", view: "fines", icon: CreditCard }, { label: "Kasus buku", view: "incidents", icon: CircleAlert }] },
