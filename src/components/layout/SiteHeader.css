@@ -210,11 +210,11 @@
 /* Clean v6 navigation: fixed utility area, compact primary links, grouped staff tools.
  * Overrides the legacy scrollable nav without hiding Owner or Admin actions. */
 .header .header-inner{max-width:1360px;display:grid;grid-template-columns:170px minmax(0,1fr) auto;
-  align-items:center;justify-content:space-between;column-gap:22px;row-gap:0;min-height:78px;padding:11px 24px}
+  align-items:center;justify-content:space-between;column-gap:22px;row-gap:0;min-height:68px;padding:8px 24px}
 .header .brand{width:170px;min-width:0;grid-column:1}
 .header .nav{grid-column:2;grid-row:1;display:flex;align-items:center;justify-content:center;
   min-width:0;width:100%;flex:none;gap:5px;overflow:visible;border:0;margin:0;white-space:nowrap}
-.header .nav>button{font-size:12px;font-weight:650;padding:13px 10px;min-height:43px;flex:none;border-bottom:2px solid transparent;
+.header .nav>button{font-size:13px;font-weight:600;padding:12px 10px;min-height:43px;flex:none;border-bottom:2px solid transparent;
   border-radius:0;line-height:1.25}
 .header .nav>button.nav-active{border-bottom-color:var(--ls-blue)}
 .header .account{grid-column:3;grid-row:1;min-width:0;flex-shrink:0;gap:9px;justify-self:end}
@@ -230,9 +230,9 @@
 .header .nav-more summary:focus-visible,.header .nav-more-panel button:focus-visible{
   outline:2px solid var(--ls-blue);outline-offset:2px}
 .header .nav-more-panel{position:absolute;right:0;top:calc(100% + 9px);z-index:65;display:flex;flex-direction:column;
-  width:230px;max-width:calc(100vw - 28px);padding:10px;overflow:visible;
-  background:var(--ls-paper);border:1px solid var(--ls-border);border-radius:11px;
-  box-shadow:0 15px 35px var(--ls-shadow)}
+  width:248px;max-width:calc(100vw - 28px);max-height:min(65vh,520px);padding:7px;overflow-y:auto;
+  background:var(--ls-paper);border:1px solid var(--ls-border);border-radius:7px;
+  box-shadow:0 8px 20px var(--ls-shadow)}
 .header .nav-more-heading{font-size:10px;letter-spacing:.12em;font-weight:800;color:var(--ls-blue);
   padding:7px 10px 9px;margin:0}
 .header .nav .nav-more-panel button{display:block;width:100%;text-align:left;background:transparent;color:var(--ls-navy);

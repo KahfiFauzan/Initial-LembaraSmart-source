@@ -50,12 +50,9 @@ export default function BookCard({ book, saved, busy, onSave, onDetails, onBorro
             {book.stock > 0 ? `${book.stock} tersedia` : "Sedang dipinjam"}
           </span>
         </div>
-        <button type="button" className="ls-book-details-link" onClick={() => onDetails(book)}>
-          Lihat detail <ArrowIcon size={16} />
-        </button>
         {onBorrow && !compact && (
           <button className="ls-book-borrow" type="button" onClick={() => onBorrow(book)} disabled={book.stock < 1 || busy}>
-            Ajukan peminjaman <ArrowIcon direction="right" size={16} />
+            Pinjam buku <ArrowIcon direction="right" size={16} />
           </button>
         )}
       </div>

@@ -44,9 +44,8 @@ export default function KatalogBukuPage({ mode, books, favoritesSet, category, s
     <section className="catalog-section" aria-labelledby="catalog-heading">
       <div className="catalog-topline">
         <div>
-          <span className="catalog-eyebrow">{catalogMode ? "KOLEKSI / BUKU FISIK" : "RAK DIGITAL / FAVORIT PRIBADI"}</span>
-          <h1 id="catalog-heading">{catalogMode ? "Semua cerita ada di sini." : "Rak Digital Saya."}</h1>
-          <p>{catalogMode ? "Jelajahi koleksi, cari bacaanmu, dan cek ketersediaan buku sebelum meminjam." : "Daftar buku yang kamu simpan untuk dipinjam nanti. Ini bukan e-book; setiap judul masih berupa buku fisik di perpustakaan."}</p>
+          <h1 id="catalog-heading">{catalogMode ? "Jelajahi koleksi" : "Rak digital saya"}</h1>
+          <p>{catalogMode ? "Cari judul, penulis, atau ISBN untuk menemukan buku fisik." : "Buku fisik yang kamu simpan untuk dipinjam nanti."}</p>
         </div>
         <label className="catalog-search-wrap">
           <span className="sr-only">Cari judul, penulis, atau ISBN</span>
@@ -54,13 +53,7 @@ export default function KatalogBukuPage({ mode, books, favoritesSet, category, s
           <input value={query} onChange={event => setQuery(event.target.value)} type="search" placeholder="Cari buku, penulis, atau ISBN..." autoComplete="off" />
         </label>
       </div>
-      {!catalogMode && <div className="catalog-digital-how">
-        <strong>Cara memakai Rak Digital</strong>
-        <span>01 Buka katalog buku</span>
-        <span>02 Tekan ikon simpan pada buku</span>
-        <span>03 Buku muncul di rak pribadi</span>
-        <button type="button" onClick={onBrowseCatalog}>Jelajahi katalog</button>
-      </div>}
+
       <div className="catalog-toolbar">
         <div className="catalog-tabs" role="group" aria-label="Pilih kategori buku">
           {CATEGORIES.map(c => (
@@ -70,7 +63,7 @@ export default function KatalogBukuPage({ mode, books, favoritesSet, category, s
       </div>
       <div className="catalog-controls">
         <p className="catalog-count" role="status">{loading ? "Memuat koleksi..." : `${filtered.length} dari ${books.length} judul`}</p>
-        <div className="catalog-control-group">
+        <div className="catalog-control-group">{(category!=="Semua"||normalizedQuery||availability!=="all"||sort!=="default")&&<button type="button" className="catalog-clear" onClick={clearFilters}>Reset filter</button>}
           <label className="catalog-available"><input type="checkbox" checked={availability === "available"} onChange={event => setAvailability(event.target.checked ? "available" : "all")} /> Hanya yang tersedia</label>
           <label className="catalog-sort">Urutkan <select aria-label="Urutkan buku" value={sort} onChange={event => setSort(event.target.value as SortOption)}><option value="default">Relevan</option><option value="title">Judul A–Z</option><option value="stock">Stok terbanyak</option></select></label>
         </div>
@@ -88,7 +81,6 @@ export default function KatalogBukuPage({ mode, books, favoritesSet, category, s
           {filtered.map(book => <BookCard key={book.id} book={book} saved={favoritesSet.has(book.id)} busy={busy} onSave={toggleFavorite} onDetails={onDetails} onBorrow={catalogMode ? onBorrow : undefined} />)}
         </div>
       )}
-      <div className="catalog-outro"><span>LEMBARASMART / PERPUSTAKAAN</span><span>Baca, pinjam, dan kembalikan dengan mudah.</span></div>
     </section>
   );
 }
