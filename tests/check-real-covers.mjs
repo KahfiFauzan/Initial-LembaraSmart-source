@@ -19,7 +19,7 @@ try{
  const google={src:"https://books.google.com/books/content?id=XfFvDwAAQBAJ&printsec=frontcover&img=1&zoom=1",kind:"isbn"};
  assert.deepEqual(coverSources(book),[{src:expected,kind:"isbn"},google]);
  assert.deepEqual(coverSources({...book,cover_url:"/api/covers/photo.png"}),[{src:"/api/covers/photo.png",kind:"uploaded"},{src:expected,kind:"isbn"},google]);
- assert.deepEqual(coverSources({...book,cover_url:"/book-covers/atomic.png"}),[{src:expected,kind:"isbn"}]);
+ assert.deepEqual(coverSources({...book,cover_url:"/book-covers/atomic.png"}),[{src:expected,kind:"isbn"},google]);
  assert.deepEqual(coverSources({...book,isbn:"9780000001337"}),[]);
  assert.deepEqual(coverSources({...book,isbn:"",cover_url:"blob:example"}),[{src:"blob:example",kind:"uploaded"}]);
  assert.equal(googleEditionUrl("9786024246945"),"https://books.google.com/books?id=e-ZDDwAAQBAJ");
