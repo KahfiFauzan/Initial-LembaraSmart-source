@@ -16,7 +16,7 @@
 /* Dark mode: bingkai mengikuti navy */
 :root[data-theme="dark"] .ls-book-art,
 :root[data-theme="dark"] .ls-book-art .book-cover {
-  background-color: #1B3A50;
+  background-color: var(--ls-panel);
 }
 
 /* Bayangan lebih lembut pada mode gelap */
@@ -28,7 +28,7 @@
 
 /* Thumbnail pada pengelolaan buku */
 :root[data-theme="dark"] .mini-cover .book-cover {
-  background-color: #1B3A50;
+  background-color: var(--ls-panel);
 }
 
 /* Fictional demo editions: varied editorial card covers, not publisher art. */

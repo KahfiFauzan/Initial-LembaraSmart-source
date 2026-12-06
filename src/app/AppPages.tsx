@@ -331,7 +331,7 @@ export default function AppPages({ state, loginAuthActions, manajemenBukuActions
         )}
 
         {view === "racks" && isStaff(user?.role) && (
-          <RakBukuPage books={catalog} onOpenCatalog={() => setView("catalog")} onOpenDigital={() => setView("favorites")} onAddBook={() => {if(user?.role === "owner"){startAdd();setView("admin");}else{setView("admin-proposals");}}} canSeedDemo={user?.role === "owner"} />
+          <RakBukuPage books={catalog} onOpenCatalog={() => setView("catalog")} onOpenDigital={() => setView("favorites")} onAddBook={() => {if(user?.role === "owner"){startAdd();setView("admin");}else{setView("admin-proposals");}}} canSeedDemo={user?.role === "owner"} uploadingId={uploadingId} onUploadCover={user?.role==="owner"?changeExistingCover:undefined} />
         )}
         {view === "labels" && isStaff(user?.role) && (
           <QrLabelsPage />

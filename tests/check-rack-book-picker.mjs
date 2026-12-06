@@ -71,7 +71,7 @@ try{
   assert.match(page,/<RackBookPicker books=\{rackBooks\}/);
   assert.match(page,/setBookId\(""\)/,"clear a selected book if removed from real shelf catalog");
   assert.doesNotMatch(page,/<select id="rack-book"/);
-  assert.match(ui,/BookCover book=\{book\}/,"every search result has a cover thumbnail");
+  assert.match(ui,/RackCover book=\{book\}/,"every search result has a cover thumbnail");
   assert.match(ui,/book\.isbn/);
   assert.match(ui,/book\.author/);
   assert.match(ui,/aria-expanded/);

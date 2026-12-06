@@ -1,7 +1,6 @@
 /** Books CRUD, archiving, and cover uploads (staff-only). */
 import type { ChangeEvent, FormEvent } from "react";
 import type { Book } from "../../shared/types";
-import { isStaff } from "../../shared/types";
 import { api, jsonRequest } from "../../shared/api";
 import { validateFile } from "../../shared/file";
 import { EMPTY_BOOK_FORM } from "../../app/useAppState";
@@ -91,7 +90,7 @@ export function createManajemenBukuActions(state: AppState) {
 
     if (
       busy ||
-      !isStaff(user?.role)
+      user?.role !== "owner"
     ) {
       return;
     }
@@ -173,6 +172,8 @@ export function createManajemenBukuActions(state: AppState) {
       );
 
       if (savedId !== null) {
+        // The metadata already exists: retry the same book, never another INSERT.
+        setEditId(savedId);
         await Promise.allSettled([
           loadCatalog(),
           loadAdmin(),

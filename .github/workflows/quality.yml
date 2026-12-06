@@ -61,6 +61,8 @@ jobs:
         run: node tests/check-header-layout.mjs
       - name: Validate borrower and staff workspace guards
         run: node tests/check-loan-workspace.mjs
+      - name: Validate dark report and cover workflow
+        run: node tests/check-dark-report-cover.mjs
       - name: Validate operational page source and preserved workflow guards
         run: node tests/check-operations-ui.mjs
       - name: Validate independent Owner and Admin dashboard pages

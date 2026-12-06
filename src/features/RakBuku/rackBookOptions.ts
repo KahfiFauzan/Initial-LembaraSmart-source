@@ -11,7 +11,7 @@ export function isLocalLoanTestBook(book:Pick<Book,"title"|"author">):boolean{
 }
 
 export function realBooksForRacks(books:Book[]):Book[]{
-  return books.filter(book=>!isLocalLoanTestBook(book))
+  return books.filter(book=>!book.archived_at&&!isLocalLoanTestBook(book))
     .sort((a,b)=>a.title.localeCompare(b.title,"id",{sensitivity:"base"}) ||
       a.author.localeCompare(b.author,"id",{sensitivity:"base"}) || a.id-b.id);
 }

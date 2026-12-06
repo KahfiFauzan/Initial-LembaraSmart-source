@@ -1,4 +1,4 @@
-import {useState} from "react";
+import {useId,useState} from "react";
 import type {ChangeEvent,Dispatch,FormEvent,SetStateAction} from "react";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
@@ -20,6 +20,10 @@ type Props={adminBooks:Book[];busy:boolean;uploadingId:number|null;
  onOpenRacks:()=>void;
 };
 export default function ManajemenBukuPage({adminBooks,busy,uploadingId,formOpen,setFormOpen,editId,bookForm,setBookForm,newCover,setNewCover,preview,setError,startAdd,startEdit,saveBook,changeArchive,changeExistingCover,onOpenRacks}:Props){
+ const coverInputId=useId();
+ const editingBook=adminBooks.find(book=>book.id===editId);
+ const [failedCover,setFailedCover]=useState("");
+ const coverSrc=preview||editingBook?.cover_url||"";
  const [query,setQuery]=useState("");
  const [statusFilter,setStatusFilter]=useState<"all"|"active"|"archived">("all");
  const visibleBooks=adminBooks.filter(book=>(statusFilter==="all"||(statusFilter==="active"?!book.archived_at:!!book.archived_at))&&[book.title,book.author,book.isbn,book.category].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
@@ -69,6 +73,7 @@ export default function ManajemenBukuPage({adminBooks,busy,uploadingId,formOpen,
                     <button
                       className="button button-ghost"
                       type="button"
+                      disabled={busy}
                       onClick={() => {
                         setFormOpen(false);
                         setNewCover(null);
@@ -77,6 +82,14 @@ export default function ManajemenBukuPage({adminBooks,busy,uploadingId,formOpen,
                       Tutup
                     </button>
                   </div>
+
+                  <section className="ls-cover-editor" aria-label="Sampul buku">
+                    <div className="ls-cover-editor-art">{coverSrc&&failedCover!==coverSrc?<img src={coverSrc} alt="Pratinjau sampul buku" onError={()=>setFailedCover(coverSrc)}/>:<span>{coverSrc?"Sampul gagal dimuat":"Belum ada sampul"}</span>}</div>
+                    <div className="ls-cover-editor-info"><h4>Sampul buku</h4><p>Gunakan foto sampul edisi fisik yang sesuai dengan ISBN. JPG, PNG atau WebP, maksimal 2 MB.</p>
+                    <label htmlFor={coverInputId} className="button button-ghost file-action ls-cover-upload">{newCover?"Ganti foto":editingBook?.cover_url?"Ganti sampul":"Pilih foto sampul"}<input id={coverInputId} type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={event=>{const file=event.target.files?.[0];event.target.value="";if(!file)return;const issue=validateFile(file);if(issue){setError(issue);return;}setError("");setFailedCover("");setNewCover(file);}}/></label>
+                    {newCover&&<><small>{newCover.name}</small><Button size="sm" variant="ghost" type="button" disabled={busy} onClick={()=>{setNewCover(null);setFailedCover("");}}>Batalkan pilihan</Button></>}
+                    {!newCover&&editingBook?.cover_url&&<small>Foto yang sudah tersimpan akan dipertahankan.</small>}</div>
+                  </section>
 
                   <label>
                     Judul Buku
@@ -209,74 +222,19 @@ export default function ManajemenBukuPage({adminBooks,busy,uploadingId,formOpen,
                     <small>{bookForm.synopsis.length}/3000 karakter</small>
                   </label>
 
-                  <label>
-                    Foto Sampul
-                    (opsional, maks. 2 MB)
-
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      onChange={(event) => {
-                        const file =
-                          event.target.files?.[0] ||
-                          null;
-
-                        if (!file) {
-                          setNewCover(null);
-                          return;
-                        }
-
-                        const issue =
-                          validateFile(file);
-
-                        if (issue) {
-                          setError(issue);
-                          event.target.value = "";
-                          return;
-                        }
-
-                        setError("");
-                        setNewCover(file);
-                      }}
-                    />
-                  </label>
-
-                  {preview && (
-                    <div className="preview">
-                      <img
-                        src={preview}
-                        alt="Preview sampul"
-                      />
-
-                      <span>
-                        {newCover?.name}
-                      </span>
-
-                      <button
-                        className="button button-ghost"
-                        type="button"
-                        onClick={() =>
-                          setNewCover(null)
-                        }
-                      >
-                        Hapus pilihan
-                      </button>
-                    </div>
-                  )}
-
                   <div className="form-actions">
                     <button
                       className="button button-ghost"
                       type="button"
-                      onClick={() =>
-                        setFormOpen(false)
-                      }
+                      disabled={busy}
+                      onClick={() => {setFormOpen(false);setNewCover(null);}}
                     >
                       Batal
                     </button>
 
                     <button
                       className="button button-primary"
+                      type="submit"
                       disabled={busy}
                     >
                       {busy
@@ -369,7 +327,7 @@ export default function ManajemenBukuPage({adminBooks,busy,uploadingId,formOpen,
                       <label className="button button-ghost file-action">
                         {uploadingId === book.id
                           ? "Mengunggah..."
-                          : "Ganti Sampul"}
+                          : book.cover_url ? "Ganti Sampul" : "Unggah Sampul"}
 
                         <input
                           type="file"

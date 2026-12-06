@@ -29,7 +29,7 @@ body { color: var(--ls-navy); background: var(--ls-cream); }
   border-color: var(--ls-border);
   color: var(--ls-navy);
 }
-:root[data-theme="dark"] input::placeholder { color: #93AEC1; }
+:root[data-theme="dark"] input::placeholder { color: var(--ls-muted); }
 :root[data-theme="dark"] .catalog-tab,
 :root[data-theme="dark"] .catalog-count,
 :root[data-theme="dark"] .catalog-description p,
@@ -52,13 +52,13 @@ body { color: var(--ls-navy); background: var(--ls-cream); }
 :root[data-theme="dark"] .catalog-save { background: var(--ls-paper); color: var(--ls-blue); border-color: var(--ls-border); box-shadow: none; }
 :root[data-theme="dark"] .catalog-save.selected { color: #F0A0B4; }
 :root[data-theme="dark"] .catalog-borrow { border-color: var(--ls-blue); }
-:root[data-theme="dark"] .catalog-borrow:hover:not(:disabled) { background: var(--ls-blue); color: #102638; }
+:root[data-theme="dark"] .catalog-borrow:hover:not(:disabled) { background: var(--ls-blue); color: var(--ls-cream); }
 :root[data-theme="dark"] .availability { color: var(--ls-success); }
 :root[data-theme="dark"] .availability.soldout { color: var(--ls-danger); }
 :root[data-theme="dark"] .button-ghost { background: var(--ls-paper); border-color: var(--ls-border); color: var(--ls-navy); }
 :root[data-theme="dark"] .button-ghost:hover { background: var(--ls-elevated); }
-:root[data-theme="dark"] .button-primary { background: #417C9F; color: #FFFFFF; }
-:root[data-theme="dark"] .button-primary:hover { background: #5A96B9; }
+:root[data-theme="dark"] .button-primary { background: var(--ls-action); color: #FFFFFF; }
+:root[data-theme="dark"] .button-primary:hover { background: #426DC0; }
 :root[data-theme="dark"] .auth-panel,
 :root[data-theme="dark"] .forgot-panel,
 :root[data-theme="dark"] .book-form,
@@ -83,7 +83,7 @@ body { color: var(--ls-navy); background: var(--ls-cream); }
 :root[data-theme="dark"] .owner-table td { border-color: var(--ls-border); }
 :root[data-theme="dark"] .admin-row .status,
 :root[data-theme="dark"] .loan-pill,
-:root[data-theme="dark"] .owner-role { color: #E4EFF6; background: #294D64; }
+:root[data-theme="dark"] .owner-role { color: var(--ls-navy); background: var(--ls-elevated); }
 :root[data-theme="dark"] .status.archived { color: #F3D9B8; background: #3C4452; }
 :root[data-theme="dark"] .status.active,
 :root[data-theme="dark"] .loan-pill.active,
@@ -114,3 +114,8 @@ body { color: var(--ls-navy); background: var(--ls-cream); }
   :root[data-theme="dark"] .copy-label,
   :root[data-theme="dark"] .copy-label * { background: white !important; color: #112D46 !important; }
 }
+
+:root[data-theme="dark"] .ls-shell-sidebar,:root[data-theme="dark"] .ls-shell-topbar{background:var(--ls-head-bg)}
+:root[data-theme="dark"] .ls-shell-link[aria-current="page"]{background:var(--ls-elevated);color:var(--ls-blue)}
+:root[data-theme="dark"] :is(.book-cover,.ls-book-art,.mini-cover,.catalog-art){background:var(--ls-panel)}
+:root[data-theme="dark"] .ls-workspace .main :is(.admin-row,.book-form,.ls-ops-surface,.ls-loan-list-panel,.ls-desk-list,.ls-desk-detail,.ls-bill-summary,.owner-analytics-card){box-shadow:none}

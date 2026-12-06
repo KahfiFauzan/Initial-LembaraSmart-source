@@ -27,7 +27,7 @@
   --radius-lg: 9px;
 }
 :root { --ls-action: #204f75; }
-:root[data-theme="dark"] { --ls-action: #376f9d; }
+:root[data-theme="dark"] { --ls-action: #345FAE; }
 
 :root {
   font-family: "DM Sans", "Segoe UI", Arial, sans-serif;

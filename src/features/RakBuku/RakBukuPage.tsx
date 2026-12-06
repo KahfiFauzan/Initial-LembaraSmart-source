@@ -1,5 +1,5 @@
 import {useCallback,useEffect,useMemo,useState} from "react";
-import type {FormEvent} from "react";
+import type {FormEvent,ChangeEvent} from "react";
 import type {Book} from "../../shared/types";
 import {api,jsonRequest} from "../../shared/api";
 import RackBookPicker from "./RackBookPicker";
@@ -22,8 +22,8 @@ const DEMO_RACKS=[
  {code:"C-01",name:"Bisnis dan Keuangan",room:"Ruang Baca 2"},
  {code:"C-02",name:"Pendidikan",room:"Ruang Baca 2"}
 ] as const;
-export default function RakBukuPage({books,onOpenCatalog,onAddBook,canSeedDemo}:{
- books:Book[];onOpenCatalog:()=>void;onOpenDigital:()=>void;onAddBook:()=>void;canSeedDemo:boolean
+export default function RakBukuPage({books,onOpenCatalog,onAddBook,canSeedDemo,onUploadCover,uploadingId}:{
+ books:Book[];onOpenCatalog:()=>void;onOpenDigital:()=>void;onAddBook:()=>void;canSeedDemo:boolean;onUploadCover?:(id:number,event:ChangeEvent<HTMLInputElement>)=>Promise<void>;uploadingId?:number|null
 }){
  const [racks,setRacks]=useState<Rack[]>([]);
  const [copies,setCopies]=useState<Copy[]>([]);
@@ -40,6 +40,7 @@ export default function RakBukuPage({books,onOpenCatalog,onAddBook,canSeedDemo}:
  const [error,setError]=useState("");
  const [notice,setNotice]=useState("");
  const rackBooks=useMemo(()=>realBooksForRacks(books),[books]);
+ const chosenBook=rackBooks.find(book=>String(book.id)===bookId);
  const load=useCallback(async()=>{setLoading(true);try{const data=await api<Rack[]>("/api/racks");setRacks(data.data||[]);}finally{setLoading(false);}},[]);
  const loadCopies=useCallback(async(id:string)=>{if(!id){setCopies([]);return;}const data=await api<Copy[]>("/api/racks/copies?book_id="+encodeURIComponent(id));setCopies(data.data||[]);},[]);
  useEffect(()=>{void load().catch(e=>setError(e instanceof Error?e.message:"Gagal memuat rak."));},[load]);
@@ -103,8 +104,9 @@ export default function RakBukuPage({books,onOpenCatalog,onAddBook,canSeedDemo}:
    </div>}
    {tab==="racks"&&!loading&&racks.length===0&&canSeedDemo&&["localhost","127.0.0.1"].includes(window.location.hostname)&&<details className="ls-ops-help"><summary>Data contoh (khusus localhost)</summary><p>Enam rak contoh; belum masuk database.</p><div className="ls-ops-scroll"><table className="ls-ops-table"><thead><tr><th>Kode</th><th>Nama</th><th>Ruangan</th></tr></thead><tbody>{DEMO_RACKS.map(item=><tr key={item.code}><td>{item.code}</td><td>{item.name}</td><td>{item.room}</td></tr>)}</tbody></table></div><Button variant="outline" disabled={busy} onClick={()=>void seedDemo()}>Isi enam rak contoh lokal</Button></details>}
    {tab==="copies"&&<div className="ls-ops-surface ls-ops-placement" id="rack-assignment">
-      <div className="ls-ops-inner-heading"><h2>Pilih judul buku</h2><p>Pilih judul yang sudah ada, lalu tentukan lokasi setiap kode LSB.</p></div>
-      <div className="ls-ops-placement-picker"><RackBookPicker books={rackBooks} value={bookId} onChange={value=>{if(!busy){setBookId(value);setCopies([]);setCopyDrafts({});}}}/></div>
+      <div className="ls-ops-inner-heading"><h2>Pilih judul buku</h2><p>Pilih buku, lalu tentukan lokasi eksemplar.</p></div>
+      <div className="ls-ops-placement-picker"><RackBookPicker books={rackBooks} value={bookId} disabled={busy||uploadingId!=null} onChange={value=>{if(!busy){setBookId(value);setCopies([]);setCopyDrafts({});}}}/></div>
+      {chosenBook&&<div className="ls-rack-cover-actions"><span>{chosenBook.cover_url?"Sampul katalog tersimpan":"Sampul katalog belum diunggah"}</span>{canSeedDemo&&onUploadCover?<label className="button button-ghost file-action">{uploadingId===chosenBook.id?"Mengunggah...":chosenBook.cover_url?"Ganti sampul":"Unggah sampul"}<input aria-label={"Unggah sampul "+chosenBook.title} type="file" accept="image/jpeg,image/png,image/webp" disabled={busy||uploadingId!=null} onChange={event=>void onUploadCover(chosenBook.id,event)}/></label>:!chosenBook.cover_url?<span>Hubungi Owner untuk menambahkan foto buku.</span>:null}</div>}
       {!racks.length&&<p className="ls-ops-hint">Buat rak sebelum menempatkan buku.</p>}
       {!rackBooks.length&&<div className="ls-ops-actions"><p>Belum ada buku asli dalam katalog.</p><Button variant="outline" onClick={onAddBook}>{canSeedDemo?"Tambah buku":"Ajukan buku"}</Button></div>}
       {books.length>rackBooks.length&&<p className="ls-ops-hint">{books.length-rackBooks.length} judul simulasi atau nonaktif tidak ditampilkan.</p>}
