@@ -12,6 +12,10 @@ const owner = read(ownerPath);
 const admin = read(adminPath);
 const header = read("src/components/layout/SiteHeader.tsx");
 
+assert.match(app,/import MemberDashboardPage from "\.\.\/features\/Anggota\/MemberDashboardPage"/);
+assert.match(app,/view === "member-dashboard" && user\?\.role === "user"/);
+assert.match(owner,/\/api\/book-proposals/);
+assert.doesNotMatch(admin,/\/api\/owner\//);
 assert.match(app, /import OwnerDashboardPage from "\.\.\/features\/Owner\/OwnerDashboardPage"/);
 assert.match(app, /import AdminDashboardPage from "\.\.\/features\/Admin\/AdminDashboardPage"/);
 assert.match(app, /view === "owner-dashboard" && user\?\.role === "owner"/);

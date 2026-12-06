@@ -1,162 +1,62 @@
-import { useCallback, useEffect, useState } from "react";
-import { api } from "../../shared/api";
-import type { User, View } from "../../shared/types";
+import {useCallback,useEffect,useState} from "react";
+import {api} from "../../shared/api";
+import type {User,View} from "../../shared/types";
 import {idr,localDate} from "../PeminjamanBuku/memberTypes";
 import OwnerAnalyticsPanel from "./OwnerAnalyticsPanel";
-import LibraryWorkflowGuide from "../LibraryWorkflow/LibraryWorkflowGuide";
 import "./OwnerDashboardPage.css";
 
-/**
- * Owner landing page. Manages accounts and authorization oversight.
- * Only AppPages mounts this page for owner sessions; the Worker also checks
- * the server-side session role on every privileged API.
- */
-type TeamMember = {
-  id: number;
-  display_name: string;
-  email: string;
-  role: "owner" | "admin" | "user";
-};
-type LoanBrief={id:number;title:string;borrower:string;status:string;due_at:number|null;
-  balance_idr:number;copy_code:string|null;rack_code:string|null};
+type TeamMember={id:number;display_name:string;email:string;role:"owner"|"admin"|"user"};
+type LoanBrief={id:number;title:string;borrower:string;status:string;due_at:number|null;balance_idr:number;copy_code:string|null;rack_code:string|null};
 type Overview={total:number;pending:number;active:number;overdue:number};
-type OwnerSnapshot={members:TeamMember[];loans:LoanBrief[];overview:Overview};
+type Proposal={id:number;kind:"add"|"edit"|"damage";status:"pending"|"approved"|"rejected";proposer_name:string;existing_title:string|null;payload:{title?:string;notes?:string}};
+type Snapshot={members:TeamMember[];loans:LoanBrief[];overview:Overview;pending:Proposal[]};
+const proposalLabel=(kind:Proposal["kind"])=>kind==="add"?"Buku baru":kind==="edit"?"Perubahan buku":"Kerusakan buku";
 
-export default function OwnerDashboardPage({ onGo, onAddBook, user }: { onGo: (view: View) => void; onAddBook: () => void; user: User }) {
-  const [data, setData] = useState<OwnerSnapshot>({members:[],loans:[],overview:{total:0,pending:0,active:0,overdue:0}});
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  const refresh = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const [members, loans] = await Promise.all([
-        api<TeamMember[]>("/api/owner/users"),
-        api<LoanBrief[]>("/api/owner/member-loans"),
-      ]);
-      const monitor=loans as typeof loans & {overview?:Overview};
-      setData({members:members.data??[],loans:loans.data??[],
-        overview:monitor.overview??{total:0,pending:0,active:0,overdue:0}});
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Data Owner tidak dapat dimuat.");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => { void refresh(); }, [refresh]);
-
-  const owners = data.members.filter(member => member.role === "owner");
-  const admins = data.members.filter(member => member.role === "admin");
-  const members = data.members.filter(member => member.role === "user");
-
-  return (
-    <section className="owner-dashboard" aria-label="Dashboard Owner">
-      <header className="owner-dashboard-header">
-        <div>
-          <h1>Dashboard Owner</h1>
-          <p>Ringkasan koleksi, peminjaman, dan akses pengguna.</p>
-        </div>
-        <div className="owner-dashboard-header-actions">
-          <button type="button" className="owner-dashboard-reload" onClick={() => void refresh()} disabled={loading}>
-            {loading ? "Memuat..." : "Perbarui"}
-          </button>
-          <button type="button" className="owner-dashboard-primary" onClick={onAddBook}>
-            Tambah buku
-          </button>
-        </div>
-      </header>
-
-      {error && <p className="owner-dashboard-error" role="alert">{error}</p>}
-
-
-      <div className="owner-dashboard-stat-grid" aria-label="Ringkasan akses pengguna">
-        <article><span>Total pengguna</span><strong>{loading || error ? "—" : data.members.length}</strong><small>Seluruh akun terdaftar</small></article>
-        <article><span>Owner</span><strong>{loading || error ? "—" : owners.length}</strong><small>Pemilik dengan akses penuh</small></article>
-        <article><span>Admin</span><strong>{loading || error ? "—" : admins.length}</strong><small>Petugas aktif</small></article>
-        <article><span>Anggota</span><strong>{loading || error ? "—" : members.length}</strong><small>Akun peminjam</small></article>
-      </div>
-
-      <OwnerAnalyticsPanel />
-
-
-
-      <div className="owner-dashboard-columns">
-        <section className="owner-dashboard-card" aria-labelledby="owner-dashboard-admins">
-          <header className="owner-dashboard-card-head">
-            <div><h2 id="owner-dashboard-admins">Admin terdaftar</h2></div>
-            <button type="button" onClick={() => onGo("owner")}>Atur akses</button>
-          </header>
-          {loading ? <p className="owner-dashboard-empty">Memuat daftar petugas...</p> :
-            admins.length === 0 ? <p className="owner-dashboard-empty">Belum ada Admin. Undang petugas melalui Tim & Akses.</p> :
-              <div className="owner-dashboard-team">
-                {admins.slice(0, 6).map(admin => (
-                  <div className="owner-dashboard-team-row" key={admin.id}>
-                    <span className="owner-dashboard-avatar" aria-hidden="true">{admin.display_name.charAt(0).toUpperCase()}</span>
-                    <div><strong>{admin.display_name}</strong><small>{admin.email}</small></div>
-                    <span className="owner-dashboard-role">Admin</span>
-                  </div>
-                ))}
-              </div>}
-          {admins.length > 6 && <p className="owner-dashboard-note">Tampilkan seluruh Admin dari halaman Tim & Akses.</p>}
-        </section>
-
-        <aside className="owner-dashboard-card owner-dashboard-tools" aria-labelledby="owner-dashboard-tools">
-          <header className="owner-dashboard-card-head">
-            <div><h2 id="owner-dashboard-tools">Tindakan Owner</h2></div>
-          </header>
-          <button type="button" onClick={() => onGo("owner")}>
-            <strong>Undang Owner</strong><small>Kirim link email dengan konfirmasi keamanan</small>
-          </button>
-          <button type="button" onClick={() => onGo("owner")}>
-            <strong>Undang atau cabut Admin</strong><small>Kelola undangan dan izin petugas</small>
-          </button>
-          <button type="button" onClick={() => onGo("owner")}>
-            <strong>Periksa semua anggota</strong><small>Daftar akun dan status peran</small>
-          </button>
-          <button type="button" onClick={() => onGo("owner-approvals")}><strong>Persetujuan buku</strong><small>Tinjau pengajuan Admin</small></button>
-          <button type="button" onClick={() => onGo("incidents")}><strong>Kasus buku</strong><small>Kerusakan, kehilangan dan keterlambatan</small></button>
-          <button type="button" onClick={() => onGo("fines")}>
-            <strong>Denda & Pembayaran</strong><small>Tagihan, laporan pembayaran dan verifikasi mutasi</small>
-          </button>
-          <button type="button" onClick={() => onGo("qris-settings")}>
-            <strong>Pengaturan QRIS Statis</strong><small>Unggah gambar QRIS Merchant dan lihat mode uji nominal</small>
-          </button>
-          <button type="button" onClick={() => onGo("racks")}>
-            <strong>Rak fisik & eksemplar</strong><small>Lokasi dan ketersediaan buku di setiap rak</small>
-          </button>
-          <button type="button" onClick={() => onGo("favorites")}>
-            <strong>Rak Digital Saya</strong><small>Daftar favorit milik akun Owner ini</small>
-          </button>
-        </aside>
-      </div>
-
-      <section className="owner-dashboard-operations" aria-labelledby="owner-dashboard-activity">
-        <header>
-          <div><h2 id="owner-dashboard-activity">Status peminjaman saat ini</h2></div>
-          <button type="button" onClick={() => onGo("loans")}>Pantau semua transaksi</button>
-        </header>
-        <div className="owner-dashboard-operational-numbers">
-          <p><strong>{loading || error ? "—" : data.overview.pending}</strong><span>Pengajuan menunggu</span></p>
-          <p><strong>{loading || error ? "—" : data.overview.active}</strong><span>Pinjaman berjalan</span></p>
-          <p><strong>{loading || error ? "—" : data.overview.overdue}</strong><span>Lewat jatuh tempo</span></p>
-        </div>
-        <div className="owner-dashboard-loan-preview">
-          <h3>Transaksi anggota terbaru</h3>
-          {loading?<p className="owner-dashboard-empty">Memuat transaksi...</p>:
-            data.loans.length===0?<p className="owner-dashboard-empty">Belum ada transaksi.</p>:
-            data.loans.slice(0,5).map(loan=><div key={loan.id} className="owner-dashboard-loan-row">
-              <div><strong>{loan.title}</strong>
-                <small>{loan.borrower} · Transaksi #{loan.id} · {loan.copy_code??"Belum diserahkan"}</small>
-                <small>Tenggat: {localDate(loan.due_at)}{loan.rack_code?" · Rak "+loan.rack_code:""}</small></div>
-              <span>{loan.balance_idr>0?"Tagihan "+idr(loan.balance_idr):loan.status==="pending"?"Menunggu":loan.status==="active"?"Dipinjam":"Selesai"}</span>
-            </div>)}
-        </div>
-      </section>
-      <details className="ls-dashboard-guide"><summary>Panduan alur koleksi</summary>
-      <LibraryWorkflowGuide role="owner" onGo={onGo} onAddBook={onAddBook} />
-      </details>
+/** Management overview, not a staff checkout workstation. */
+export default function OwnerDashboardPage({onGo,onAddBook,user}:{onGo:(view:View)=>void;onAddBook:()=>void;user:User}){
+ const [data,setData]=useState<Snapshot|null>(null);
+ const [loading,setLoading]=useState(true);
+ const [error,setError]=useState("");
+ const refresh=useCallback(async()=>{
+  setLoading(true);setError("");
+  try{
+   const [members,loans,proposals]=await Promise.all([api<TeamMember[]>("/api/owner/users"),api<LoanBrief[]>("/api/owner/member-loans"),api<Proposal[]>("/api/book-proposals")]);
+   const monitor=loans as typeof loans&{overview?:Overview};
+   if(!Array.isArray(members.data)||!Array.isArray(loans.data)||!Array.isArray(proposals.data)||!monitor.overview)throw Error("Data pengawasan belum lengkap.");
+   setData({members:members.data,loans:loans.data,overview:monitor.overview,pending:proposals.data.filter(row=>row.status==="pending")});
+  }catch(cause){setError(cause instanceof Error?cause.message:"Data Owner tidak dapat dimuat.");}
+  finally{setLoading(false);}
+ },[]);
+ useEffect(()=>{void refresh();},[refresh]);
+ const ready=data&&!loading&&!error?data:null;
+ const admins=data?.members.filter(member=>member.role==="admin")??[];
+ const members=data?.members.filter(member=>member.role==="user")??[];
+ return <section className="owner-dashboard" aria-label="Dashboard Owner">
+  <header className="owner-dashboard-header"><div><h1>Dashboard Owner</h1><p>Pengawasan perpustakaan · {user.display_name}</p></div><div className="owner-dashboard-header-actions"><button type="button" className="owner-dashboard-reload" disabled={loading} onClick={()=>void refresh()}>{loading?"Memuat…":"Perbarui"}</button><button type="button" className="button button-primary" onClick={onAddBook}>Tambah buku</button></div></header>
+  {error&&<p className="owner-dashboard-error" role="alert">{error}</p>}
+  <section className="ls-owner-overview" aria-label="Ringkasan pengawasan">
+    <button type="button" onClick={()=>onGo("owner-approvals")}><span>Persetujuan tertunda</span><strong>{ready?ready.pending.length:"—"}</strong><small>Tinjau pengajuan →</small></button>
+    <button type="button" onClick={()=>onGo("loans")}><span>Pinjaman aktif</span><strong>{ready?ready.overview.active:"—"}</strong><small>Pantau pinjaman →</small></button>
+    <button type="button" onClick={()=>onGo("loans")}><span>Lewat jatuh tempo</span><strong className={ready&&ready.overview.overdue?"is-late":""}>{ready?ready.overview.overdue:"—"}</strong><small>Lihat transaksi →</small></button>
+    <button type="button" onClick={()=>onGo("owner")}><span>Anggota terdaftar</span><strong>{ready?members.length:"—"}</strong><small>Tim & Akses →</small></button>
+  </section>
+  <div className="ls-owner-overview-grid">
+   <div className="ls-owner-chart-region"><OwnerAnalyticsPanel compact/><button type="button" className="ls-owner-link" onClick={()=>onGo("owner-reports")}>Buka laporan lengkap →</button></div>
+   <aside className="ls-owner-review" aria-labelledby="owner-review-title">
+    <header><h2 id="owner-review-title">Menunggu keputusan</h2><button type="button" onClick={()=>onGo("owner-approvals")}>Lihat semua</button></header>
+    {loading?<p role="status">Memuat pengajuan…</p>:error?<p>Data pengajuan belum tersedia.</p>:data?.pending.length?data.pending.slice(0,4).map(row=><button className="ls-owner-review-row" type="button" key={row.id} onClick={()=>onGo("owner-approvals")}><span><strong>{row.payload?.title||row.existing_title||proposalLabel(row.kind)}</strong><small>{proposalLabel(row.kind)} · {row.proposer_name}</small></span><span aria-hidden="true">→</span></button>):<p>Tidak ada pengajuan yang menunggu persetujuan.</p>}
+    <div className="ls-owner-review-links"><h3>Pengaturan perpustakaan</h3><button type="button" onClick={()=>onGo("fines")}>Denda & Pembayaran <span>→</span></button><button type="button" onClick={()=>onGo("qris-settings")}>Pengaturan QRIS Statis <span>→</span></button><button type="button" onClick={() => onGo("incidents")}>Kasus buku <span>→</span></button><button type="button" onClick={()=>onGo("racks")}>Rak fisik & eksemplar <span>→</span></button></div>
+   </aside>
+  </div>
+  <div className="ls-owner-bottom">
+    <section className="ls-owner-ledger" aria-labelledby="ls-owner-recent"><header><h2 id="ls-owner-recent">Transaksi anggota terbaru</h2><button type="button" onClick={()=>onGo("loans")}>Pantau semua</button></header>
+      {loading?<p role="status">Memuat transaksi…</p>:error?<p>Data transaksi belum tersedia.</p>:!data?.loans.length?<p>Belum ada transaksi.</p>:data.loans.slice(0,5).map(loan=><div className="owner-dashboard-loan-row" key={loan.id}><div><strong>{loan.title}</strong><small>{loan.borrower} · #{loan.id}{loan.copy_code?" · "+loan.copy_code:""}</small><small>{loan.due_at!==null?"Tenggat "+localDate(loan.due_at):"Belum diserahkan"}</small></div><span>{loan.balance_idr>0?"Tagihan "+idr(loan.balance_idr):loan.status==="pending"?"Menunggu":loan.status==="active"?"Dipinjam":loan.status==="returned"?"Dikembalikan":loan.status==="cancelled"?"Dibatalkan":loan.status==="rejected"?"Ditolak":loan.status}</span></div>)}
     </section>
-  );
+    <section className="ls-owner-team" aria-labelledby="ls-owner-team-title"><header><h2 id="ls-owner-team-title">Tim perpustakaan</h2><button type="button" onClick={()=>onGo("owner")}>Atur akses</button></header>
+     <p>{ready?admins.length:"—"} Admin · {ready?ready.members.filter(member=>member.role==="owner").length:"—"} Owner</p>
+     {ready&&admins.slice(0,4).map(admin=><div className="owner-dashboard-team-row" key={admin.id}><span className="owner-dashboard-avatar" aria-hidden="true">{admin.display_name.charAt(0).toUpperCase()}</span><div><strong>{admin.display_name}</strong><small>{admin.email}</small></div></div>)}
+     <button type="button" className="ls-owner-link" onClick={()=>onGo("owner")}>Undang Owner atau Admin →</button>
+    </section>
+  </div>
+ </section>;
 }

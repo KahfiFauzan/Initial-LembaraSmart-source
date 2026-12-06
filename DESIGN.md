@@ -11,3 +11,7 @@ The original pre-shadcn editorial identity (95e5a20) is the baseline. Keep the h
 - Short 140–180ms transitions support interaction, respect reduced motion, and avoid ornamental effects. No new libraries or data migration.
 
 - Inventory rows display stock in a separate numeric column. Edit is direct; archive and cover upload are contextual actions. Browser QA checks opening and dismissing the row actions without mutating real inventory.
+
+
+## Role-specific dashboards
+Remove redundant home category shortcuts; category filters remain in the catalog. Guest landing stays at /. Signed-in root requests resolve to /anggota/dashboard, /admin/dashboard or /owner/dashboard. Member dashboard is a dedicated personal library with active loans and saved/available shelves. Admin starts at a working queue with scan and contextual tasks. Owner starts at management indicators, a compact interactive chart, pending approvals, recent loan ledger and team oversight; detailed reporting stays on its own page. The logo returns to the appropriate dashboard. Existing server API authorization and database unchanged.

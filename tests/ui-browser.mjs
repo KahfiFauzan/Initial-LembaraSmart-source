@@ -58,6 +58,7 @@ try{
      else if(p==="/api/notifications")payload={success:true,data:[],unread:0};
      else if(p==="/api/owner/users")payload={success:true,data:accounts};
      else if(p==="/api/owner/member-loans")payload={success:true,data:loans,overview:{total:3,pending:1,active:2,overdue:1}};
+     else if(p==="/api/book-proposals")payload={success:true,data:[{id:7,kind:"add",status:"pending",proposer_name:"Raka Wibowo",existing_title:null,payload:{title:"Buku baru untuk ditinjau"}}]};
      else if(p==="/api/owner/analytics")payload={success:true,data:analytics};
      else if(p==="/api/copies")payload={success:true,data:copies};
      await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify(payload)});
@@ -124,6 +125,8 @@ try{
        await page.goto(origin+path);await page.locator(".admin-dashboard-queue-item").first().waitFor();
      }
      if(path==="/owner/dashboard"){
+       await page.getByText("Buku baru untuk ditinjau",{exact:true}).waitFor();
+       assert.equal(await page.locator(".admin-dashboard-queue").count(),0);
        await page.getByRole("button",{name:"Mingguan",exact:true}).click();
        await page.locator(".ls-chart-inspector").getByText("40",{exact:false}).waitFor();
        await page.getByRole("button",{name:"Harian",exact:true}).click();

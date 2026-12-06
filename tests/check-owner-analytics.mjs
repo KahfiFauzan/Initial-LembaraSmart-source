@@ -11,7 +11,7 @@ const worker=read("worker/index.ts");
 const header=read("src/components/layout/SiteHeader.tsx");
 
 assert.match(owner, /import OwnerAnalyticsPanel from "\.\/OwnerAnalyticsPanel"/);
-assert.match(owner, /<OwnerAnalyticsPanel\s*\/>/);
+assert.match(owner, /<OwnerAnalyticsPanel compact\s*\/>/);
 assert.match(panel, /\/api\/owner\/analytics/);
 assert.match(panel, /"daily".*"weekly".*"monthly".*"yearly"/s);
 assert.deepEqual([...panel.matchAll(/\{ key: "(daily|weekly|monthly|yearly)", label: /g)].map(x=>x[1]),
