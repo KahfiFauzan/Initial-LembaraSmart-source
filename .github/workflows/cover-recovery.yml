@@ -1,0 +1,23 @@
+name: Recover edition cover references
+on:
+  push:
+    branches: ['redesign/shadcn-workspace']
+    paths: ['scripts/fetch-edition-covers.py']
+permissions:
+  contents: read
+jobs:
+  retrieve:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pillow
+      - run: python scripts/fetch-edition-covers.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: edition-cover-candidates
+          path: public/edition-covers
+          retention-days: 7

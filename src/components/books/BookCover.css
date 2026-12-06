@@ -31,11 +31,5 @@
   background-color: #1B3A50;
 }
 
-/* Fictional demo editions: varied editorial card covers, not publisher art. */
-.cover-fallback--editorial{position:relative;width:79%;height:90%;max-height:285px;min-height:0;padding:12px 13px 13px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;background:var(--cover-bg,#25465A);color:var(--cover-ink,#FFF);box-shadow:5px 8px 14px #112D4626;border-radius:2px 5px 5px 2px;overflow:hidden;overflow-wrap:anywhere}
-.cover-fallback--editorial::before{content:"";position:absolute;top:0;bottom:0;left:5px;width:2px;background:currentColor;opacity:.13}
-.cover-fallback--editorial small{font-family:"DM Sans",Arial,sans-serif;color:inherit;opacity:.75;font-weight:700;font-size:clamp(5px,.6vw,8px);letter-spacing:.08em;line-height:1.5}
-.cover-fallback--editorial .cover-fallback-rule{width:33%;height:1px;background:currentColor;opacity:.55;display:block;margin:auto 0 0}
-.cover-fallback--editorial strong{font-size:clamp(14px,1.6vw,21px);font-weight:400;line-height:1.1;letter-spacing:-.018em;color:inherit;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
-.cover-fallback--editorial .cover-fallback-author{color:inherit;opacity:.85;font-size:clamp(7px,.78vw,11px);font-weight:600;line-height:1.4;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-@media(max-width:620px){.cover-fallback--editorial{width:85%;padding:11px 10px}.cover-fallback--editorial strong{font-size:clamp(13px,3.9vw,18px)}.cover-fallback--editorial small{font-size:6px}.cover-fallback--editorial .cover-fallback-author{font-size:8px}}
+
+.cover-photo-missing{height:86%;width:72%;display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center;color:var(--ls-muted);border:1px solid var(--ls-border);border-radius:4px;text-align:center;padding:6px}.cover-photo-missing svg{width:24px;height:24px;flex:none}.cover-photo-missing small{font-size:11px;line-height:1.4}.book-cover--compact{padding:0;width:100%;height:100%;background:transparent}.book-cover--compact .cover-photo-missing{width:100%;height:100%;padding:2px;border:0}.book-cover--compact .cover-photo-missing svg{width:15px;height:15px}.book-cover--compact img{filter:none}

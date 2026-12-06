@@ -1,62 +1,26 @@
-import {useEffect,useState} from "react";
-import type {CSSProperties} from "react";
+import {useState} from "react";
 import type {Book} from "../../shared/types";
 import "./BookCover.css";
 
-export default function BookCover({
-  book,
-}: {
-  book: Book;
-}) {
-  // Cover buatan untuk preview Figma v5, bukan sampul penerbit resmi.
-  // Foto upload admin ke Workers KV SELALU diprioritaskan.
-  const previewCovers:Record<string,string> = {
-    "atomic habits":"atomic.png", "the midnight library":"midnight.png",
-    "sapiens":"sapiens.png", "laut bercerita":"laut.png",
-    "laskar pelangi":"laskar.png", "the psychology of money":"psychology.png",
-    "ikigai":"ikigai.png", "filosofi teras":"filosofi.png",
-    "deep work":"deep.png", "the alchemist":"alchemist.png",
-    "berani tidak disukai":"berani.png", "educated":"educated.png"
-  };
-  const mockCover = previewCovers[book.title.trim().toLowerCase()];
-  // Varied editorial placeholders are not official publisher covers.
-  const palette = [
-    ["#25465A","#F8F5EB"],["#77634E","#FFF9EC"],
-    ["#4D6264","#F9F7F1"],["#795D65","#FFF7F4"],
-    ["#345D62","#F2F7F4"],["#685F7D","#F6F2FF"],
-    ["#685845","#FCF6EA"],["#32536C","#F9FAFC"],
-  ] as const;
-  const paletteId = [...book.isbn].reduce((sum,ch)=>sum+ch.charCodeAt(0),book.id) % palette.length;
-  const paperStyle = {
-    "--cover-bg": palette[paletteId][0],
-    "--cover-ink": palette[paletteId][1],
-  } as CSSProperties;
-  const src = book.cover_url || (mockCover ? `/book-covers/${mockCover}` : null);
-
-  const [broken, setBroken] =
-    useState(false);
-
-  useEffect(() => {
-    setBroken(false);
-  }, [src]);
-
-  return (
-    <div className="book-cover">
-      {src && !broken ? (
-        <img
-          src={src}
-          alt={`Sampul ${book.title}`}
-          loading="lazy"
-          onError={() => setBroken(true)}
-        />
-      ) : (
-        <div className="cover-fallback cover-fallback--editorial" style={paperStyle}>
-          <small>LEMBARASMART · KOLEKSI DEMO</small>
-          <span className="cover-fallback-rule" aria-hidden="true" />
-          <strong>{book.title}</strong>
-          <span className="cover-fallback-author">{book.author}</span>
-        </div>
-      )}
-    </div>
-  );
+type CoverBook=Pick<Book,"title"|"author"|"isbn"|"cover_url">;
+// Local reference images are indexed by ISBN. No remote image request is needed.
+import {editionCovers} from "./editionCovers";
+export function localCoverSources(book:CoverBook):string[]{
+ const uploaded=book.cover_url?.trim();
+ const isbn=book.isbn.replace(/[\s-]/g,"").toUpperCase();
+ const local=editionCovers[isbn];
+ return [...new Set([uploaded,local].filter((value):value is string=>Boolean(value)&&!value!.includes("/book-covers/")))];
+}
+export default function BookCover({book,compact=false}:{book:CoverBook;compact?:boolean}){
+ const sources=localCoverSources(book);
+ return <CoverImage key={JSON.stringify(sources)} book={book} sources={sources} compact={compact}/>;
+}
+function CoverImage({book,sources,compact}:{book:CoverBook;sources:string[];compact:boolean}){
+ const [failed,setFailed]=useState<string[]>([]);
+ const src=sources.find(source=>!failed.includes(source));
+ const fail=(source:string)=>setFailed(previous=>previous.includes(source)?previous:[...previous,source]);
+ return <div className={"book-cover"+(compact?" book-cover--compact":"")}>
+  {src?<img key={src} src={src} alt={"Sampul "+book.title} loading="lazy" decoding="async" onError={()=>fail(src)} onLoad={event=>{if(event.currentTarget.naturalWidth<=1||event.currentTarget.naturalHeight<=1)fail(src);}}/>:
+    <div className="cover-photo-missing" aria-label="Sampul asli belum tersedia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="9" cy="8" r="1.5"/><path d="m4 17 5-5 3 3 4-5 4 4"/></svg>{!compact&&<small>Belum ada foto sampul</small>}</div>}
+ </div>;
 }

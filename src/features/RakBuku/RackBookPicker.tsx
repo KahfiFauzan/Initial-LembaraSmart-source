@@ -1,20 +1,11 @@
 import {useEffect,useId,useRef,useState} from "react";
 import type {Book} from "../../shared/types";
 import {searchRackBooks} from "./rackBookOptions";
+import CatalogCover from "../../components/books/BookCover";
 import "./RackBookPicker.css";
 
 function BookCover({book,compact=false}:{book:Book;compact?:boolean}){
-  const [broken,setBroken]=useState(false);
-  const cover=book.cover_url?.trim()||"";
-  return <span className={"rack-picker-cover"+(compact?" is-compact":"")}>
-    {cover&&!broken?
-      <img key={cover} src={cover} alt={"Sampul buku "+book.title}
-        loading="lazy" decoding="async" onError={()=>setBroken(true)}/>:
-      <span className="rack-picker-cover-empty" aria-label="Sampul belum tersedia">
-        <span className="rack-picker-cover-symbol" aria-hidden="true"/>
-        <small>Tanpa sampul</small>
-      </span>}
-  </span>;
+ return <span className={"rack-picker-cover"+(compact?" is-compact":"")}><CatalogCover book={book} compact/></span>;
 }
 
 type Props={
