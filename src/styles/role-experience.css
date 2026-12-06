@@ -60,7 +60,7 @@
 
 /* Compact shell: no browser-default white scrollbar and no oversized logo canvas. */
 .site.ls-workspace .ls-shell-sidebar{overflow:hidden;display:flex}
-.site.ls-workspace .ls-shell-nav{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--ls-border) transparent;padding-right:2px;flex:1}
+.site.ls-workspace .ls-shell-nav{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--ls-border) transparent;padding-right:2px;flex:1;align-content:start}
 .site.ls-workspace .ls-shell-sidebar-foot{flex:none;margin-top:8px;padding-top:8px;border-top:1px solid var(--ls-border)}
 .site.ls-workspace .ls-shell-brand{flex:none;gap:9px;min-height:42px;padding:4px 8px;align-items:center;text-align:left}
 .site.ls-workspace .ls-shell-brand .ls-brand-mark{width:30px;height:30px;object-fit:contain;border-radius:7px;flex:none}
@@ -76,3 +76,5 @@
 .site.ls-workspace .main{max-width:1500px}
 @media(max-width:960px){.site.ls-workspace .ls-shell-sidebar{display:none}}
 @media print{.site.ls-workspace .ls-shell-sidebar,.site.ls-workspace .ls-shell-topbar{display:none!important}}
+
+.ls-shell-mobile-content .ls-shell-brand{display:flex;align-items:center;gap:9px;min-height:42px}.ls-shell-mobile-content .ls-shell-brand .ls-brand-mark{width:32px;height:32px;flex:none;border-radius:7px}.ls-shell-mobile-content .ls-brand-name{font-weight:650;font-size:16px;color:var(--ls-navy)}
