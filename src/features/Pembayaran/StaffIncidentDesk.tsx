@@ -3,11 +3,14 @@ import {api,jsonRequest} from "../../shared/api";
 import type {User} from "../../shared/types";
 import type {Loan,DamageCase,LossCase,PaymentClaim} from "../PeminjamanBuku/memberTypes";
 import {idr,localDate} from "../PeminjamanBuku/memberTypes";
-import LibraryFines from "../PeminjamanBuku/LibraryFines";
 import StaffPresetQris from "./StaffPresetQris";
 import StaffCaseQris from "./StaffCaseQris";
 import DevLoanTimePanel from "./DevLoanTimePanel";
 import "../PeminjamanBuku/PeminjamanBukuPage.css";
+import { Button } from "../../components/ui/button";
+import { Input } from "../../components/ui/input";
+import { Badge } from "../../components/ui/badge";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "../../components/ui/dialog";
 import "./StaffIncidentDesk.css";
 
 type DeskTab="denda"|"rusak"|"hilang";
@@ -20,11 +23,13 @@ const empty:DeskData={loans:[],damages:[],losses:[],claims:[]};
  * Shared operational workdesk. Owner retains all staff permissions and can
  * work the desk just like Admin; Owner-only approvals remain elsewhere.
  */
-export default function StaffIncidentDesk({user,onCirculation}:{
-  user:User;onCirculation:()=>void;
+export default function StaffIncidentDesk({user,onCirculation,onOpenFines}:{
+  user:User;onCirculation:()=>void;onOpenFines:()=>void;
 }) {
   const [data,setData]=useState<DeskData>(empty);
-  const [open,setOpen]=useState(false);
+  const [selectedId,setSelectedId]=useState<number|null>(null);
+  const [query,setQuery]=useState("");
+  const [statusFilter,setStatusFilter]=useState<"open"|"closed"|"all">("open");
   const [tab,setTab]=useState<DeskTab>("denda");
   const [loading,setLoading]=useState(true);
   const [busy,setBusy]=useState(false);
@@ -62,6 +67,7 @@ export default function StaffIncidentDesk({user,onCirculation}:{
         (kind==="hilang"?"/loss-settle":"/damage-settle"),
         jsonRequest("POST",{confirmed:true}));
       setNotice(result.message??"Kasus sudah diselesaikan.");
+      setSelectedId(null);
       await reload();
     }catch(cause){setError(cause instanceof Error?cause.message:"Kasus belum dapat diselesaikan.");}
     finally{setBusy(false);}
@@ -72,127 +78,47 @@ export default function StaffIncidentDesk({user,onCirculation}:{
   const openLosses=data.losses.filter(item=>item.status==="reported");
   const overdue=data.loans.filter(item=>item.status==="active"&&item.due_at!==null&&item.due_at<Date.now());
   const tabs:{key:DeskTab;label:string;count:number}[]=[
-    {key:"denda",label:"Denda & QRIS",count:pendingClaims.length+overdue.length},
-    {key:"rusak",label:"Buku Rusak",count:openDamages.length},
-    {key:"hilang",label:"Buku Hilang",count:openLosses.length}
+    {key:"denda",label:"Terlambat",count:overdue.length},
+    {key:"rusak",label:"Buku rusak",count:openDamages.length},
+    {key:"hilang",label:"Buku hilang",count:openLosses.length}
   ];
-
-  const openDesk=(target:DeskTab)=>{
-    setTab(target);setOpen(true);setError("");setNotice("");
-  };
-
-  return <section className="ls-incidents" aria-labelledby="ls-incidents-title">
-    <div className="ls-incidents-heading">
-      <div><span>OPERASIONAL PERPUSTAKAAN · ADMIN &amp; OWNER</span>
-        <h2 id="ls-incidents-title">Denda, buku rusak, dan buku hilang</h2>
-        <p>Admin dan Owner bisa memeriksa kasus, pembayaran, dan QRIS kategori
-          yang sudah siap dipakai tanpa Generate berulang kali. Owner tetap
-          memiliki hak menyetujui kerusakan dan memantau statistik.</p></div>
-      <button type="button" className="ls-incidents-toggle" aria-expanded={open}
-        onClick={()=>setOpen(!open)}>{open?"Tutup pekerjaan":"Buka meja kerja"}</button>
+  const matches=(...values:(string|number|null|undefined)[])=>values.join(" ").toLowerCase().includes(query.trim().toLowerCase());
+  const allowed=(closed:boolean)=>statusFilter==="all"||(statusFilter==="closed"?closed:!closed);
+  const lateRows=overdue.filter(item=>matches(item.title,item.borrower,item.copy_code,item.id));
+  const damageRows=data.damages.filter(item=>allowed(item.status!=="reported")&&matches(item.title,item.borrower,item.old_copy_code,item.loan_id));
+  const lossRows=data.losses.filter(item=>allowed(item.status!=="reported")&&matches(item.title,item.borrower,item.old_copy_code,item.old_isbn,item.loan_id));
+  const openDetail=(id:number)=>{setError("");setSelectedId(id);};
+  const lateDetail=tab==="denda"?data.loans.find(item=>item.id===selectedId):undefined;
+  const damageDetail=tab==="rusak"?data.damages.find(item=>item.id===selectedId):undefined;
+  const lossDetail=tab==="hilang"?data.losses.find(item=>item.id===selectedId):undefined;
+  const detail=lateDetail??damageDetail??lossDetail;
+  return <section className="ls-ops ls-ops-incidents" aria-labelledby="ls-incidents-title">
+    <header className="ls-ops-heading"><div><h1 id="ls-incidents-title">Kasus Buku</h1><p>Periksa keterlambatan, kerusakan dan kehilangan berdasarkan transaksi peminjaman.</p></div><Button variant="outline" disabled={loading||busy} onClick={()=>void reload()}>{loading?"Memuat...":"Perbarui"}</Button></header>
+    {error&&!detail&&<p className="ls-ops-error" role="alert">{error}</p>}
+    {notice&&<p className="ls-ops-success" role="status">{notice}</p>}
+    <div className="ls-ops-summary"><span><b>{loading?"—":pendingClaims.length}</b> laporan pembayaran menunggu verifikasi</span><Button size="sm" variant="outline" onClick={onOpenFines}>Buka Denda & Pembayaran</Button></div>
+    <nav className="ls-ops-tabs" aria-label="Jenis kasus">{tabs.map(item=><Button key={item.key} variant={tab===item.key?"secondary":"ghost"} aria-pressed={tab===item.key} onClick={()=>{setTab(item.key);setSelectedId(null);setQuery("");setStatusFilter("open");setError("");}}>{item.label} ({loading?"—":item.count})</Button>)}</nav>
+    <div className="ls-ops-surface">
+      <div className="ls-ops-toolbar"><Input type="search" aria-label="Cari kasus" placeholder="Cari buku, anggota, kode atau nomor pinjaman" value={query} onChange={event=>setQuery(event.target.value)}/>{tab!=="denda"&&<select aria-label="Status kasus" value={statusFilter} onChange={event=>setStatusFilter(event.target.value as typeof statusFilter)}><option value="open">Belum selesai</option><option value="closed">Selesai</option><option value="all">Semua status</option></select>}<Button variant="outline" onClick={onCirculation}>{user.role==="owner"?"Pantau pinjaman":"Buka layanan peminjaman"}</Button></div>
+      <div className="ls-ops-scroll"><table className="ls-ops-table"><thead><tr><th>Pinjaman</th><th>Buku / anggota</th><th>Kode fisik</th><th>{tab==="denda"?"Jatuh tempo":"Tanggal laporan"}</th><th>{tab==="denda"?"Status":tab==="rusak"?"Tagihan awal":"Kompensasi"}</th><th>Aksi</th></tr></thead><tbody>
+       {loading?<tr><td colSpan={6}>Memuat kasus...</td></tr>:error&&!detail?<tr><td colSpan={6}>Data belum dapat dimuat.</td></tr>:tab==="denda"?lateRows.length===0?<tr><td colSpan={6}>Tidak ada pinjaman aktif yang terlambat sesuai pencarian.</td></tr>:lateRows.map(item=><tr key={item.id}><td><code>#{item.id}</code></td><td><strong>{item.title}</strong><small>{item.borrower}</small></td><td>{item.copy_code??"—"}</td><td>{localDate(item.due_at)}</td><td><Badge variant="destructive">Terlambat</Badge></td><td><Button size="sm" variant="outline" onClick={()=>openDetail(item.id)}>Detail</Button></td></tr>):
+       tab==="rusak"?damageRows.length===0?<tr><td colSpan={6}>Tidak ada kasus kerusakan sesuai filter.</td></tr>:damageRows.map(item=><tr key={item.id}><td><code>#{item.loan_id}</code></td><td><strong>{item.title}</strong><small>{item.borrower}</small></td><td>{item.old_copy_code}</td><td>{localDate(item.reported_at)}</td><td><strong>{idr(item.amount_idr+item.late_idr)}</strong><small>{item.status==="reported"?"Belum selesai":"Selesai"}</small></td><td><Button size="sm" variant="outline" onClick={()=>openDetail(item.id)}>Detail</Button></td></tr>):
+       lossRows.length===0?<tr><td colSpan={6}>Tidak ada kasus kehilangan sesuai filter.</td></tr>:lossRows.map(item=><tr key={item.id}><td><code>#{item.loan_id}</code></td><td><strong>{item.title}</strong><small>{item.borrower}</small></td><td>{item.old_copy_code}</td><td>{localDate(item.reported_at)}</td><td><strong>{item.compensation_idr===null?"Kasus lama":idr(item.compensation_idr)}</strong><small>{item.status==="reported"?"Belum selesai":item.compensation_status==="paid"?"Kompensasi dibayar":"Pengganti diterima"}</small></td><td><Button size="sm" variant="outline" onClick={()=>openDetail(item.id)}>Detail</Button></td></tr>)}
+      </tbody></table></div>
     </div>
-    <div className="ls-incidents-stats">
-      <button type="button" onClick={()=>openDesk("denda")}>
-        <small>Tagihan perlu tindak lanjut</small>
-        <strong>{loading?"—":pendingClaims.length+overdue.length}</strong><span>Laporan bayar &amp; terlambat</span>
-      </button>
-      <button type="button" onClick={()=>openDesk("rusak")}>
-        <small>Buku rusak</small><strong>{loading?"—":openDamages.length}</strong>
-        <span>Kasus belum selesai</span>
-      </button>
-      <button type="button" onClick={()=>openDesk("hilang")}>
-        <small>Buku hilang</small><strong>{loading?"—":openLosses.length}</strong>
-        <span>Kompensasi Rp150.000 / buku asli</span>
-      </button>
-    </div>
-    {error&&<p className="ls-incidents-error" role="alert">{error}</p>}
-    {notice&&<p className="ls-incidents-success" role="status">{notice}</p>}
-    {open&&<div className="ls-incidents-workspace">
-      <DevLoanTimePanel onChanged={reload}/>
-      <nav className="ls-incidents-tabs" aria-label="Jenis pekerjaan">
-        {tabs.map(item=><button type="button" key={item.key}
-          className={tab===item.key?"is-active":""}
-          aria-pressed={tab===item.key} onClick={()=>setTab(item.key)}>
-          {item.label}<small>{loading?"…":item.count}</small>
-        </button>)}
-        <button type="button" className="ls-incidents-refresh" disabled={loading||busy}
-          onClick={()=>void reload()}>{loading?"Memuat...":"Perbarui"}</button>
-      </nav>
-
-      <StaffPresetQris tab={tab}/>
-
-      {tab==="denda"&&<section className="ls-incidents-section" aria-label="Verifikasi denda anggota">
-        <div className="ls-incidents-intro">
-          <strong>Pembayaran tidak lunas otomatis</strong>
-          <p>Cocokkan bukti pembayaran dengan mutasi QRIS merchant sebelum menandai
-            klaim terverifikasi. Kasus yang sudah dibayar dapat diselesaikan di tab Rusak/Hilang.</p>
-        </div>
-        {overdue.length>0&&<div className="ls-incidents-overdue">
-          <strong>Pinjaman yang sedang terlambat ({overdue.length})</strong>
-          <p>Nominal untuk setiap anggota mengikuti sisa denda terbaru di D1.
-            Buka QRIS tagihan di bawah tanpa Generate manual.</p>
-          <div className="ls-incidents-list">{overdue.map(item=>
-            <article key={item.id}>
-              <div className="ls-incidents-row-title">
-                <strong>{item.title}</strong><small>#{item.id}</small>
-              </div>
-              <p>{item.borrower} · Kode {item.copy_code??"Belum ada kode"}
-                · Tenggat: {localDate(item.due_at)}</p>
-              <StaffCaseQris loanId={item.id} category="denda"/>
-            </article>)}</div>
-        </div>}
-        <LibraryFines user={user} loans={data.loans}/>
-      </section>}
-
-      {tab==="rusak"&&<section className="ls-incidents-section" aria-label="Penanganan buku rusak">
-        <div className="ls-incidents-intro">
-          <strong>Rusak: catat kondisi → persetujuan Owner → bayar → selesai</strong>
-          <p>Biaya untuk laporan kerusakan baru adalah Rp150.000 ditambah denda terlambat jika ada. Kasus lama tetap memakai nominal yang telah tercatat.
-            Admin mengajukan, Owner menyetujui, dan keduanya boleh menyelesaikan
-            setelah pembayaran terverifikasi.</p>
-          <button type="button" onClick={onCirculation}>{user.role==="owner"?"Pantau pinjaman & kasus":"Scan kartu & catat kerusakan"}</button>
-        </div>
-        {!openDamages.length?<p className="ls-incidents-empty">Tidak ada kasus kerusakan yang menunggu penyelesaian.</p>:
-        <div className="ls-incidents-list">{openDamages.map(item=><article key={item.id}>
-          <div className="ls-incidents-row-title"><strong>{item.title}</strong><small>#{item.loan_id}</small></div>
-          <p>{item.borrower} · Kode {item.old_copy_code}</p>
-          <dl><div><dt>Kerusakan</dt><dd>{idr(item.amount_idr)}</dd></div>
-            <div><dt>Telat</dt><dd>{idr(item.late_idr)}</dd></div>
-            <div><dt>Tagihan</dt><dd>{idr(item.amount_idr+item.late_idr)}</dd></div></dl>
-          <p>Catatan: {item.notes}</p>
-          <StaffCaseQris loanId={item.loan_id} category="rusak"/>
-          <button type="button" disabled={busy} onClick={()=>void settle(item.loan_id,"rusak")}>
-            Selesaikan setelah pembayaran terverifikasi
-          </button>
-        </article>)}</div>}
-      </section>}
-
-      {tab==="hilang"&&<section className="ls-incidents-section" aria-label="Penanganan buku hilang">
-        <div className="ls-incidents-intro">
-          <strong>Hilang: kompensasi tetap {idr(150_000)} atau buku asli</strong>
-          <p>Nominal otomatis muncul setelah laporan kehilangan dicatat. Anggota boleh
-            mengganti dengan buku asli ber-ISBN sama atau membayar Rp150.000.
-            Jika buku pengganti diterima, kompensasi uang dibatalkan.
-            Pembayaran harus diverifikasi di tab Denda lebih dahulu.</p>
-          <button type="button" onClick={onCirculation}>{user.role==="owner"?"Pantau pinjaman & kasus":"Scan kartu & laporkan buku hilang"}</button>
-        </div>
-        {!openLosses.length?<p className="ls-incidents-empty">Tidak ada kasus kehilangan yang menunggu penyelesaian.</p>:
-        <div className="ls-incidents-list">{openLosses.map(item=><article key={item.id}>
-          <div className="ls-incidents-row-title"><strong>{item.title}</strong><small>#{item.loan_id}</small></div>
-          <p>{item.borrower} · Kode {item.old_copy_code} · ISBN {item.old_isbn}</p>
-          <dl><div><dt>Kompensasi hilang</dt>
-            <dd>{item.compensation_idr?idr(item.compensation_idr):"Kasus sebelum kebijakan Rp150.000"}</dd></div>
-            <div><dt>Status</dt><dd>{item.compensation_status==="open"?"Belum selesai":"Penggantian asli"}</dd></div></dl>
-          {item.compensation_status==="open"?<>
-            <StaffCaseQris loanId={item.loan_id} category="hilang"/>
-            <button type="button" disabled={busy} onClick={()=>void settle(item.loan_id,"hilang")}>
-              Selesaikan kompensasi setelah bayar diverifikasi
-            </button>
-            <p className="ls-incidents-help">Alternatif: terima buku pengganti asli di Sirkulasi
-              dengan memeriksa ISBN, kualitas cetak, dan nota pembelian.</p>
-          </>:<p className="ls-incidents-help">Kasus lama: selesaikan penggantian buku asli melalui Sirkulasi.</p>}
-        </article>)}</div>}
-      </section>}
-    </div>}
+    <p className="ls-ops-hint">{tab==="denda"?"Saldo terkini diperiksa dari tagihan transaksi, bukan dari tarif contoh.":tab==="rusak"?"Admin melaporkan kondisi saat pengembalian. Owner menyetujui; pembayaran diperiksa sebelum penyelesaian.": "Kompensasi kasus baru Rp150.000 atau pengganti buku asli ber-ISBN sama. Penggantian fisik diproses melalui layanan peminjaman."}</p>
+    <details className="ls-ops-help"><summary>QRIS kategori dan pengujian lokal</summary><DevLoanTimePanel onChanged={reload}/><StaffPresetQris tab={tab}/></details>
+    <Dialog open={!!detail} onOpenChange={value=>{if(!value&&!busy){setSelectedId(null);setError("");}}}>
+      <DialogContent className="ls-ops-dialog ls-ops-wide-dialog" onEscapeKeyDown={event=>{if(busy)event.preventDefault();}} onInteractOutside={event=>{if(busy)event.preventDefault();}}>
+       <DialogTitle>{tab==="denda"?"Detail keterlambatan":tab==="rusak"?"Detail kerusakan":"Detail kehilangan"}</DialogTitle>
+       <DialogDescription>{detail?.title??"Rincian kasus"} · {detail?.borrower??"Anggota"}</DialogDescription>
+       {error&&<p className="ls-ops-error" role="alert">{error}</p>}
+       {lateDetail&&[lateDetail].map(item=><div key={item.id}><dl className="ls-ops-facts"><div><dt>Pinjaman</dt><dd>#{item.id}</dd></div><div><dt>Kode buku</dt><dd>{item.copy_code??"—"}</dd></div><div><dt>Jatuh tempo</dt><dd>{localDate(item.due_at)}</dd></div></dl><StaffCaseQris loanId={item.id} category="denda"/><div className="ls-ops-dialog-actions"><Button onClick={onOpenFines}>Verifikasi pembayaran</Button></div></div>)}
+       {damageDetail&&[damageDetail].map(item=><div key={item.id}><dl className="ls-ops-facts"><div><dt>Pinjaman / kode</dt><dd>#{item.loan_id} · {item.old_copy_code}</dd></div><div><dt>Biaya kerusakan</dt><dd>{idr(item.amount_idr)}</dd></div><div><dt>Denda terlambat</dt><dd>{idr(item.late_idr)}</dd></div><div><dt>Tagihan awal</dt><dd>{idr(item.amount_idr+item.late_idr)}</dd></div></dl><div className="ls-ops-detail-note"><strong>Catatan kondisi</strong><p>{item.notes||"Tidak ada catatan"}</p></div>
+         {item.status==="reported"?<><StaffCaseQris loanId={item.loan_id} category="rusak"/><p className="ls-ops-hint">Pastikan pembayaran telah terverifikasi. Server akan memeriksa kelayakan penyelesaian sebelum eksemplar ditarik.</p><div className="ls-ops-dialog-actions"><Button variant="outline" onClick={onOpenFines}>Verifikasi pembayaran</Button><Button disabled={busy} onClick={()=>void settle(item.loan_id,"rusak")}>{busy?"Memproses...":"Selesaikan setelah terverifikasi"}</Button></div></>:<p className="ls-ops-hint">Kasus selesai · {localDate(item.settled_at)}</p>}
+       </div>)}
+       {lossDetail&&[lossDetail].map(item=><div key={item.id}><dl className="ls-ops-facts"><div><dt>Pinjaman / kode</dt><dd>#{item.loan_id} · {item.old_copy_code}</dd></div><div><dt>ISBN edisi</dt><dd>{item.old_isbn}</dd></div><div><dt>Kompensasi tercatat</dt><dd>{item.compensation_idr===null?"Kasus lama":idr(item.compensation_idr)}</dd></div><div><dt>Status</dt><dd>{item.status==="reported"?"Belum selesai":"Selesai"}</dd></div></dl>{item.status==="reported"?<>{item.compensation_status==="open"&&<><StaffCaseQris loanId={item.loan_id} category="hilang"/><div className="ls-ops-dialog-actions"><Button variant="outline" onClick={onOpenFines}>Verifikasi pembayaran</Button><Button disabled={busy} onClick={()=>void settle(item.loan_id,"hilang")}>{busy?"Memproses...":"Selesaikan kompensasi"}</Button></div></>}<p className="ls-ops-hint">Untuk pengganti asli, periksa ISBN dan bukti pembelian melalui layanan peminjaman.</p><Button variant="outline" onClick={onCirculation}>Buka layanan peminjaman</Button></>:<div className="ls-ops-detail-note"><strong>{item.compensation_status==="paid"?"Kompensasi dibayar":"Pengganti diterima"}</strong><p>{item.replacement_copy_code??""} {item.replacement_store??""} {item.purchase_receipt_number??""}</p></div>}</div>)}
+      </DialogContent>
+    </Dialog>
   </section>;
 }

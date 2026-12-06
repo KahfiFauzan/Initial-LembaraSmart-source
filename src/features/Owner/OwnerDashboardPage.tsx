@@ -92,8 +92,8 @@ export default function OwnerDashboardPage({ onGo, onAddBook, user, section = "o
         <details className="ls-workflow-help"><summary>Ringkasan grafik peminjaman</summary><OwnerAnalyticsPanel /></details>
         <details className="ls-workflow-help"><summary>Panduan alur koleksi</summary><LibraryWorkflowGuide role="owner" onGo={onGo} onAddBook={onAddBook} /></details>
       </>}
-      {section==="approvals" && <div className="ls-workspace-panel"><h1>Persetujuan buku</h1><p>Periksa pengajuan judul, perubahan data atau laporan kerusakan dari Admin.</p><OwnerBookApprovals onApproved={()=>{void refresh();}} /></div>}
-      {section==="incidents" && <div className="ls-workspace-panel"><h1>Kasus buku</h1><p>Pantau denda, kerusakan, kehilangan dan penyelesaian transaksi.</p><StaffIncidentDesk user={user} onCirculation={()=>onGo("loans")}/></div>}
+      {section==="approvals" && <OwnerBookApprovals onApproved={()=>{void refresh();}} />}
+      {section==="incidents" && <StaffIncidentDesk user={user} onCirculation={()=>onGo("loans")} onOpenFines={()=>onGo("fines")}/>}
     </section>
   );
 }

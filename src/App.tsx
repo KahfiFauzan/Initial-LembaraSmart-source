@@ -6,6 +6,7 @@ import "./styles/buttons.css";
 import "./styles/sections.css";
 import "./styles/responsive.css";
 import "./styles/workspace.css";
+import "./styles/operations.css";
 import SiteHeader from "./components/layout/SiteHeader";
 import AppPages from "./app/AppPages";
 import { useAppState } from "./app/useAppState";

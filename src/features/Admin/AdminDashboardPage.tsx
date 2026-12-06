@@ -52,14 +52,8 @@ export default function AdminDashboardPage({ onGo, user, section = "overview" }:
     document.getElementById("admin-proposals-heading")?.scrollIntoView({behavior:"smooth",block:"start"});
   };
 
-  if(section === "proposals") return <section className="ls-workspace-panel">
-    <h1>Pengajuan buku</h1><p>Ajukan buku baru atau perubahan koleksi. Owner memeriksa sebelum data induk berubah.</p>
-    <AdminBookProposals />
-  </section>;
-  if(section === "incidents") return <section className="ls-workspace-panel">
-    <h1>Kasus buku</h1><p>Periksa keterlambatan, kerusakan, kehilangan dan penyelesaiannya.</p>
-    <StaffIncidentDesk user={user} onCirculation={() => onGo("loans")} />
-  </section>;
+  if(section === "proposals") return <AdminBookProposals />;
+  if(section === "incidents") return <StaffIncidentDesk user={user} onCirculation={() => onGo("loans")} onOpenFines={()=>onGo("fines")}/>;
 
   return (
     <section className="admin-dashboard" aria-label="Dashboard Admin">

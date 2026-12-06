@@ -3,6 +3,10 @@ import type {FormEvent} from "react";
 import {api,jsonRequest} from "../../shared/api";
 import type {Book,BookForm} from "../../shared/types";
 import {CATEGORIES} from "../../shared/types";
+import { Button } from "../../components/ui/button";
+import { Input } from "../../components/ui/input";
+import { Badge } from "../../components/ui/badge";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "../../components/ui/dialog";
 import "./AdminBookProposals.css";
 
 type RequestRow={
@@ -20,6 +24,10 @@ const stamp=(ms:number)=>new Intl.DateTimeFormat("id-ID",{
 
 export default function AdminBookProposals() {
   const [books,setBooks]=useState<Book[]>([]);
+  const [formOpen,setFormOpen]=useState(false);
+  const [statusFilter,setStatusFilter]=useState<"all"|RequestRow["status"]>("all");
+  const [query,setQuery]=useState("");
+  const [selectedId,setSelectedId]=useState<number|null>(null);
   const [requests,setRequests]=useState<RequestRow[]>([]);
   const [mode,setMode]=useState<"add"|"edit">("add");
   const [bookId,setBookId]=useState<number|null>(null);
@@ -43,7 +51,7 @@ export default function AdminBookProposals() {
   useEffect(()=>{void load();},[load]);
   // Dashboard quick action always opens the correct new-book form, not edit.
   useEffect(()=>{
-    const onNewBook=()=>{setMode("add");setBookId(null);setForm(empty);setError("");setMessage("");};
+    const onNewBook=()=>{setMode("add");setBookId(null);setForm(empty);setError("");setMessage("");setFormOpen(true);};
     window.addEventListener("ls-admin-proposal-add",onNewBook);
     return ()=>window.removeEventListener("ls-admin-proposal-add",onNewBook);
   },[]);
@@ -68,26 +76,30 @@ export default function AdminBookProposals() {
         kind:mode,book_id:mode==="edit"?bookId:undefined,book:form
       }));
       setMessage(result.message??"Pengajuan sudah masuk dan menunggu Owner.");
-      setMode("add");setBookId(null);setForm(empty);
+      setMode("add");setBookId(null);setForm(empty);setFormOpen(false);
       await load();
     }catch(reason){setError(reason instanceof Error?reason.message:"Gagal mengajukan buku.");}
     finally{setBusy(false);}
   }
   const open=requests.filter(request=>request.status==="pending");
-  return <section className="admin-proposals" aria-labelledby="admin-proposals-heading">
-    <header className="admin-proposals-heading">
-      <div><span>PERMINTAAN PERUBAHAN</span><h2 id="admin-proposals-heading">Pengajuan data buku</h2>
-        <p>Admin mengajukan judul atau perubahan buku di sini, bukan lewat Rak Fisik. Setelah Owner menyetujui, buku tampil di katalog. Lalu pilih lokasi setiap eksemplar di Rak Fisik. Laporan kerusakan diajukan lewat Sirkulasi.</p></div>
-      <button type="button" onClick={()=>void load()} disabled={loading}>Perbarui</button>
-    </header>
-    {error&&<p role="alert" className="admin-proposals-error">{error}</p>}
-    {message&&<p role="status" className="admin-proposals-success">{message}</p>}
-    <div className="admin-proposals-columns">
-      <div className="admin-proposals-card">
-        <div className="admin-proposals-tabs" role="group" aria-label="Jenis pengajuan buku">
-          <button type="button" aria-pressed={mode==="add"} onClick={()=>{setMode("add");setBookId(null);setForm(empty);}}>Buku baru</button>
-          <button type="button" aria-pressed={mode==="edit"} onClick={()=>{setMode("edit");setBookId(null);setForm(empty);}}>Edit buku</button>
-        </div>
+  const titleOf=(row:RequestRow)=>row.kind==="damage"?(row.existing_title??"Pinjaman #"+row.loan_id):row.kind==="edit"?(row.existing_title??(row.payload as BookForm).title):(row.payload as BookForm).title;
+  const typeOf=(row:RequestRow)=>row.kind==="damage"?"Laporan kerusakan":row.kind==="add"?"Buku baru":"Perubahan buku";
+  const statusOf=(row:RequestRow)=>row.status==="pending"?"Menunggu":row.status==="approved"?"Disetujui":"Ditolak";
+  const filtered=requests.filter(row=>(statusFilter==="all"||row.status===statusFilter)&&[titleOf(row),typeOf(row),String(row.id)].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
+  const selected=requests.find(row=>row.id===selectedId);
+  function start(kind:"add"|"edit"){setMode(kind);setBookId(null);setForm(empty);setError("");setMessage("");setFormOpen(true);}
+  return <section className="ls-ops" aria-labelledby="admin-proposals-heading">
+    <header className="ls-ops-heading"><div><h1 id="admin-proposals-heading">Pengajuan Buku</h1><p>Usulkan judul baru atau perubahan koleksi kepada Owner.</p></div><div className="ls-ops-actions"><Button variant="outline" disabled={busy} onClick={()=>start("edit")}>Ajukan perubahan</Button><Button disabled={busy} onClick={()=>start("add")}>+ Ajukan buku baru</Button></div></header>
+    {error&&!formOpen&&<p role="alert" className="ls-ops-error">{error}</p>}{message&&<p role="status" className="ls-ops-success">{message}</p>}
+    <nav className="ls-ops-tabs" aria-label="Status pengajuan">{(["all","pending","approved","rejected"] as const).map(value=><Button key={value} variant={statusFilter===value?"secondary":"ghost"} aria-pressed={statusFilter===value} onClick={()=>setStatusFilter(value)}>{value==="all"?"Semua":value==="pending"?"Menunggu ("+(loading?"—":open.length)+")":value==="approved"?"Disetujui":"Ditolak"}</Button>)}</nav>
+    <div className="ls-ops-surface"><div className="ls-ops-toolbar"><Input type="search" placeholder="Cari judul atau nomor pengajuan" aria-label="Cari pengajuan" value={query} onChange={e=>setQuery(e.target.value)}/><Button variant="outline" disabled={loading||busy} onClick={()=>void load()}>{loading?"Memuat...":"Perbarui"}</Button></div>
+     <div className="ls-ops-scroll"><table className="ls-ops-table"><thead><tr><th>Nomor</th><th>Judul / jenis</th><th>Tanggal</th><th>Status</th><th>Aksi</th></tr></thead><tbody>
+     {loading?<tr><td colSpan={5}>Memuat pengajuan...</td></tr>:filtered.length===0?<tr><td colSpan={5}>{error?"Data belum dapat dimuat.":"Belum ada pengajuan sesuai filter."}</td></tr>:filtered.map(row=><tr key={row.id}><td><code>#{row.id}</code></td><td><strong>{titleOf(row)}</strong><small>{typeOf(row)}</small></td><td>{stamp(row.created_at)}</td><td><Badge variant={row.status==="rejected"?"destructive":"outline"}>{statusOf(row)}</Badge></td><td><Button size="sm" variant="outline" onClick={()=>setSelectedId(row.id)}>Detail</Button></td></tr>)}
+     </tbody></table></div><div className="ls-ops-pagination"><span>{filtered.length} dari {requests.length} pengajuan</span></div></div>
+    <p className="ls-ops-hint">Pengajuan kerusakan dibuat melalui Layanan Peminjaman. Setelah judul disetujui, tempatkan eksemplar melalui Rak Fisik.</p>
+    <Dialog open={formOpen} onOpenChange={value=>{if(!busy&&!value)setFormOpen(false);}}><DialogContent className="ls-ops-dialog ls-ops-wide-dialog" onEscapeKeyDown={event=>{if(busy)event.preventDefault();}} onInteractOutside={event=>{if(busy)event.preventDefault();}}>
+      <DialogTitle>{mode==="add"?"Ajukan buku baru":"Ajukan perubahan buku"}</DialogTitle><DialogDescription>Owner akan meninjau informasi sebelum menyetujui.</DialogDescription>
+      {error&&<p className="ls-ops-error" role="alert">{error}</p>}
         <form onSubmit={event=>void submit(event)} className="admin-proposals-form">
           {mode==="edit"&&<label className="admin-proposals-full">Pilih buku dari katalog
             <select required value={bookId??""} onChange={e=>chooseEdit(Number(e.target.value))}>
@@ -96,18 +108,18 @@ export default function AdminBookProposals() {
                 <option value={book.id} key={book.id}>{book.title} — {book.isbn}</option>)}
             </select>
           </label>}
-          <label>Judul<input required maxLength={200} value={form.title} onChange={e=>setForm(v=>({...v,title:e.target.value}))}/></label>
-          <label>Penulis<input required maxLength={150} value={form.author} onChange={e=>setForm(v=>({...v,author:e.target.value}))}/></label>
-          <label>ISBN-10 atau ISBN-13<input required value={form.isbn} onChange={e=>setForm(v=>({...v,isbn:e.target.value}))}/></label>
+          <label>Judul<Input required maxLength={200} value={form.title} onChange={e=>setForm(v=>({...v,title:e.target.value}))}/></label>
+          <label>Penulis<Input required maxLength={150} value={form.author} onChange={e=>setForm(v=>({...v,author:e.target.value}))}/></label>
+          <label>ISBN-10 atau ISBN-13<Input required value={form.isbn} onChange={e=>setForm(v=>({...v,isbn:e.target.value}))}/></label>
           <label>Kategori<select value={form.category} onChange={e=>setForm(v=>({...v,category:e.target.value}))}>
             {CATEGORIES.filter(x=>x!=="Semua").map(x=><option key={x} value={x}>{x}</option>)}
           </select></label>
-          <label>Stok tersedia<input type="number" min={0} max={10000} step={1} required value={form.stock}
+          <label>Jumlah eksemplar (stok tersedia)<Input type="number" min={0} max={10000} step={1} required value={form.stock}
             onChange={e=>setForm(v=>({...v,stock:Number(e.target.value)}))}/></label>
-          <label>Halaman (opsional)<input type="number" min={1} max={10000} step={1}
+          <label>Halaman (opsional)<Input type="number" min={1} max={10000} step={1}
             value={form.page_count??""} onChange={e=>setForm(v=>({...v,page_count:e.target.value===""?null:Number(e.target.value)}))}/></label>
           <label className="admin-proposals-full">Harga penggantian buku (Rp, opsional)
-            <input type="number" min={1000} max={100000000} step={1} value={form.replacement_price_idr??""}
+            <Input type="number" min={1000} max={100000000} step={1} value={form.replacement_price_idr??""}
               onChange={e=>setForm(v=>({...v,replacement_price_idr:e.target.value===""?null:Number(e.target.value)}))}/>
           </label>
           <label className="admin-proposals-full">Sinopsis (opsional)
@@ -115,33 +127,18 @@ export default function AdminBookProposals() {
               onChange={e=>setForm(v=>({...v,synopsis:e.target.value}))}/>
           </label>
           <div className="admin-proposals-full admin-proposals-footer">
-            <small>Setelah diajukan, perubahan tidak langsung memengaruhi stok, judul, atau tagihan.
-              Sampul foto tetap diunggah Owner setelah persetujuan.</small>
-            <button type="submit" disabled={busy||loading||(mode==="edit"&&!bookId)}>
+            <small>Perubahan berlaku setelah Owner menyetujui. Foto sampul diunggah oleh Owner.</small><Button type="button" variant="outline" disabled={busy} onClick={()=>setFormOpen(false)}>Batal</Button>
+            <Button type="submit" disabled={busy||loading||(mode==="edit"&&!bookId)}>
               {busy?"Mengirim...":mode==="add"?"Ajukan buku baru":"Ajukan perubahan"}
-            </button>
+            </Button>
           </div>
         </form>
-      </div>
-      <aside className="admin-proposals-card">
-        <h3>Riwayat pengajuan</h3>
-        <p className="admin-proposals-note">{open.length} pengajuan masih menunggu Owner</p>
-        {loading?<p className="admin-proposals-note">Memuat...</p>:
-        !requests.length?<p className="admin-proposals-note">Belum ada pengajuan.</p>:
-          <div className="admin-proposals-list">
-            {requests.slice(0,14).map(row=><div className="admin-proposals-item" key={row.id}>
-              <div><strong>{row.kind==="damage"?"Laporan kerusakan":row.kind==="add"?"Buku baru":"Perubahan buku"}</strong>
-                <span className={"admin-proposals-state "+row.status}>
-                  {row.status==="pending"?"Menunggu":row.status==="approved"?"Disetujui":"Ditolak"}
-                </span></div>
-              <p>{row.kind==="damage"?(row.existing_title??"Pinjaman #"+row.loan_id):
-                row.kind==="edit"?(row.existing_title??"Buku #"+row.book_id):
-                (row.payload as BookForm).title}</p>
-              <small>{stamp(row.created_at)}</small>
-              {row.review_note&&<small>Catatan Owner: {row.review_note}</small>}
-            </div>)}
-          </div>}
-      </aside>
-    </div>
+    </DialogContent></Dialog>
+    <Dialog open={!!selected} onOpenChange={value=>{if(!value)setSelectedId(null);}}><DialogContent className="ls-ops-dialog">
+     <DialogTitle>{selected?"Pengajuan #"+selected.id:"Detail pengajuan"}</DialogTitle><DialogDescription>{selected?typeOf(selected)+" · "+statusOf(selected):"Rincian"}</DialogDescription>
+     {selected&&<><h3 className="ls-ops-detail-title">{titleOf(selected)}</h3><p className="ls-ops-hint">{stamp(selected.created_at)}</p>{selected.kind==="damage"?<div className="ls-ops-detail-note"><strong>Pinjaman #{selected.loan_id}</strong><p>{(selected.payload as {notes:string}).notes}</p></div>:<dl className="ls-ops-facts">{Object.entries({Judul:(selected.payload as BookForm).title,Penulis:(selected.payload as BookForm).author,ISBN:(selected.payload as BookForm).isbn,Kategori:(selected.payload as BookForm).category,Stok:(selected.payload as BookForm).stock,Halaman:(selected.payload as BookForm).page_count,"Harga penggantian":(selected.payload as BookForm).replacement_price_idr===null?"—":"Rp "+(selected.payload as BookForm).replacement_price_idr?.toLocaleString("id-ID"),Sinopsis:(selected.payload as BookForm).synopsis}).map(([key,value])=><div key={key}><dt>{key}</dt><dd>{value??"—"}</dd></div>)}</dl>}
+     <div className="ls-ops-detail-note"><strong>Catatan Owner</strong><p>{selected.review_note||"Belum ada catatan."}</p></div></>}
+     <div className="ls-ops-dialog-actions"><Button variant="outline" onClick={()=>setSelectedId(null)}>Tutup</Button></div>
+    </DialogContent></Dialog>
   </section>;
 }

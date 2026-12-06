@@ -1,4 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
+import { Button } from "../../components/ui/button";
+import { Input } from "../../components/ui/input";
+import { Badge } from "../../components/ui/badge";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "../../components/ui/dialog";
+
 import { QRCodeSVG } from "qrcode.react";
 import DefaultMerchantQris from "../Pembayaran/DefaultMerchantQris";
 import type { User } from "../../shared/types";
@@ -17,6 +22,10 @@ export default function LibraryFines({user,loans}:Props) {
   const [selectedId,setSelectedId]=useState<number|null>(null);
   const [fine,setFine]=useState<FineSummary|null>(null);
   const [claims,setClaims]=useState<PaymentClaim[]>([]);
+  const [claimLoading,setClaimLoading]=useState(staff);
+  const [claimFilter,setClaimFilter]=useState<"submitted"|"verified"|"rejected"|"all">("submitted");
+  const [claimQuery,setClaimQuery]=useState("");
+  const [loanQuery,setLoanQuery]=useState("");
   const [reference,setReference]=useState("");
   const [reviewId,setReviewId]=useState<number|null>(null);
   const [reviewNote,setReviewNote]=useState("");
@@ -31,8 +40,8 @@ export default function LibraryFines({user,loans}:Props) {
   },[]);
   const loadClaims=useCallback(async()=>{
     if(!staff)return;
-    const r=await api<PaymentClaim[]>("/api/fine-claims?scope=all");
-    setClaims(r.data??[]);
+    setClaimLoading(true);
+    try{const r=await api<PaymentClaim[]>("/api/fine-claims?scope=all");setClaims(r.data??[]);}finally{setClaimLoading(false);}
   },[staff]);
   useEffect(()=>{
     void loadQris().catch(()=>setError("QRIS belum dapat dimuat."));
@@ -59,7 +68,7 @@ export default function LibraryFines({user,loans}:Props) {
   },[fine?.loan_id,fine?.balance_idr,fine?.pending_idr,qris?.experimental_amount_ready,fine?.damage_review_pending]);
 
   async function submitClaim() {
-    if(!fine||!reference.trim()||fine.balance_idr<=0)return;
+    if(busy||!fine||reference.trim().length<4||fine.balance_idr<=0||fine.damage_review_pending||fine.pending_idr>0)return;
     setBusy(true);setError("");setMessage("");
     try {
       const r=await api("/api/loans/"+fine.loan_id+"/fine-claim",
@@ -73,6 +82,7 @@ export default function LibraryFines({user,loans}:Props) {
   }
 
   async function reviewClaim(id:number,decision:"verified"|"rejected") {
+    if(busy||!claims.some(item=>item.id===id&&item.status==="submitted")||(decision==="verified"&&(!settlementChecked||reviewNote.trim().length<4)))return;
     setBusy(true);setError("");setMessage("");
     try {
       const r=await api("/api/fine-claims/"+id+"/review",
@@ -86,30 +96,19 @@ export default function LibraryFines({user,loans}:Props) {
     finally {setBusy(false);}
   }
 
-  const selectable=loans.filter(loan=>
-    loan.status==="active"||loan.status==="returned"
-  );
-  return <section className="ls-fines">
-    <header className="ls-fines-head">
-      <span>TAGIHAN DAN VERIFIKASI PEMBAYARAN</span>
-      <h3>{staff?"Verifikasi pembayaran anggota":"Cek tagihan saya"}</h3>
-      <p>Tagihan dihitung otomatis dari database berdasarkan keterlambatan, kerusakan, atau kehilangan buku.
-        QRIS statis adalah metode pembayaran, sedangkan verifikasi transfer dilakukan
-        petugas dengan memeriksa mutasi merchant. Pengaturan gambar QRIS tidak dilakukan di halaman ini.</p>
-    </header>
-    {error && <p className="ls-flow-error" role="alert">{error}</p>}
-    {message && <p className="ls-flow-success" role="status">{message}</p>}
+  const selectable=loans.filter(loan=>loan.status==="active"||loan.status==="returned").filter(loan=>[loan.title,loan.copy_code,loan.id].join(" ").toLowerCase().includes(loanQuery.trim().toLowerCase()));
+  const visibleClaims=claims.filter(item=>(claimFilter==="all"||item.status===claimFilter)&&[item.borrower,item.title,item.reference,item.copy_code,item.loan_id,item.id].join(" ").toLowerCase().includes(claimQuery.trim().toLowerCase()));
+  const reviewItem=claims.find(item=>item.id===reviewId);
+  const claimStatus=(status:string)=>status==="verified"?"Terverifikasi":status==="rejected"?"Ditolak":"Menunggu verifikasi";
+  return <section className="ls-fines ls-ops-fines">
+    {error&&!reviewItem && <p className="ls-ops-error" role="alert">{error}</p>}
+    {message && <p className="ls-ops-success" role="status">{message}</p>}
 
     {!staff&&<>
-      {!selectable.length&&<p className="ls-flow-empty">Belum ada pinjaman aktif atau riwayat pengembalian yang dapat diperiksa.</p>}
-      <div className="ls-fines-selection">
-        {selectable.map(loan=><button type="button" key={loan.id}
-          aria-pressed={selectedId===loan.id}
-          onClick={()=>{setSelectedId(loan.id);setFine(null);}}>
-          <strong>{loan.title}</strong>
-          <small>#{loan.id} · {loan.copy_code??"Belum diserahkan"}</small>
-        </button>)}
-      </div>
+      <div className="ls-ops-surface"><div className="ls-ops-toolbar"><Input type="search" aria-label="Cari pinjaman" placeholder="Cari judul atau kode buku" value={loanQuery} onChange={event=>setLoanQuery(event.target.value)}/></div><div className="ls-ops-scroll"><table className="ls-ops-table"><thead><tr><th>Pinjaman</th><th>Buku</th><th>Kode</th><th>Jatuh tempo</th><th>Aksi</th></tr></thead><tbody>
+        {!selectable.length?<tr><td colSpan={5}>Belum ada pinjaman yang sesuai.</td></tr>:selectable.map(loan=><tr key={loan.id} data-selected={loan.id===selectedId||undefined}><td>#{loan.id}</td><td><strong>{loan.title}</strong></td><td>{loan.copy_code??"—"}</td><td>{localDate(loan.due_at)}</td><td><Button variant="outline" size="sm" disabled={busy} onClick={()=>{if(selectedId!==loan.id){setSelectedId(loan.id);setFine(null);setAutoQr(null);setQrisMessage("");setReference("");setError("");setMessage("");}}}>Cek tagihan</Button></td></tr>)}
+      </tbody></table></div></div>
+      {selectedId!==null&&!fine&&!error&&<p className="ls-ops-hint">Memuat rincian tagihan...</p>}
       {fine&&<div className="ls-fines-bill">
         <div className="ls-fines-bill-header">
           <strong>{fine.book}</strong>
@@ -138,10 +137,11 @@ export default function LibraryFines({user,loans}:Props) {
           Laporan buku rusak masih menunggu persetujuan Owner. QRIS dan laporan pembayaran
           untuk kasus ini belum dapat digunakan sampai Owner menyetujuinya.
         </p>}
-        {fine.balance_idr>0&&!fine.damage_review_pending&&<>
+        {fine.pending_idr>0&&<p className="ls-flow-warning">Pembayaran menunggu verifikasi sebesar {idr(fine.pending_idr)}. Jangan membayar ulang sebelum petugas memeriksa.</p>}
+        {fine.balance_idr>0&&!fine.damage_review_pending&&fine.pending_idr===0&&<>
           {qris?.configured?
             <div className="ls-fines-pay-image">
-              {autoQr&&<div className="ls-qris-test-preview">
+              {autoQr&&<details className="ls-ops-help"><summary>Pratinjau QRIS nominal (mode uji, bukan pembayaran nyata)</summary><div className="ls-qris-test-preview">
                 <span>QRIS NOMINAL OTOMATIS · MODE UJI</span>
                 <strong>{idr(autoQr.amount_idr)}</strong>
                 <QRCodeSVG value={autoQr.qris_payload} size={242} level="M" marginSize={4}
@@ -151,8 +151,8 @@ export default function LibraryFines({user,loans}:Props) {
                 <p><strong>Pratinjau saja, bukan QRIS dinamis resmi GoPay.</strong>
                   Jangan lakukan transfer sungguhan lewat QR mode uji;
                   penerimaan transaksi tidak dijamin.</p>
-              </div>}
-              <details className="ls-qris-experiment" open={!autoQr}>
+              </div></details>}
+              <details className="ls-qris-experiment" open>
                 <summary>QRIS statis asli merchant aktif / pilihan Owner
                   (nominal diisi manual)</summary>
                 <strong>QRIS pembayaran: {qris.merchant_name}</strong>
@@ -182,50 +182,21 @@ export default function LibraryFines({user,loans}:Props) {
       </div>}
     </>}
 
-    {staff&&<div className="ls-fines-owner-setting">
-      <h4>Nominal otomatis vs QRIS dinamis resmi</h4>
-      <p>Owner bisa menguji pratinjau QR dengan nominal otomatis dari QRIS statis GoPay.
-        Tetapi pratinjau tersebut tidak diterbitkan resmi oleh GoPay dan tidak boleh
-        diasumsikan dapat menerima pembayaran.
-        Untuk menerima transaksi nyata yang pasti didukung, gunakan QRIS dinamis dari aplikasi GoPay Merchant.</p>
-      <a href="https://gopay.co.id/bantuan-merchant/qris-merchant/cara-menampilkan-qris"
-        target="_blank" rel="noopener noreferrer">Panduan resmi membuat tagihan QRIS bernominal</a>
-      <p>Tagihan yang dibuat lewat aplikasi merchant tetap harus dicocokkan dengan mutasi dan
-        nomor referensi sebelum petugas menandai pembayaran terverifikasi.</p>
-    </div>}
-    {staff&&<div className="ls-fines-review">
-      <h4>Laporan pembayaran anggota</h4>
-      {!claims.length?<p>Belum ada laporan pembayaran.</p>:
-        claims.map(item=><article key={item.id}>
-          <strong>{item.borrower} · {item.title}</strong>
-          <p>Pinjaman #{item.loan_id} · Kode: {item.copy_code??"-"}</p>
-          <p>Nominal dilaporkan: <b>{idr(item.claimed_idr)}</b> · Ref: <b>{item.reference}</b></p>
-          <p>Status: {item.status==="verified"?"Terverifikasi":
-            item.status==="rejected"?"Ditolak":"Menunggu verifikasi"}</p>
-          {item.status==="submitted"&&<>
-            <button type="button" className="ls-flow-secondary"
-              onClick={()=>{setReviewId(item.id);setReviewNote("");setSettlementChecked(false);}}>
-              Periksa laporan ini
-            </button>
-            {reviewId===item.id&&<div className="ls-fines-review-form">
-              <label className="ls-flow-check"><input type="checkbox" checked={settlementChecked}
-                onChange={e=>setSettlementChecked(e.target.checked)}/>
-                Saya sudah mengecek mutasi QRIS pada aplikasi merchant dan dana benar masuk
-              </label>
-              <label>Catatan pengecekan/nomor referensi merchant
-                <input value={reviewNote} maxLength={300} onChange={e=>setReviewNote(e.target.value)}
-                  placeholder="Contoh: referensi settlement merchant..."/></label>
-              <div className="ls-fines-review-actions">
-                <button type="button" className="ls-flow-primary" disabled={busy||!settlementChecked||reviewNote.trim().length<4}
-                  onClick={()=>void reviewClaim(item.id,"verified")}>Tandai pembayaran terverifikasi</button>
-                <button type="button" className="ls-flow-secondary" disabled={busy}
-                  onClick={()=>void reviewClaim(item.id,"rejected")}>Tolak laporan</button>
-              </div>
-            </div>}
-          </>}
-        </article>)}
-    </div>}
-    <p className="ls-fines-legal">Kehilangan buku dapat diselesaikan dengan kompensasi Rp150.000 atau buku pengganti asli, bukan keduanya. Biaya kerusakan berdasarkan harga buku yang tercatat, dan keterlambatan dihitung sesuai kebijakan aktif.
+    {staff&&<>
+      <nav className="ls-ops-tabs" aria-label="Status laporan pembayaran">{(["submitted","verified","rejected","all"] as const).map(value=><Button key={value} variant={claimFilter===value?"secondary":"ghost"} aria-pressed={claimFilter===value} onClick={()=>setClaimFilter(value)}>{value==="submitted"?"Menunggu ("+(claimLoading?"—":claims.filter(item=>item.status==="submitted").length)+")":value==="verified"?"Terverifikasi":value==="rejected"?"Ditolak":"Semua"}</Button>)}</nav>
+      <div className="ls-ops-surface"><div className="ls-ops-toolbar"><Input type="search" aria-label="Cari laporan pembayaran" placeholder="Cari anggota, buku, transaksi atau referensi" value={claimQuery} onChange={event=>setClaimQuery(event.target.value)}/><Button variant="outline" disabled={claimLoading||busy} onClick={()=>void loadClaims().catch(e=>setError(e.message))}>Perbarui laporan</Button></div>
+      <div className="ls-ops-scroll"><table className="ls-ops-table"><thead><tr><th>Laporan</th><th>Anggota / buku</th><th>Nominal</th><th>Referensi</th><th>Status</th><th>Aksi</th></tr></thead><tbody>
+      {claimLoading?<tr><td colSpan={6}>Memuat laporan...</td></tr>:!visibleClaims.length?<tr><td colSpan={6}>{error?"Laporan belum dapat dimuat.":"Tidak ada laporan sesuai filter."}</td></tr>:visibleClaims.map(item=><tr key={item.id}><td><code>#{item.id}</code><small>Pinjaman #{item.loan_id}</small></td><td><strong>{item.borrower}</strong><small>{item.title}</small></td><td>{idr(item.claimed_idr)}</td><td>{item.reference}</td><td><Badge variant={item.status==="rejected"?"destructive":"outline"}>{claimStatus(item.status)}</Badge></td><td><Button size="sm" variant="outline" onClick={()=>{setReviewId(item.id);setReviewNote("");setSettlementChecked(false);setError("");}}>{item.status==="submitted"?"Periksa":"Detail"}</Button></td></tr>)}
+      </tbody></table></div><div className="ls-ops-pagination"><span>{visibleClaims.length} dari {claims.length} laporan</span></div></div>
+      <details className="ls-ops-help"><summary>Aturan pembayaran QRIS</summary><p>QRIS statis asli dapat digunakan dengan memasukkan nominal tagihan secara manual. QRIS pratinjau bukan QRIS dinamis resmi. Pembayaran hanya terverifikasi setelah mutasi merchant diperiksa.</p><a href="https://gopay.co.id/bantuan-merchant/qris-merchant/cara-menampilkan-qris" target="_blank" rel="noopener noreferrer">Panduan resmi GoPay Merchant</a></details>
+      <Dialog open={!!reviewItem} onOpenChange={value=>{if(!busy&&!value){setReviewId(null);setError("");}}}><DialogContent className="ls-ops-dialog" onEscapeKeyDown={event=>{if(busy)event.preventDefault();}} onInteractOutside={event=>{if(busy)event.preventDefault();}}>
+        <DialogTitle>{reviewItem?"Laporan #"+reviewItem.id:"Detail pembayaran"}</DialogTitle><DialogDescription>{reviewItem?claimStatus(reviewItem.status):"Rincian laporan"}</DialogDescription>
+        {reviewItem&&<><dl className="ls-ops-facts">{Object.entries({Anggota:reviewItem.borrower,Buku:reviewItem.title,Pinjaman:"#"+reviewItem.loan_id,Kode:reviewItem.copy_code??"—",Nominal:idr(reviewItem.claimed_idr),Referensi:reviewItem.reference,Dilaporkan:localDate(reviewItem.submitted_at)}).map(([key,value])=><div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl>
+        {error&&<p role="alert" className="ls-ops-error">{error}</p>}
+        {reviewItem.status==="submitted"?<><div className="ls-ops-form"><label className="ls-ops-check-label"><input type="checkbox" checked={settlementChecked} disabled={busy} onChange={event=>setSettlementChecked(event.target.checked)}/> Saya sudah memeriksa mutasi QRIS merchant dan memastikan dana benar-benar masuk.</label><label>Catatan pengecekan / referensi merchant<Input value={reviewNote} maxLength={300} disabled={busy} onChange={event=>setReviewNote(event.target.value)} placeholder="Catatan verifikasi"/></label></div><div className="ls-ops-dialog-actions"><Button variant="destructive" disabled={busy} onClick={()=>void reviewClaim(reviewItem.id,"rejected")}>Tolak laporan</Button><Button disabled={busy||!settlementChecked||reviewNote.trim().length<4} onClick={()=>void reviewClaim(reviewItem.id,"verified")}>{busy?"Memproses...":"Verifikasi pembayaran"}</Button></div></>:<div className="ls-ops-detail-note"><strong>Catatan keputusan</strong><p>{reviewItem.review_note||"Tidak ada catatan"}</p><p>{localDate(reviewItem.reviewed_at)}</p></div>}</>}
+      </DialogContent></Dialog>
+    </>}
+    <p className="ls-fines-legal">Kehilangan buku dapat diselesaikan dengan kompensasi Rp150.000 atau buku pengganti asli, bukan keduanya. Biaya kerusakan baru mengikuti tarif tetap Rp150.000 ditambah keterlambatan jika ada; kasus lama mengikuti nominal tercatat.
       QRIS hasil pratinjau tidak menjamin penerimaan dana. Sistem tidak menandai lunas otomatis: petugas wajib memeriksa transaksi merchant.</p>
   </section>;
 }

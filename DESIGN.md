@@ -18,3 +18,11 @@ Use shadcn/ui-style source components in src/components/ui, Tailwind CSS v4, Rad
 
 ## Test checklist
 Run npm install to regenerate the lockfile for the new UI dependencies, then npm run build, npm run lint, and existing tests. Verify at desktop and mobile widths; verify role URLs, browser back/forward, keyboard focus, dark theme, authentication/OTP, real QR camera, USB scanner, stock updates, incidents and manual settlement. Use local fixtures, never reset production D1. Do not merge without a successful build and reviewed lockfile.
+
+## Operational page redesign
+- QR & Label: searchable table, filter by title and status, select specific copies or the current page, 20 rows per page, explicit batch limit, print preview dialog. Existing printable label dimensions and barcode compatibility are retained.
+- Physical racks: separate rack list and placement tabs; add/edit in a dialog, choose a book with existing cover picker, save location explicitly per copy. Borrowed/retired copies remain locked. Fixture seed is localhost-only.
+- Owner approvals: status and type filters, review dialog with human-readable before/after data and mandatory rejection notes. No bulk approval.
+- Admin proposals: history-first list, separate add/edit dialog and detail view.
+- Book incidents: late/damaged/lost views, filter open/closed incidents, details and actual per-loan QRIS. The dedicated payment page remains the verification authority; test QRIS is clearly separated.
+- Book management: preserve the metadata editor; add search and status filtering and compact rows.

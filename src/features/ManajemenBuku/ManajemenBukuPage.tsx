@@ -1,4 +1,7 @@
+import {useState} from "react";
 import type {ChangeEvent,Dispatch,FormEvent,SetStateAction} from "react";
+import { Button } from "../../components/ui/button";
+import { Input } from "../../components/ui/input";
 import BookCover from "../../components/books/BookCover";
 import type {Book,BookForm} from "../../shared/types";
 import {CATEGORIES} from "../../shared/types";
@@ -17,12 +20,15 @@ type Props={adminBooks:Book[];busy:boolean;uploadingId:number|null;
  onOpenRacks:()=>void;
 };
 export default function ManajemenBukuPage({adminBooks,busy,uploadingId,formOpen,setFormOpen,editId,bookForm,setBookForm,newCover,setNewCover,preview,setError,startAdd,startEdit,saveBook,changeArchive,changeExistingCover,onOpenRacks}:Props){
+ const [query,setQuery]=useState("");
+ const [statusFilter,setStatusFilter]=useState<"all"|"active"|"archived">("all");
+ const visibleBooks=adminBooks.filter(book=>(statusFilter==="all"||(statusFilter==="active"?!book.archived_at:!!book.archived_at))&&[book.title,book.author,book.isbn,book.category].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
  return (
-<section className="section">
+<section className="section ls-book-management">
               <div className="section-head">
                 <div>
                   <span className="eyebrow light">
-                    OWNER / KOLEKSI
+                    
                   </span>
 
                   <h2>
@@ -30,18 +36,17 @@ export default function ManajemenBukuPage({adminBooks,busy,uploadingId,formOpen,
                   </h2>
 
                   <p>
-                    Tambahkan judul dan stok buku di sini. Admin hanya mengajukan perubahan.
-                    Setelah tersimpan, buka Rak Fisik untuk menentukan lokasi setiap eksemplar.
+                    Kelola judul, sampul, dan jumlah eksemplar. Atur lokasi fisik melalui menu Rak Fisik.
                   </p>
                 </div>
 
                 <div className="ls-book-management-actions">
-                  <button className="button button-primary" type="button" onClick={startAdd}>
+                  <Button type="button" onClick={startAdd} disabled={busy}>
                     + Tambah Buku
-                  </button>
-                  <button className="button button-ghost" type="button" onClick={onOpenRacks}>
+                  </Button>
+                  <Button variant="outline" type="button" onClick={onOpenRacks}>
                     Atur Rak Fisik
-                  </button>
+                  </Button>
                 </div>
               </div>
 
@@ -59,7 +64,7 @@ export default function ManajemenBukuPage({adminBooks,busy,uploadingId,formOpen,
                         ? `Edit Buku #${editId}`
                         : "Tambah Buku Baru"}
                     </h3>
-                    <p className="ls-book-management-caption">Judul + ISBN masuk ke katalog. Rak fisik tidak dibuat di formulir buku.</p>
+                    <p className="ls-book-management-caption">Isi metadata edisi fisik buku.</p>
 
                     <button
                       className="button button-ghost"
@@ -165,7 +170,7 @@ export default function ManajemenBukuPage({adminBooks,busy,uploadingId,formOpen,
                   </label>
 
                   <label>
-                    Harga penggantian bila buku rusak (Rp, opsional)
+                    Harga buku tercatat (Rp, opsional)
                     <input type="number" min={1000} max={100000000} step={1}
                       placeholder="Contoh: 120000"
                       value={bookForm.replacement_price_idr ?? ""}
@@ -173,7 +178,7 @@ export default function ManajemenBukuPage({adminBooks,busy,uploadingId,formOpen,
                         ...bookForm,
                         replacement_price_idr: event.target.value === "" ? null : Number(event.target.value)
                       })} />
-                    <small>Isi harga buku asli sesuai pembelian/penggantian. Jangan menggunakan harga perkiraan.</small>
+                    <small>Catat harga pembelian buku asli. Kompensasi mengikuti kebijakan kasus yang berlaku.</small>
                   </label>
 
                   <label>
@@ -282,17 +287,18 @@ export default function ManajemenBukuPage({adminBooks,busy,uploadingId,formOpen,
                 </form>
               )}
 
-              <div className="ls-book-management-next">
-                <strong>Setelah buku disimpan, apa berikutnya?</strong>
-                <p>Buka <b>Rak Fisik</b> → <b>Penempatan eksemplar</b> → pilih judul
-                  → tentukan rak pada setiap kode buku. Katalog berisi judul,
-                  sedangkan rak menyimpan lokasi fisiknya.</p>
-                <button type="button" onClick={onOpenRacks}>Lanjut ke Rak Fisik</button>
+              <div className="ls-ops-surface ls-book-management-search">
+                <div className="ls-ops-toolbar">
+                  <Input type="search" value={query} onChange={event=>setQuery(event.target.value)} placeholder="Cari judul, penulis, ISBN atau kategori" aria-label="Cari buku"/>
+                  <select aria-label="Status buku" value={statusFilter} onChange={event=>setStatusFilter(event.target.value as typeof statusFilter)}><option value="all">Semua status</option><option value="active">Aktif</option><option value="archived">Diarsipkan</option></select>
+                  <span className="ls-ops-hint">{visibleBooks.length} dari {adminBooks.length} judul</span>
+                </div>
               </div>
 
               {/* DAFTAR BUKU ADMIN */}
               <div className="admin-list">
-                {adminBooks.map((book) => (
+                {visibleBooks.length===0&&<p className="ls-ops-hint">Tidak ada buku sesuai filter.</p>}
+                {visibleBooks.map((book) => (
                   <div
                     className="admin-row"
                     key={book.id}
