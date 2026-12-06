@@ -57,7 +57,10 @@ try{
   const missingCover=renderToStaticMarkup(createElement(RackBookPicker,{
     books:real,value:"2",onChange:()=>{}
   }));
-  assert.match(missingCover,/Tanpa sampul/);
+  assert.match(missingCover,/\/edition-covers\/9780132350884\.jpg/,"local image is used without an upload");
+  const noImage=renderToStaticMarkup(createElement(RackBookPicker,{books:[books[4]],value:"5",onChange:()=>{}}));
+  assert.match(noImage,/Sampul asli belum tersedia/);
+  assert.doesNotMatch(noImage,/edition-covers/);
   assert.match(missingCover,/Robert C\. Martin/);
   assert.match(missingCover,/9780132350884/);
   const empty=renderToStaticMarkup(createElement(RackBookPicker,{

@@ -20,7 +20,7 @@ function CoverImage({book,sources,compact}:{book:CoverBook;sources:string[];comp
  const src=sources.find(source=>!failed.includes(source));
  const fail=(source:string)=>setFailed(previous=>previous.includes(source)?previous:[...previous,source]);
  return <div className={"book-cover"+(compact?" book-cover--compact":"")}>
-  {src?<img key={src} src={src} alt={"Sampul "+book.title} loading="lazy" decoding="async" onError={()=>fail(src)} onLoad={event=>{if(event.currentTarget.naturalWidth<=1||event.currentTarget.naturalHeight<=1)fail(src);}}/>:
+  {src?<img key={src} src={src} alt={"Sampul buku "+book.title} loading="lazy" decoding="async" onError={()=>fail(src)} onLoad={event=>{if(event.currentTarget.naturalWidth<=1||event.currentTarget.naturalHeight<=1)fail(src);}}/>:
     <div className="cover-photo-missing" aria-label="Sampul asli belum tersedia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="9" cy="8" r="1.5"/><path d="m4 17 5-5 3 3 4-5 4 4"/></svg>{!compact&&<small>Belum ada foto sampul</small>}</div>}
  </div>;
 }
