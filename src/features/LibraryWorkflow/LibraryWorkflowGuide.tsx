@@ -34,7 +34,7 @@ export default function LibraryWorkflowGuide({role,onGo,onAddBook}:Props){
       </button>
       <button type="button" onClick={()=>onGo("racks")}>Atur Rak Fisik</button>
       {owner&&<button type="button" onClick={()=>onGo("owner-reports")}>
-        Lihat Grafik Peminjaman
+        Lihat Laporan peminjaman
       </button>}
     </div>
   </section>;
