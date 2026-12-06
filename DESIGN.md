@@ -318,3 +318,5 @@ Batasan: audit ini membaca source dan dokumentasi, bukan menjalankan aplikasi pa
 - Profile settings are separate Profile / Security views; passwords are collapsed until requested, no member marketing card for staff. Preserve existing profile PATCH, password POST and OTP reset flows.
 - Collection defaults to an interactive cover shelf and selected-book detail panel, with optional table view for dense inventory. Existing upload, edit and archive handlers are unchanged. Neutral dark slate replaces the overly blue canvas; brand navy, blue logo and blue actions remain.
 - Verify the checked-out branch and displayed account menu version (Antarmuka v3) before comparing screenshots. No database changes. Browser QA includes profile and inventory view switching.
+
+- Exact ISBN references for 12 catalog editions were checked against Google Books bibliographic records. The original upload remains first, Open Library second, and Google Books volume thumbnail is the next fallback for these editions. External image availability is not guaranteed; no generated cover artwork is substituted. Team management now separates accounts and invitations with real role filters.

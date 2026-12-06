@@ -1,6 +1,6 @@
 import type { Book } from "../../shared/types";
 import BookCover from "../../components/books/BookCover";
-import {coverIsbn} from "../../components/books/coverSources";
+import {coverIsbn,googleEditionUrl} from "../../components/books/coverSources";
 import ArrowIcon from "../../components/ui/ArrowIcon";
 import "./DetailBuku.css";
 
@@ -32,7 +32,8 @@ export default function DetailBuku({ book, saved, busy, loggedIn, onBack, onBorr
           <div className="ls-detail-cover">
             <BookCover book={book} />
           </div>
-          {!book.cover_url&&isbn&&<a href={"https://openlibrary.org/isbn/"+isbn} target="_blank" rel="noreferrer" className="ls-detail-cover-source">Referensi sampul: Open Library</a>}
+          {!book.cover_url&&isbn&&<a href={"https://openlibrary.org/isbn/"+isbn} target="_blank" rel="noreferrer" className="ls-detail-cover-source">Referensi edisi: Open Library</a>}
+          {isbn&&googleEditionUrl(isbn)&&<a href={googleEditionUrl(isbn)!} target="_blank" rel="noreferrer" className="ls-detail-cover-source">Referensi edisi: Google Books</a>}
         </aside>
 
         <div className="ls-detail-content">

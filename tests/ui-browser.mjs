@@ -34,7 +34,7 @@ const loans=[makeLoan(0,"active",now+day*3),makeLoan(1,"pending",null),makeLoan(
 const counts=[3,6,4,7,5,9,6];
 const analytics={timezone:"Asia/Jakarta",overview:{issued_today:6,issued_yesterday:9,issued_week:40,issued_prev_week:31,issued_month:145,issued_prev_month:130,issued_year:950,issued_prev_year:820,issued_all_time:1770,active_loans:2,pending_loans:1,overdue_loans:1,avg_loan_days:6,avg_actual_days:5},trends:{daily:counts.map((count,i)=>({key:new Date(now-(6-i)*day).toISOString().slice(0,10),count})),weekly:[{key:"2026-11-30",count:40}],monthly:[{key:"2026-12",count:40}],yearly:[{key:"2026",count:950}]},top_books:[],latest_books:[]};
 const copies=books.map(b=>({id:b.id,book_id:b.id,copy_number:1,copy_code:"LSB-"+String(b.id).padStart(6,"0"),title:b.title,author:b.author,isbn:b.isbn,rack_code:"A-01",rack_name:"Fiksi",rack_room:"Lantai 1",retired_at:null,borrowed:false}));
-const specs=[["user","/","Beranda",".ls-reader-grid"],["admin","/admin/dashboard","Dashboard Admin",".ls-admin-queue-table tbody tr"],["owner","/owner/dashboard","Ringkasan",".owner-chart"],["owner","/owner/kelola-buku","Manajemen Buku",".ls-collection-shelf .ls-collection-book"],["owner","/profil","Pengaturan akun",".ls-settings-identity"]];
+const specs=[["user","/","Beranda",".ls-reader-grid"],["admin","/admin/dashboard","Dashboard Admin",".ls-admin-queue-table tbody tr"],["owner","/owner/dashboard","Ringkasan",".owner-chart"],["owner","/owner/kelola-buku","Manajemen Buku",".ls-collection-shelf .ls-collection-book"],["owner","/profil","Pengaturan akun",".ls-settings-identity"],["owner","/owner/tim","Tim & Akses",".owner-table tbody tr"]];
 const browser=await chromium.launch({headless:true});
 let passed=0;
 try{
@@ -71,7 +71,7 @@ try{
      else if(p==="/api/copies")payload={success:true,data:copies};
      await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify(payload)});
     });
-    const name=role+"-"+(path.includes("kelola-buku")?"inventory":path==="/profil"?"profile":"home")+"-"+width+"-"+theme;
+    const name=role+"-"+(path.includes("kelola-buku")?"inventory":path==="/profil"?"profile":path==="/owner/tim"?"team":"home")+"-"+width+"-"+theme;
     try{
      await page.goto(origin+path,{waitUntil:"domcontentloaded"});
      await page.waitForFunction(role=>document.documentElement.dataset.lsRole===role,role);

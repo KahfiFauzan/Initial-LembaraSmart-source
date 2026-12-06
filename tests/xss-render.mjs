@@ -14,7 +14,7 @@ const passOutfile=join(process.cwd(),".security-loan-pass-ssr.mjs");
 try {
   await build({
     entryPoints:["src/components/books/BookCard.tsx"],
-    bundle:true,platform:"node",format:"esm",jsx:"automatic",outfile,
+    bundle:true,platform:"node",format:"esm",packages:"external",jsx:"automatic",outfile,
     external:["react","react/*","react-dom","react-dom/*","lucide-react","@radix-ui/react-slot"],
     loader:{".css":"empty"},
     logLevel:"silent"
@@ -36,7 +36,7 @@ try {
   console.log("PASS: React BookCard escapes HTML in title, author and category (SSR).");
   await build({
     entryPoints:["src/features/KatalogBuku/DetailBuku.tsx"],
-    bundle:true,platform:"node",format:"esm",jsx:"automatic",outfile:detailOutfile,
+    bundle:true,platform:"node",format:"esm",packages:"external",jsx:"automatic",outfile:detailOutfile,
     external:["react","react/*","react-dom","react-dom/*","lucide-react","@radix-ui/react-slot"],
     loader:{".css":"empty"},
     logLevel:"silent"
@@ -54,7 +54,7 @@ try {
 
   await build({
     entryPoints:["src/features/PeminjamanBuku/QrLabelsPage.tsx"],
-    bundle:true,platform:"node",format:"esm",jsx:"automatic",outfile:labelOutfile,
+    bundle:true,platform:"node",format:"esm",packages:"external",jsx:"automatic",outfile:labelOutfile,
     external:["react","react/*","react-dom","react-dom/*","qrcode.react","lucide-react","@radix-ui/react-slot"],
     loader:{".css":"empty"},
     logLevel:"silent"
@@ -91,7 +91,7 @@ try {
   console.log("PASS: Print-only label renders scannable QR SVG, copy code, encoded book metadata, and isolated print CSS.");
   await build({
     entryPoints:["src/features/PeminjamanBuku/LoanPass.tsx"],
-    bundle:true,platform:"node",format:"esm",jsx:"automatic",outfile:passOutfile,
+    bundle:true,platform:"node",format:"esm",packages:"external",jsx:"automatic",outfile:passOutfile,
     external:["react","react/*","react-dom","react-dom/*","qrcode.react","lucide-react","@radix-ui/react-slot"],
     loader:{".css":"empty"},logLevel:"silent"
   });

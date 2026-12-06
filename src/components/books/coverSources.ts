@@ -1,6 +1,26 @@
 /** Publisher/edition images only. Never invent a cover from a title. */
 export type CoverBook={title:string;author:string;isbn?:string|null;cover_url?:string|null};
 export type CoverSource={src:string;kind:"uploaded"|"isbn"};
+// Google Books volume IDs matched against the exact ISBN in public bibliographic records.
+// These are references to existing edition artwork, not generated images.
+const verifiedGoogleVolumes:Readonly<Record<string,string>>={
+ "9780735211292":"XfFvDwAAQBAJ",
+ "9780525559474":"7uqNEAAAQBAJ",
+ "9780062316097":"ibALnwEACAAJ",
+ "9780132350884":"hjEFCAAAQBAJ",
+ "9780857197689":"5HrrDwAAQBAJ",
+ "9789793062792":"S0ZNe2iqM54C",
+ "9786024246945":"e-ZDDwAAQBAJ",
+ "9780143130727":"b6-MEAAAQBAJ",
+ "9781455586691":"foeNrgEACAAJ",
+ "9780062315007":"ZI3gAQAACAAJ",
+ "9786020633213":"GV68DwAAQBAJ",
+ "9780399590504":"2nyNEAAAQBAJ"
+};
+export function googleEditionUrl(isbn:string):string|null{
+ const volume=verifiedGoogleVolumes[isbn];
+ return volume?"https://books.google.com/books?id="+volume:null;
+}
 export function coverIsbn(value?:string|null):string|null{
  const isbn=(value??"").replace(/[\s-]/g,"").toUpperCase();
  // The local seed and circulation fixtures use invented 978000000... / 978000003... identifiers.
@@ -25,6 +45,8 @@ export function coverSources(book:CoverBook):CoverSource[]{
  if(isbn){
   const src="https://covers.openlibrary.org/b/isbn/"+isbn+"-M.jpg?default=false";
   if(src!==uploaded)sources.push({src,kind:"isbn"});
+  const volume=verifiedGoogleVolumes[isbn];
+  if(volume){const google="https://books.google.com/books/content?id="+volume+"&printsec=frontcover&img=1&zoom=1";if(google!==uploaded)sources.push({src:google,kind:"isbn"});}
  }
  return sources;
 }
