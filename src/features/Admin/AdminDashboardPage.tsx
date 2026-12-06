@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "../../shared/api";
 import type { Book, User, View } from "../../shared/types";
 import type { Loan } from "../PeminjamanBuku/memberTypes";
+import LibraryWorkflowGuide from "../LibraryWorkflow/LibraryWorkflowGuide";
 import "./AdminDashboardPage.css";
 
 /**
@@ -105,6 +106,7 @@ export default function AdminDashboardPage({ onGo, user,onOpenLoan }: { onGo: (v
 
 
 
+      <details className="ls-dashboard-guide"><summary>Panduan pengelolaan koleksi</summary><LibraryWorkflowGuide role="admin" onGo={onGo} onAddBook={openBookRequest}/></details>
     </section>
   );
 }

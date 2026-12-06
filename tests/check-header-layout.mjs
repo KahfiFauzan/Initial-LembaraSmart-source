@@ -27,6 +27,6 @@ assert.match(css,/\.header\[data-role=user\] \.nav/);
 assert.match(header,/const homeView:View=user\?staffDashboardView\(user.role\)/);
 assert.match(css, /\.header \.account\{grid-column:3;grid-row:1/);
 assert.match(css, /\.header \.nav-more-panel\{position:absolute/);
-assert.match(header, /const more: NavItem\[\] = \[/);
+assert.match(header, /const more: NavItem\[\] = user\?\.role/);
 assert.match(header, /more\.map\(item =>/);
 console.log("PASS: Owner/Admin nav keeps primary links compact and moves staff tools to accessible responsive dropdown.");

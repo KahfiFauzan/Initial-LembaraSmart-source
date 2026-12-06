@@ -83,7 +83,7 @@ try{
      }
      if(role==="user"&&path==="/anggota/dashboard"){
        await page.locator(".ls-member-priority").getByText("Lewat jatuh tempo",{exact:true}).waitFor();
-       await page.getByRole("button",{name:/Rak digitalku/}).click();assert.equal(await page.locator(".ls-home-feature-grid .ls-book-card").count(),2);await page.getByRole("button",{name:/Tersedia untuk dipinjam/}).click();
+       await page.getByRole("button",{name:/Rak digitalku/}).click();await page.locator(".ls-home-feature-grid .ls-book-card").nth(1).waitFor();assert.equal(await page.locator(".ls-home-feature-grid .ls-book-card").count(),2);await page.getByRole("button",{name:/Tersedia untuk dipinjam/}).click();
        await page.getByRole("searchbox",{name:"Cari buku di perpustakaan"}).fill("Clean Code");
        await page.getByRole("button",{name:"Cari buku",exact:true}).click();
        await page.waitForURL(origin+"/buku");

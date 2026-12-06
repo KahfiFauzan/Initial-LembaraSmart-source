@@ -36,7 +36,7 @@ export default function SiteHeader({
     {label:"Persetujuan",accessibility:"Persetujuan buku",view:"owner-approvals"}
   ]:user?.role==="admin"?[
     {label:"Dashboard",accessibility:"Dashboard Admin",view:"admin-dashboard"},
-    {label:"Layanan",accessibility:"Layanan peminjaman dan pengembalian buku",view:"loans"},
+    {label:"Layanan",accessibility:"Layanan Peminjaman dan pengembalian buku",view:"loans"},
     {label:"Pengajuan",accessibility:"Pengajuan buku",view:"admin-proposals"}
   ]:user?.role==="user"?[
     {label:"Beranda",accessibility:"Dashboard Anggota",view:"member-dashboard"},

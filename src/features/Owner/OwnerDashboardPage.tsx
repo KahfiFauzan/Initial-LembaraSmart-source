@@ -3,6 +3,7 @@ import {api} from "../../shared/api";
 import type {User,View} from "../../shared/types";
 import {idr,localDate} from "../PeminjamanBuku/memberTypes";
 import OwnerAnalyticsPanel from "./OwnerAnalyticsPanel";
+import LibraryWorkflowGuide from "../LibraryWorkflow/LibraryWorkflowGuide";
 import "./OwnerDashboardPage.css";
 
 type TeamMember={id:number;display_name:string;email:string;role:"owner"|"admin"|"user"};
@@ -58,5 +59,6 @@ export default function OwnerDashboardPage({onGo,onAddBook,user}:{onGo:(view:Vie
      <button type="button" className="ls-owner-link" onClick={()=>onGo("owner")}>Undang Owner atau Admin →</button>
     </section>
   </div>
+  <details className="ls-dashboard-guide"><summary>Panduan pengelolaan koleksi</summary><LibraryWorkflowGuide role="owner" onGo={onGo} onAddBook={onAddBook}/></details>
  </section>;
 }
