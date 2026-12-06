@@ -1,27 +1,25 @@
 /* Role content only. Shell geometry lives in workspace.css and SiteHeader.css. */
 :root[data-ls-role] .button-primary{background:var(--ls-action);color:white;border-color:var(--ls-action)}
 :root[data-ls-role] .button-primary:hover:not(:disabled){background:var(--ls-action);filter:brightness(1.12)}
-:root[data-ls-role] :is(.site,.main,.footer){background:var(--ls-cream);color:var(--ls-navy)}
-:root[data-ls-role=user] :is(.site,button,input,select,textarea,.main h1,.main h2,.main h3){font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
-:root:is([data-ls-role=owner],[data-ls-role=admin]) :is(.site,button,input,select,textarea,.main h1,.main h2,.main h3){font-family:"DM Sans","Segoe UI",Arial,sans-serif}
+
 .site.ls-workspace .main :is(.catalog-section,.owner-dashboard,.admin-dashboard,.owner-reports-page){padding-top:0;margin-top:0}
-.site[data-role=user] .catalog-grid{grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:28px 24px}
-.site[data-role=user] .catalog-topline{align-items:center;padding-bottom:22px}
-.site[data-role=user] .catalog-topline h1{font-size:32px;letter-spacing:-.035em}
-.site[data-role=user] .catalog-toolbar{border-top:0}
-.site[data-role=user] .catalog-tabs{gap:6px;padding:4px 0}
-.site[data-role=user] .catalog-tabs button{font-size:13px;flex:none}
-.site[data-role=user] .catalog-controls{padding:14px 0 21px}
-.site[data-role=user] .catalog-search-wrap{border-radius:8px;background:var(--ls-panel);height:38px}
+
+
+
+
+
+
+
+
 .catalog-search-wrap:focus-within{outline:2px solid var(--ls-blue);outline-offset:1px}
 .catalog-search-wrap input[data-slot=input]:focus-visible{outline:none;box-shadow:none}
-.site[data-role=user] .catalog-empty{border:0;background:transparent;padding:38px 0}
-.site[data-role=user] .catalog-empty h2{font-size:18px;font-weight:600}
-.site[data-role=user] .ls-book-open{max-height:248px}
+
+
+
 .site[data-role=user] .ls-book-open img{border-radius:3px}
 .site[data-role=user] .ls-book-save{color:var(--ls-muted)}
 .site[data-role=user] .ls-book-save[aria-pressed=true]{color:var(--ls-blue)}
-.site[data-role=user] .ls-loan-list-panel,.site[data-role=user] .ls-bill-summary,.site[data-role=user] .ls-loan-overview{border-radius:10px}
+.site[data-role=user] .ls-loan-list-panel,.site[data-role=user] .ls-bill-summary,.site[data-role=user] .ls-loan-overview{border-radius:8px}
 .site[data-role=user] .ls-loan-title h1{font-size:30px}
 .site[data-role=user] .ls-bill-summary strong{letter-spacing:-.04em}
 .site[data-role=admin] .main :is(.ls-ops-surface,.ls-loan-list-panel,.ls-desk-start,.ls-desk-detail,.ls-desk-list,.ls-desk-member,.ls-bill-summary,.ls-rack-cover-actions){border-radius:8px}
@@ -109,13 +107,13 @@
 .ls-admin-home-grid{grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:960px){
-.site[data-role=user] .catalog-topline{align-items:stretch}
-.site[data-role=user] .catalog-search-wrap{width:100%;max-width:none}
-.site[data-role=user] .main .catalog-grid{grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:22px 16px}
+
+
+
 }
 @media(max-width:600px){
-.site[data-role=user] .main .catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 14px}
-.site[data-role=user] .catalog-topline h1{font-size:28px}
+
+
 .ls-admin-home-heading,.ls-owner-home-heading{align-items:flex-start;flex-wrap:wrap;margin-bottom:16px}
 .ls-admin-home-heading h1,.ls-owner-home-heading h1{font-size:23px}
 .ls-admin-attention button{padding:11px 8px;gap:6px}

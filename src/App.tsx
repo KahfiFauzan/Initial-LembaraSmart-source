@@ -66,10 +66,10 @@ export default function App() {
         peminjamanBukuActions={peminjamanBukuActions}
       />
 
-      <footer className="footer">
+      {role==="public"&&<footer className="footer">
         <span>LembaraSmart</span>
         <span>Designed &amp; Developed by Kahfi Fauzan Habibi</span>
-      </footer>
+      </footer>}
     </div>
   );
 }

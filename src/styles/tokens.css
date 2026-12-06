@@ -1,6 +1,7 @@
 /* One LembaraSmart brand and one semantic palette, shared by all roles. */
 :root {
   color-scheme: light;
+  --ls-font: Inter, 'Segoe UI', system-ui, sans-serif;
   --ls-brand-navy: #112D46;
   --ls-brand-blue: #3B779A;
   --ls-brand-soft-blue: #6CA9C2;
@@ -8,25 +9,27 @@
   --ls-blue: #215E9E;
   --ls-soft-blue: #6CA9C2;
   --ls-action: #235E99;
-  --ls-cream: #F5F7FA;
+  --ls-cream: #F7F9FC;
   --ls-paper: #FFFFFF;
-  --ls-panel: #F7F9FC;
-  --ls-elevated: #E8EFF8;
+  --ls-panel: #F0F4F8;
+  --ls-elevated: #E8F1FC;
   --ls-input: #FFFFFF;
-  --ls-muted: #576B80;
-  --ls-border: #DBE3ED;
+  --ls-muted: #53667B;
+  --ls-border: #DCE4ED;
   --ls-success: #276C51;
   --ls-danger: #B42318;
-  --ls-head-bg: #F0F4F9;
+  --ls-warning: #805900;
+  --ls-danger-action: #B42318;
+  --ls-head-bg: #F0F4F8;
   --ls-shadow: rgba(17,45,70,.08);
   --ls-chart-bar: #3376B7;
-  --ls-chart-grid: #DBE3ED;
-  --ls-nav-bg: #112D46;
-  --ls-nav-border: #29465F;
-  --ls-nav-text: #E7F0F8;
-  --ls-nav-muted: #A9BFD3;
-  --ls-nav-active: #254B70;
-  --ls-nav-accent: #8CC8FF;
+  --ls-chart-grid: #DCE4ED;
+  --ls-nav-bg: #F0F4F8;
+  --ls-nav-border: #DCE4ED;
+  --ls-nav-text: #172D45;
+  --ls-nav-muted: #53667B;
+  --ls-nav-active: #E8F1FC;
+  --ls-nav-accent: #215E9E;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
@@ -37,20 +40,22 @@
   --ls-cream: #101923;
   --ls-paper: #17222E;
   --ls-panel: #1B2836;
-  --ls-elevated: #23384D;
+  --ls-elevated: #243B52;
   --ls-input: #151F2A;
   --ls-muted: #A9BACC;
-  --ls-border: #2C3C4D;
+  --ls-border: #344354;
   --ls-success: #8ED8B2;
   --ls-danger: #F2A5A5;
-  --ls-head-bg: #14202D;
+  --ls-warning: #F3C877;
+  --ls-danger-action: #A9322E;
+  --ls-head-bg: #151F2A;
   --ls-shadow: transparent;
   --ls-chart-bar: #75B3F0;
-  --ls-chart-grid: #2C3C4D;
-  --ls-nav-bg: #11283C;
-  --ls-nav-border: #284259;
-  --ls-nav-text: #E7F0F8;
-  --ls-nav-muted: #A9BFD3;
-  --ls-nav-active: #254B70;
-  --ls-nav-accent: #8CC8FF;
+  --ls-chart-grid: #344354;
+  --ls-nav-bg: #151F2A;
+  --ls-nav-border: #344354;
+  --ls-nav-text: #E7EFF7;
+  --ls-nav-muted: #A9BACC;
+  --ls-nav-active: #243B52;
+  --ls-nav-accent: #9BC8FA;
 }

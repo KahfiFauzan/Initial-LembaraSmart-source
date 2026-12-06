@@ -3,12 +3,12 @@
 .ls-shell-brand{display:flex;align-items:center;justify-content:flex-start;gap:10px;min-width:0;background:none;border:0;padding:4px 7px;text-align:left;color:var(--ls-navy)}
 .ls-shell-brand img{width:157px;height:36px;object-fit:contain;object-position:left}
 .ls-shell-brand .ls-brand-mark{width:34px;height:34px;flex:none;object-fit:contain;border-radius:7px}
-.ls-shell-brand .ls-brand-name{font-size:17px;font-weight:650;letter-spacing:-.04em;white-space:nowrap}
-.ls-shell-role{margin:8px 8px 21px;color:var(--ls-nav-muted);font-size:12px;line-height:1.5}
+.ls-shell-brand .ls-brand-name{font-size:16px;font-weight:650;letter-spacing:-.025em;white-space:nowrap}
+.ls-shell-role{margin:6px 8px 20px;color:var(--ls-nav-muted);font-size:12px;line-height:1.5}
 .ls-shell-nav{display:flex;flex-direction:column;gap:17px;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--ls-nav-border) transparent;padding-right:2px}
 .ls-shell-nav section{display:flex;flex-direction:column;gap:3px;min-width:0}
 .ls-shell-nav section>p{margin:0 9px 4px;color:var(--ls-nav-muted);font-size:11px;font-weight:550;line-height:1.4}
-.ls-shell-nav .ls-shell-link,.ls-shell-sidebar-foot .ls-shell-link{width:100%;height:auto;min-height:34px;justify-content:flex-start;gap:10px;padding:7px 9px;white-space:normal;text-align:left;line-height:1.4;font-size:13px;font-weight:500;border-radius:6px}
+.ls-shell-nav .ls-shell-link,.ls-shell-sidebar-foot .ls-shell-link{width:100%;height:auto;min-height:36px;justify-content:flex-start;gap:10px;padding:8px 9px;white-space:normal;text-align:left;line-height:1.4;font-size:13px;font-weight:500;border-radius:6px}
 .ls-shell-nav .ls-shell-link>svg,.ls-shell-sidebar-foot .ls-shell-link>svg{width:16px;height:16px;flex:none;color:var(--ls-muted)}
 .ls-shell-nav .ls-shell-link[aria-current=page]{color:var(--ls-blue);background:var(--ls-elevated);font-weight:650;box-shadow:inset 2px 0 var(--ls-blue)}
 .ls-shell-nav .ls-shell-link[aria-current=page]>svg{color:var(--ls-blue)}
@@ -40,12 +40,12 @@
 @media(max-width:620px){.ls-shell-topbar{padding:8px 12px;gap:6px;min-height:54px}.ls-shell-left{gap:6px}.ls-shell-search{width:34px;height:34px;min-width:34px;flex:0 0 34px;padding:0;justify-content:center}.ls-shell-search span{display:none}.ls-shell-account{gap:5px}.ls-shell-account-name{display:none}.ls-shell-account .ls-shell-account-button{padding:4px 6px}.ls-shell-account .ls-shell-account-button>svg{display:none}.ls-shell-page-title{font-size:12px}.ls-shell-topbar .ls-theme-label{display:none}.ls-shell-topbar .ls-theme-switch select{min-width:48px;font-size:11px;padding:1px 0}.ls-shell-public-nav{gap:0}.ls-shell-public-nav button:first-child{display:none}.ls-shell-public .ls-shell-brand img{width:110px}.ls-shell-topbar .notice-popover{position:fixed;left:9px;right:9px;top:58px;width:auto}}
 @media print{.ls-shell-sidebar,.ls-shell-topbar,.ls-reader-bottom-nav{display:none!important}}
 
-/* Staff workspace uses the original navy brand as a navigation surface. */
+/* Quiet sidebar shared by all roles; blue identifies the active route. */
 .site.ls-workspace .ls-shell-sidebar .ls-shell-brand,.site.ls-workspace .ls-shell-sidebar .ls-brand-name{color:var(--ls-nav-text)}
 .site.ls-workspace .ls-shell-sidebar .ls-shell-link{border:0;background:transparent;color:var(--ls-nav-text);font-weight:500;border-radius:5px;box-shadow:none}
 .site.ls-workspace .ls-shell-sidebar .ls-shell-link svg{color:var(--ls-nav-muted)}
-.site.ls-workspace .ls-shell-sidebar .ls-shell-link:hover{background:var(--ls-nav-active)}
-.site.ls-workspace .ls-shell-sidebar .ls-shell-link[aria-current=page]{background:var(--ls-nav-active);color:#FFFFFF;box-shadow:inset 3px 0 var(--ls-nav-accent);font-weight:600}
+.site.ls-workspace .ls-shell-sidebar .ls-shell-link:hover{background:var(--ls-nav-active);color:var(--ls-nav-accent)}
+.site.ls-workspace .ls-shell-sidebar .ls-shell-link[aria-current=page]{background:var(--ls-nav-active);color:var(--ls-nav-accent);box-shadow:inset 2px 0 var(--ls-nav-accent);font-weight:600}
 .site.ls-workspace .ls-shell-sidebar .ls-shell-link[aria-current=page] svg{color:var(--ls-nav-accent)}
 .site.ls-workspace[data-role=user] .ls-shell-sidebar,.ls-shell-mobile-content{--ls-nav-bg:var(--ls-head-bg);--ls-nav-text:var(--ls-navy);--ls-nav-muted:var(--ls-muted);--ls-nav-border:var(--ls-border);--ls-nav-active:var(--ls-elevated);--ls-nav-accent:var(--ls-blue)}
 .site.ls-workspace[data-role=user] .ls-shell-sidebar .ls-shell-link[aria-current=page]{color:var(--ls-blue)}

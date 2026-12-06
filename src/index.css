@@ -18,17 +18,17 @@
   --color-muted-foreground: var(--ls-muted);
   --color-accent: var(--ls-elevated);
   --color-accent-foreground: var(--ls-navy);
-  --color-destructive: var(--ls-danger);
+  --color-destructive: var(--ls-danger-action);
   --color-border: var(--ls-border);
   --color-input: var(--ls-border);
   --color-ring: var(--ls-blue);
   --radius-sm: 5px;
   --radius-md: 7px;
-  --radius-lg: 9px;
+  --radius-lg: 8px;
 }
 
 :root {
-  font-family: "DM Sans", "Segoe UI", Arial, sans-serif;
+  font-family: var(--ls-font);
   color: var(--ls-navy);
   background: var(--ls-cream);
   font-synthesis: none;

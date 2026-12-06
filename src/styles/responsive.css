@@ -61,10 +61,6 @@
     gap: 11px;
   }
 
-  .book-cover {
-    height: 205px;
-  }
-
   .book-info {
     padding: 12px;
   }
@@ -97,10 +93,6 @@
 @media (max-width: 390px) {
   .book-grid {
     grid-template-columns: 1fr;
-  }
-
-  .book-cover {
-    height: 255px;
   }
 
   .account .user-name {

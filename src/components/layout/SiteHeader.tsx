@@ -58,14 +58,14 @@ export default function SiteHeader({ user, setupRequired, view, busy, setView, s
   const nav = <nav className="ls-shell-nav" aria-label="Navigasi utama">
     {groups.map(group => <section key={group.title}>
       <p>{group.title}</p>
-      {group.items.map(item => <Button key={item.view} type="button" variant={view === item.view ? "secondary" : "ghost"} className="ls-shell-link" aria-label={item.accessibility ?? item.label} aria-current={view === item.view ? "page" : undefined} onClick={() => goTo(item.view)}>
+      {group.items.map(item => <Button key={item.view} type="button" variant={view === item.view ? "secondary" : "ghost"} className="ls-shell-link" aria-label={item.accessibility ?? item.label} aria-current={view === item.view || (view === "detail" && item.view === "catalog") ? "page" : undefined} onClick={() => goTo(item.view)}>
         <item.icon aria-hidden="true"/><span>{item.label}</span>
       </Button>)}
     </section>)}
   </nav>;
   return <>
     {workspace && user && <aside className="ls-shell-sidebar">
-      {logo}<div className="ls-shell-role">{user.role==="user"?"Perpustakaan pribadi":"Ruang kerja "+roleLabel(user.role)}</div>
+      {logo}<div className="ls-shell-role">{user.role==="user"?"Perpustakaan saya":roleLabel(user.role)}</div>
       {nav}
       <div className="ls-shell-sidebar-foot"><Button type="button" variant="ghost" className="ls-shell-link" onClick={onProfile}><UserRound/>Profil & keamanan</Button></div>
     </aside>}

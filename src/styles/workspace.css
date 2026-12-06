@@ -1,9 +1,9 @@
 /* Single workspace geometry. Sidebar, header, content and footer occupy grid areas. */
-.site.ls-workspace{--shell-width:230px;--shell-top:56px;--content-gutter:clamp(20px,2.5vw,36px);display:grid;grid-template-columns:var(--shell-width) minmax(0,1fr);grid-template-rows:auto 1fr auto;grid-template-areas:"sidebar topbar" "sidebar content" "sidebar footer";padding-left:0;min-width:0;min-height:100dvh;align-items:start;background:var(--ls-cream)}
-.site.ls-workspace .main{grid-area:content;min-width:0;width:100%;max-width:1480px;margin:0 auto;padding:32px var(--content-gutter) 48px;min-height:0}
-.site.ls-workspace .footer{grid-area:footer;width:100%;max-width:1536px;margin:0 auto;padding:14px var(--content-gutter);font-size:11px;border-top-color:var(--ls-border);color:var(--ls-muted)}
-.site.ls-workspace[data-role=user]{--shell-width:232px;--content-gutter:clamp(24px,3vw,40px)}
-.ls-workspace .main h1,.ls-workspace .main h2,.ls-workspace .main h3,.ls-public-site .main h1,.ls-public-site .main h2{font-family:"DM Sans","Segoe UI",Arial,sans-serif}
+.site.ls-workspace{--shell-width:230px;--shell-top:56px;--content-gutter:clamp(24px,2.4vw,32px);display:grid;grid-template-columns:var(--shell-width) minmax(0,1fr);grid-template-rows:auto 1fr;grid-template-areas:"sidebar topbar" "sidebar content";padding-left:0;min-width:0;min-height:100dvh;align-items:start;background:var(--ls-cream)}
+.site.ls-workspace .main{grid-area:content;min-width:0;width:100%;max-width:1480px;margin:0 auto;padding:28px var(--content-gutter) 40px;min-height:0}
+
+.site.ls-workspace[data-role=user]{--shell-width:232px;--content-gutter:clamp(24px,2.4vw,32px)}
+.ls-workspace .main h1,.ls-workspace .main h2,.ls-workspace .main h3,.ls-public-site .main h1,.ls-public-site .main h2{font-family:var(--ls-font)}
 .ls-workspace .main h1{letter-spacing:-.03em}
 .ls-workspace .main .section{margin-top:0}
 .ls-workspace .main .hero{display:none}
@@ -27,7 +27,7 @@
 .ls-workspace .main .ls-workflow-help{border-top:1px solid var(--ls-border);margin-top:24px;padding-top:14px}
 .ls-workspace .main .ls-workflow-help summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--ls-muted)}
 .ls-workspace .main .ls-loan-filter{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 16px}
-@media(max-width:1180px) and (min-width:961px){.site.ls-workspace,.site.ls-workspace[data-role=user]{--shell-width:208px;--content-gutter:22px}}
-@media(max-width:960px){.site.ls-workspace,.site.ls-workspace[data-role=user]{grid-template-columns:minmax(0,1fr);grid-template-areas:"topbar" "content" "footer";--content-gutter:20px}.site.ls-workspace .main{padding-top:22px}.site.ls-workspace[data-role=user] .footer{margin-bottom:66px}}
-@media(max-width:600px){.site.ls-workspace,.site.ls-workspace[data-role=user]{--content-gutter:16px}.site.ls-workspace .main{padding-top:20px;padding-bottom:32px}.site.ls-workspace .footer{padding-block:12px}.ls-workspace .main .ls-dashboard-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.ls-dashboard-summary>div:nth-child(2){border-right:0}.ls-dashboard-summary>div:nth-child(-n+2){border-bottom:1px solid var(--ls-border)}}
-@media print{.site.ls-workspace{display:block;padding:0}.site.ls-workspace .main{padding:0;max-width:none}.site.ls-workspace .footer{display:none}}
+@media(max-width:1180px) and (min-width:961px){.site.ls-workspace,.site.ls-workspace[data-role=user]{--shell-width:224px;--content-gutter:22px}}
+@media(max-width:960px){.site.ls-workspace,.site.ls-workspace[data-role=user]{grid-template-columns:minmax(0,1fr);grid-template-areas:"topbar" "content";--content-gutter:20px}.site.ls-workspace .main{padding-top:22px}.site.ls-workspace[data-role=user] .main{padding-bottom:92px}}
+@media(max-width:600px){.site.ls-workspace,.site.ls-workspace[data-role=user]{--content-gutter:16px}.site.ls-workspace .main{padding-top:20px;padding-bottom:32px}.site.ls-workspace[data-role=user] .main{padding-bottom:92px}.ls-workspace .main .ls-dashboard-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.ls-dashboard-summary>div:nth-child(2){border-right:0}.ls-dashboard-summary>div:nth-child(-n+2){border-bottom:1px solid var(--ls-border)}}
+@media print{.site.ls-workspace{display:block;padding:0}.site.ls-workspace .main{padding:0;max-width:none}}
