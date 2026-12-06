@@ -142,8 +142,8 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  redesign-build-diagnostic:
-    name: Redesign build with regenerated temporary lockfile
+  redesign-browser:
+    name: Production client browser checks (isolated fixtures)
     if: startsWith(github.ref, 'refs/heads/redesign/')
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -152,17 +152,20 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Regenerate temporary package lock for diagnosis
-        run: npm install --package-lock-only --ignore-scripts
-      - name: Preserve regenerated lockfile for review
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Install isolated browser test tooling
+        run: |
+          npm install --prefix "$RUNNER_TEMP/ls-browser-qa" --no-save --package-lock=false playwright@1.56.1
+          node "$RUNNER_TEMP/ls-browser-qa/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Check actual client in Chromium
+        run: LS_PLAYWRIGHT_ROOT="$RUNNER_TEMP/ls-browser-qa" node tests/ui-browser.mjs
+      - name: Preserve browser screenshots
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: redesign-package-lock
-          path: package-lock.json
-          retention-days: 7
-      - name: Install from generated lockfile
-        run: npm ci
-      - name: Build application
-        run: npm run build
-      - name: Lint application
-        run: npm run lint
+          name: redesign-browser-preview
+          path: artifacts/ui-preview
+          if-no-files-found: ignore
+          retention-days: 14
