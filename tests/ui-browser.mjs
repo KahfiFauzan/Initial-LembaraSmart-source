@@ -29,7 +29,7 @@ const loans=[makeLoan(0,"active",now+day*3),makeLoan(1,"pending",null),makeLoan(
 const counts=[3,6,4,7,5,9,6];
 const analytics={timezone:"Asia/Jakarta",overview:{issued_today:6,issued_yesterday:9,issued_week:40,issued_prev_week:31,issued_month:145,issued_prev_month:130,issued_year:950,issued_prev_year:820,issued_all_time:1770,active_loans:2,pending_loans:1,overdue_loans:1,avg_loan_days:6,avg_actual_days:5},trends:{daily:counts.map((count,i)=>({key:new Date(now-(6-i)*day).toISOString().slice(0,10),count})),weekly:[{key:"2026-11-30",count:40}],monthly:[{key:"2026-12",count:40}],yearly:[{key:"2026",count:950}]},top_books:[],latest_books:[]};
 const copies=books.map(b=>({id:b.id,book_id:b.id,copy_number:1,copy_code:"LSB-"+String(b.id).padStart(6,"0"),title:b.title,author:b.author,isbn:b.isbn,rack_code:"A-01",rack_name:"Fiksi",rack_room:"Lantai 1",retired_at:null,borrowed:false}));
-const specs=[["user","/","Setiap halaman punya ceritanya.",".ls-home-feature-grid .ls-book-card"],["user","/buku","Jelajahi koleksi",".catalog-grid .ls-book-card"],["admin","/admin/dashboard","Dashboard Admin",".admin-dashboard-queue-item"],["owner","/owner/dashboard","Dashboard Owner",".owner-analytics-plot svg"],["owner","/owner/kelola-buku","Manajemen Buku",".admin-row"],["owner","/profil","Profil & keamanan",".ls-profile-card"]];
+const specs=[["user","/","Halo, Alya.",".ls-home-feature-grid .ls-book-card"],["user","/buku","Jelajahi koleksi",".catalog-grid .ls-book-card"],["admin","/admin/dashboard","Dashboard Admin",".admin-dashboard-queue-item"],["owner","/owner/dashboard","Dashboard Owner",".owner-analytics-plot svg"],["owner","/owner/kelola-buku","Manajemen Buku",".admin-row"],["owner","/profil","Profil & keamanan",".ls-profile-card"]];
 const browser=await chromium.launch({headless:true});
 let passed=0;
 try{
@@ -37,7 +37,8 @@ try{
   for(const width of [1440,768,390]){
    for(const theme of ["light","dark"]){
     const context=await browser.newContext({viewport:{width,height:width===390?844:900},deviceScaleFactor:1});
-    const page=await context.newPage(),errors=[];
+    const page=await context.newPage(),errors=[];page.setDefaultTimeout(12000);
+    const favoriteIds=new Set([3,4]);
     page.on("pageerror",err=>errors.push(err.message));
     await page.addInitScript(theme=>localStorage.setItem("lembarasmart-theme",theme),theme);
     await page.route("**/*",async route=>{
@@ -49,7 +50,10 @@ try{
      if(p==="/api/auth/me")payload={success:true,user:accounts.find(a=>a.role===role),setup_required:false};
      else if(p==="/api/account/profile")payload={success:true,has_password:true,google_linked:true};
      else if(p==="/api/books"||p==="/api/admin/books")payload={success:true,data:books};
-     else if(p==="/api/favorites")payload={success:true,data:books.slice(2,4)};
+     else if(p==="/api/favorites")payload={success:true,data:books.filter(book=>favoriteIds.has(book.id))};
+     else if(/^\/api\/favorites\/\d+$/.test(p)){const id=Number(p.split("/").at(-1));if(route.request().method()==="POST")favoriteIds.add(id);if(route.request().method()==="DELETE")favoriteIds.delete(id);payload={success:true};}
+     else if(/^\/api\/loans\/\d+$/.test(p))payload={success:true,data:loans.find(loan=>loan.id===Number(p.split("/").at(-1)))};
+     else if(/^\/api\/members\/\d+\/circulation$/.test(p))payload={success:true,member:accounts[2],data:loans};
      else if(p==="/api/loans")payload={success:true,data:loans};
      else if(p==="/api/notifications")payload={success:true,data:[],unread:0};
      else if(p==="/api/owner/users")payload={success:true,data:accounts};
@@ -69,6 +73,55 @@ try{
       await page.waitForFunction(()=>[...document.querySelectorAll('.book-cover img[src="/edition-covers/9780735211292.jpg"]')].some(img=>img.complete&&img.naturalWidth>1));
       if(path==="/buku"){for(const b of books){const art=page.locator('.book-cover img[src="/edition-covers/'+b.isbn+'.jpg"]').first();await art.scrollIntoViewIfNeeded();await art.evaluate(img=>img.decode());assert.ok(await art.evaluate(img=>img.naturalWidth>1));}}
      }
+     if(role==="user"&&path==="/"){
+       await page.locator(".ls-member-priority").getByText("Lewat jatuh tempo",{exact:true}).waitFor();
+       await page.getByRole("searchbox",{name:"Cari buku di perpustakaan"}).fill("Clean Code");
+       await page.getByRole("button",{name:"Cari buku",exact:true}).click();
+       await page.waitForURL(origin+"/buku");
+       await page.locator(".catalog-grid .ls-book-card").filter({hasText:"Clean Code"}).waitFor();
+       assert.equal(await page.locator(".catalog-grid .ls-book-card").count(),1);
+       await page.goto(origin+path);
+       await page.locator(".ls-home-feature-grid").waitFor();
+     }
+     if(role==="user"&&path==="/buku"){
+       const preview=page.getByRole("button",{name:"Pratinjau Atomic Habits",exact:true});
+       await preview.click();const dialog=page.getByRole("dialog",{name:"Atomic Habits",exact:true});
+       await dialog.waitFor();await dialog.locator('img[src="/edition-covers/9780735211292.jpg"]').evaluate(img=>img.decode());
+       await dialog.getByRole("button",{name:"Simpan ke rak",exact:true}).click();
+       await dialog.getByRole("button",{name:"Hapus dari rak",exact:true}).waitFor();
+       await page.keyboard.press("Escape");await dialog.waitFor({state:"detached"});
+       await page.getByRole("status").filter({hasText:"Ditambahkan ke favorit."}).waitFor();
+       await page.getByRole("button",{name:"Hapus Atomic Habits dari Rak Digital",exact:true}).waitFor();
+       await preview.click();await page.getByRole("dialog",{name:"Atomic Habits",exact:true}).waitFor();
+       await page.getByRole("dialog",{name:"Atomic Habits",exact:true}).getByRole("button",{name:"Pinjam buku",exact:true}).click();
+       await page.getByRole("dialog",{name:"Ajukan peminjaman",exact:true}).waitFor();
+       await page.getByRole("button",{name:"Batal",exact:true}).click();
+       await page.keyboard.press("Control+k");const cmd=page.getByRole("combobox",{name:"Cari halaman atau buku"});
+       await cmd.waitFor();assert.ok(await cmd.evaluate(el=>document.activeElement===el));
+       await cmd.fill("Pengaturan QRIS Statis");await page.getByText("Tidak ada hasil. Coba kata kunci lainnya.",{exact:true}).waitFor();
+       await cmd.fill("Clean Code");await cmd.press("Enter");await page.waitForURL(origin+"/buku/4");
+       await page.getByRole("heading",{name:"Clean Code",exact:true}).waitFor();
+       await page.goto(origin+path);await page.locator(".catalog-grid").waitFor();
+     }
+     if(role==="admin"){
+       await page.getByRole("searchbox",{name:"Cari antrean"}).fill("Tidak ada judul");
+       await page.getByText("Tidak ada transaksi sesuai filter.",{exact:true}).waitFor();
+       await page.getByRole("searchbox",{name:"Cari antrean"}).fill("");
+       await page.getByRole("button",{name:/^Terlambat\s*1$/}).click();
+       await page.getByRole("button",{name:"Buka transaksi 102 Laut Bercerita",exact:true}).click();
+       await page.waitForURL(origin+"/admin/peminjaman");
+       await page.getByRole("heading",{name:"Alya Rahman",exact:true}).waitFor();
+       await page.getByRole("button",{name:"Terima pengembalian",exact:true}).waitFor();
+       await page.waitForFunction(()=>[...document.querySelectorAll("button")].some(b=>b.textContent.trim()==="Terima pengembalian"&&b.getAttribute("aria-pressed")==="true"));
+       await page.goto(origin+path);await page.locator(".admin-dashboard-queue-item").first().waitFor();
+     }
+     if(path==="/owner/dashboard"){
+       await page.getByRole("button",{name:"Mingguan",exact:true}).click();
+       await page.locator(".ls-chart-inspector").getByText("40",{exact:false}).waitFor();
+       await page.getByRole("button",{name:"Harian",exact:true}).click();
+       const bar=page.locator(".ls-chart-point").nth(1);await bar.focus();await bar.press("Enter");
+       assert.equal(await bar.getAttribute("aria-pressed"),"true");
+     }
      if(path.includes("kelola-buku")){
        const search=page.getByRole("searchbox",{name:"Cari buku"});
        await search.fill("Clean Code");await page.locator(".admin-row").filter({hasText:"Clean Code"}).waitFor();
@@ -76,13 +129,16 @@ try{
        await search.fill("");await page.locator(".admin-row").first().waitFor();
        await page.getByRole("button",{name:"Atomic Habits",exact:true}).click();await page.locator(".ls-management-cover-preview img").waitFor();
        await page.getByRole("button",{name:"Tutup",exact:true}).click();
+       await page.getByRole("button",{name:"Tindakan lainnya Atomic Habits",exact:true}).click();
+       await page.getByRole("button",{name:"Arsipkan buku",exact:true}).waitFor();
+       await page.keyboard.press("Escape");await page.getByRole("button",{name:"Arsipkan buku",exact:true}).waitFor({state:"detached"});
      }
      await page.waitForFunction(theme=>document.documentElement.dataset.theme===theme,theme);
      await page.evaluate(async()=>{await document.fonts.ready;window.scrollTo(0,0);});
      const size=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth}));
      assert.ok(size.scroll<=size.width+2,JSON.stringify(size));assert.deepEqual(errors,[]);
      await page.screenshot({path:join(output,name+".png"),fullPage:false,animations:"disabled"});
-     if(width===1440&&(path==="/"||path.includes("kelola-buku"))){
+     if(width===1440){
        const screenshot=await page.screenshot({type:"jpeg",quality:65,animations:"disabled"});
        const encoded=screenshot.toString("base64");
        for(let i=0;i<encoded.length;i+=4000)console.log("PREVIEW "+name+" "+String(i).padStart(8,"0")+" "+encoded.slice(i,i+4000));

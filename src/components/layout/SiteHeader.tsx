@@ -83,7 +83,7 @@ export default function SiteHeader({
   useEffect(()=>{
     const shortcut=(event:globalThis.KeyboardEvent)=>{
       if(!setupRequired&&!busy&&(event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="k"&&!event.altKey){
-        if(document.querySelector("dialog[open]")&&!commandOpen)return;
+        if(document.querySelector("dialog[open], [role=dialog][aria-modal=true]")&&!commandOpen)return;
         event.preventDefault();setCommandOpen(value=>!value);
       }
     };

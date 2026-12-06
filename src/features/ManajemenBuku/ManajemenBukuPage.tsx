@@ -1,4 +1,4 @@
-import {useState,useMemo} from "react";
+import {useState,useMemo,useEffect} from "react";
 import type {ChangeEvent,Dispatch,FormEvent,SetStateAction} from "react";
 import BookCover from "../../components/books/BookCover";
 import type {Book,BookForm} from "../../shared/types";
@@ -21,6 +21,8 @@ export default function ManajemenBukuPage({adminBooks,busy,uploadingId,formOpen,
  const [query,setQuery]=useState("");
  const [status,setStatus]=useState<"all"|"active"|"archived">("all");
  const [page,setPage]=useState(1);
+ const [actionsId,setActionsId]=useState<number|null>(null);
+ useEffect(()=>{if(actionsId===null)return;const close=(event:PointerEvent)=>{if(!(event.target instanceof Element)||!event.target.closest(".ls-management-action-menu"))setActionsId(null);};const escape=(event:KeyboardEvent)=>{if(event.key==="Escape"){document.getElementById("ls-book-actions-"+actionsId)?.focus();setActionsId(null);}};document.addEventListener("pointerdown",close);document.addEventListener("keydown",escape);return()=>{document.removeEventListener("pointerdown",close);document.removeEventListener("keydown",escape);};},[actionsId]);
  const filtered=useMemo(()=>adminBooks.filter(book=>(status==="all"||(status==="active"?!book.archived_at:!!book.archived_at))&&`${book.title} ${book.author} ${book.isbn} ${book.category}`.toLocaleLowerCase("id-ID").includes(query.trim().toLocaleLowerCase("id-ID"))),[adminBooks,status,query]);
  const pages=Math.max(1,Math.ceil(filtered.length/12));
  const currentPage=Math.min(page,pages);
@@ -269,7 +271,7 @@ export default function ManajemenBukuPage({adminBooks,busy,uploadingId,formOpen,
 
 
               {/* DAFTAR BUKU ADMIN */}
-              <div className="ls-management-list-heading"><div><strong>Koleksi buku</strong><span>{filtered.length} dari {adminBooks.length} judul</span></div><div className="ls-management-filters"><input aria-label="Cari buku" type="search" placeholder="Cari judul, penulis, ISBN..." value={query} onChange={e=>{setQuery(e.target.value);setPage(1);}}/><select aria-label="Status buku" value={status} onChange={e=>{setStatus(e.target.value as typeof status);setPage(1);}}><option value="all">Semua status</option><option value="active">Aktif</option><option value="archived">Arsip</option></select></div></div>
+              <div className="ls-management-list-heading"><div><strong>Koleksi buku</strong><span>{filtered.length} dari {adminBooks.length} judul</span></div><div className="ls-management-filters"><input aria-label="Cari buku" type="search" placeholder="Cari judul, penulis, ISBN..." value={query} onChange={e=>{setActionsId(null);setQuery(e.target.value);setPage(1);}}/><select aria-label="Status buku" value={status} onChange={e=>{setActionsId(null);setStatus(e.target.value as typeof status);setPage(1);}}><option value="all">Semua status</option><option value="active">Aktif</option><option value="archived">Arsip</option></select></div></div>
               <div className="admin-list">
                 {filtered.length===0&&<p className="ls-management-empty">Tidak ada buku yang cocok.</p>}
                 {filtered.slice((currentPage-1)*12,currentPage*12).map((book) => (
@@ -291,10 +293,6 @@ export default function ManajemenBukuPage({adminBooks,busy,uploadingId,formOpen,
                       </p>
 
                       <small>
-                        #{book.id}
-                        {" · "}
-                        Stok {book.stock}
-                        {" · "}
                         {book.category}
                         {" · "}
                         {book.page_count ? `${book.page_count} halaman` : "Halaman belum dicatat"}
@@ -303,6 +301,7 @@ export default function ManajemenBukuPage({adminBooks,busy,uploadingId,formOpen,
                       </small>
                     </div>
 
+                    <div className="ls-management-stock"><strong>{book.stock}</strong><small>tersedia</small></div>
                     <span
                       className={
                         book.archived_at
@@ -316,53 +315,19 @@ export default function ManajemenBukuPage({adminBooks,busy,uploadingId,formOpen,
                     </span>
 
                     <div className="admin-actions">
-                      <button
-                        className="button button-ghost"
-                        onClick={() =>
-                          startEdit(book)
-                        }
-                        disabled={busy}
-                      >
-                        Edit
-                      </button>
-
-                      <button
-                        className="button button-ghost"
-                        onClick={() =>
-                          void changeArchive(book)
-                        }
-                        disabled={busy}
-                      >
-                        {book.archived_at
-                          ? "Pulihkan"
-                          : "Arsip"}
-                      </button>
-
-                      <label className="button button-ghost file-action">
-                        {uploadingId === book.id
-                          ? "Mengunggah..."
-                          : "Ganti Sampul"}
-
-                        <input
-                          type="file"
-                          accept="image/jpeg,image/png,image/webp"
-                          disabled={
-                            uploadingId !== null ||
-                            busy
-                          }
-                          onChange={(e) =>
-                            void changeExistingCover(
-                              book.id,
-                              e
-                            )
-                          }
-                        />
-                      </label>
+                      <button type="button" className="ls-management-edit" onClick={()=>{setActionsId(null);startEdit(book);window.scrollTo({top:0,behavior:"smooth"});}} disabled={busy}>Edit</button>
+                      <div className="ls-management-action-menu">
+                        <button type="button" id={"ls-book-actions-"+book.id} className="ls-management-more" aria-label={"Tindakan lainnya "+book.title} aria-expanded={actionsId===book.id} aria-controls={"ls-book-menu-"+book.id} onClick={()=>setActionsId(previous=>previous===book.id?null:book.id)} disabled={busy||uploadingId!==null}>···</button>
+                        {actionsId===book.id&&<div id={"ls-book-menu-"+book.id} className="ls-management-menu-panel">
+                          <label className="file-action">{uploadingId===book.id?"Mengunggah...":"Ganti sampul"}<input type="file" aria-label={"Ganti sampul "+book.title} accept="image/jpeg,image/png,image/webp" disabled={uploadingId!==null||busy} onChange={event=>{setActionsId(null);void changeExistingCover(book.id,event);}}/></label>
+                          <button type="button" className={book.archived_at?"":"is-archive"} disabled={busy} onClick={()=>{setActionsId(null);void changeArchive(book);}}>{book.archived_at?"Pulihkan buku":"Arsipkan buku"}</button>
+                        </div>}
+                      </div>
                     </div>
                   </div>
                 ))}
               </div>
-              {pages>1&&<div className="ls-management-pagination"><span>Halaman {currentPage} dari {pages}</span><button className="button button-ghost" type="button" disabled={currentPage<=1} onClick={()=>setPage(currentPage-1)}>Sebelumnya</button><button className="button button-ghost" type="button" disabled={currentPage>=pages} onClick={()=>setPage(currentPage+1)}>Berikutnya</button></div>}
+              {pages>1&&<div className="ls-management-pagination"><span>Halaman {currentPage} dari {pages}</span><button className="button button-ghost" type="button" disabled={currentPage<=1} onClick={()=>{setActionsId(null);setPage(currentPage-1);}}>Sebelumnya</button><button className="button button-ghost" type="button" disabled={currentPage>=pages} onClick={()=>{setActionsId(null);setPage(currentPage+1);}}>Berikutnya</button></div>}
             </section>
  );
 }

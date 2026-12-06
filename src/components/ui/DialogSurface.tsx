@@ -8,6 +8,7 @@ export default function DialogSurface({titleId,children,onDismiss,className=""}:
   const dialog=ref.current;
   if(!dialog)return;
   dialog.showModal();
+  dialog.querySelector<HTMLElement>("[data-initial-focus]")?.focus();
   return ()=>{if(dialog.open)dialog.close();};
  },[]);
  return <dialog ref={ref} className={"ls-dialog-surface "+className} aria-labelledby={titleId}

@@ -81,8 +81,8 @@ export default function StaffMemberFlow({ user, focusLoanId, onRefresh, onOpenFi
         const r=await api<Loan>("/api/loans/" + focusLoanId);
         if(!live||!r.data)return;
         await loadMember(r.data.user_id);
-        if(live) setSelectedLoanId(r.data.id);
-      } catch { /* Loan notification may refer to already processed history. */ }
+        if(live){setSelectedLoanId(r.data.id);setStep(r.data.status==="active"?"kembali":"pinjam");}
+      } catch(cause) { if(live)setError(cause instanceof Error?cause.message:"Transaksi belum dapat dibuka."); }
     })();
     return () => {live=false;};
   }, [focusLoanId,loadMember]);

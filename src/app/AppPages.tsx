@@ -122,7 +122,7 @@ export default function AppPages({ state, loginAuthActions, manajemenBukuActions
     ? catalog.find(book => book.id === detailBook.id) || detailBook
     : null;
 
-  const favoriteToast=message==="Ditambahkan ke favorit."||message==="Dihapus dari favorit.";
+  const favoriteToast=message==="Ditambahkan ke favorit."||message==="Dihapus dari favorit."||message==="Sampul buku berhasil diperbarui."||message==="Buku berhasil diarsipkan."||message==="Buku berhasil dipulihkan.";
   return (
     <>
       {favoriteToast&&<ActionToast message={message} onClear={setMessage}/>}

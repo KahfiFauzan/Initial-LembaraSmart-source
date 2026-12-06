@@ -9,3 +9,5 @@ The original pre-shadcn editorial identity (95e5a20) is the baseline. Keep the h
 - Ctrl/Cmd+K searches the actual role-specific pages and catalog; arrow keys, Enter, Escape work in the native modal. Favorite feedback is a dismissible toast; important errors remain inline. Loading shelves use static skeletons.
 - Admin queue tabs, live search and selected transaction navigation use the existing API and staff loan-detail flow. Owner chart bars provide keyboard/touch/hover readout of actual values; reporting table and four periods remain.
 - Short 140–180ms transitions support interaction, respect reduced motion, and avoid ornamental effects. No new libraries or data migration.
+
+- Inventory rows display stock in a separate numeric column. Edit is direct; archive and cover upload are contextual actions. Browser QA checks opening and dismissing the row actions without mutating real inventory.
