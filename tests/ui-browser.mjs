@@ -86,7 +86,7 @@ try{
      if(role==="user"&&path==="/buku"){
        const preview=page.getByRole("button",{name:"Pratinjau Atomic Habits",exact:true});
        await preview.click();const dialog=page.getByRole("dialog",{name:"Atomic Habits",exact:true});
-       await dialog.waitFor();await dialog.locator('img[src="/edition-covers/9780735211292.jpg"]').evaluate(img=>img.decode());
+       await dialog.waitFor();await page.waitForFunction(()=>[...document.querySelectorAll('dialog[open] img[src="/edition-covers/9780735211292.jpg"]')].some(img=>img.complete&&img.naturalWidth>1));await dialog.locator('img[src="/edition-covers/9780735211292.jpg"]').evaluate(img=>img.decode());
        await dialog.getByRole("button",{name:"Simpan ke rak",exact:true}).click();
        await dialog.getByRole("button",{name:"Hapus dari rak",exact:true}).waitFor();
        await page.keyboard.press("Escape");await dialog.waitFor({state:"detached"});

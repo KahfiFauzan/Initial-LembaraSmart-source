@@ -10,7 +10,7 @@ export default function BookQuickPreview({book,saved,busy,onSave,onDetails,onBor
  return <DialogSurface titleId={titleId} onDismiss={onDismiss} className="ls-preview-dialog">
    <header className="ls-preview-header"><span>Pratinjau buku</span><button className="ls-dialog-close" type="button" onClick={onDismiss} aria-label="Tutup pratinjau">×</button></header>
    <div className="ls-preview-layout">
-     <div className="ls-preview-cover"><BookCover book={book}/></div>
+     <div className="ls-preview-cover"><BookCover book={book} eager/></div>
      <div className="ls-preview-copy"><span className="ls-preview-category">{book.category}</span><h2 id={titleId}>{book.title}</h2><p className="ls-preview-author">{book.author}</p>
        <p className={"ls-preview-stock"+(book.stock>0?"":" unavailable")}><i aria-hidden="true"/>{book.stock>0?book.stock+" eksemplar tersedia":"Belum tersedia"}</p>
        <dl><div><dt>ISBN</dt><dd>{book.isbn}</dd></div>{book.page_count!=null&&<div><dt>Halaman</dt><dd>{book.page_count.toLocaleString("id-ID")}</dd></div>}</dl>
