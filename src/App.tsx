@@ -21,7 +21,7 @@ export default function App() {
   const peminjamanBukuActions = createPeminjamanBukuActions(state);
 
   return (
-    <div className="site">
+    <div className={"site"+(state.user&&!state.setupRequired?" site--workspace":"")}>
       <SiteHeader
         user={state.user}
         books={state.catalog}

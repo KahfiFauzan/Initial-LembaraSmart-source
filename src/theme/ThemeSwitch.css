@@ -1,29 +1,4 @@
-.ls-theme-switch {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  border: 1px solid var(--ls-border);
-  border-radius: 7px;
-  padding: 6px 8px;
-  background: var(--ls-paper);
-  color: var(--ls-navy);
-  flex-shrink: 0;
-}
-.ls-theme-label { font-size: 18px; color: var(--ls-blue); line-height: 1; }
-.ls-theme-switch select {
-  appearance: none;
-  background: transparent;
-  color: inherit;
-  border: 0;
-  cursor: pointer;
-  font-size: 12px;
-  font-weight: 600;
-  padding: 3px 8px 3px 0;
-  min-width: 72px;
-  outline-offset: 4px;
-}
-.ls-theme-switch select option { background: var(--ls-paper); color: var(--ls-navy); }
-@media (max-width: 590px) {
-  .ls-theme-switch { padding: 5px 6px; }
-  .ls-theme-switch select { font-size: 11px; min-width: 59px; }
-}
+/* Direct icon toggle; System is an independent opt-in rather than a select. */
+.ls-theme-switch{display:flex;align-items:center;flex:none;gap:0;padding:2px;border:1px solid var(--ls-border);border-radius:6px;background:var(--ls-paper);height:36px}
+.ls-theme-switch button{display:grid;place-items:center;background:none;border:0;color:var(--ls-muted);padding:0;width:31px;height:30px;border-radius:4px;flex:none}.ls-theme-switch .ls-theme-toggle{color:var(--ls-blue)}.ls-theme-switch button:hover{background:var(--ls-elevated);color:var(--ls-blue)}.ls-theme-system{margin-left:2px}.ls-theme-system[aria-pressed=true]{background:var(--ls-elevated);color:var(--ls-blue)}.ls-theme-switch button:focus-visible{outline-offset:1px}
+@media(max-width:390px){.ls-theme-switch{height:35px}.ls-theme-switch button{width:27px;height:29px}.ls-theme-system{margin-left:0}}

@@ -34,7 +34,7 @@ const browser=await chromium.launch({headless:true});
 let passed=0;
 try{
  for(const [role,path,heading,selector] of specs){
-  for(const width of [1440,768,390]){
+  for(const width of [1440,1101,768,390]){
    for(const theme of ["light","dark"]){
     const context=await browser.newContext({viewport:{width,height:width===390?844:900},deviceScaleFactor:1});
     const page=await context.newPage(),errors=[];page.setDefaultTimeout(12000);
@@ -68,6 +68,16 @@ try{
      await page.goto(origin+path,{waitUntil:"domcontentloaded"});
      await page.getByRole("heading",{name:heading,exact:true}).first().waitFor();
      await page.locator(selector).first().waitFor();
+     const toggle=page.locator(".ls-theme-toggle");
+     await page.waitForFunction(theme=>document.documentElement.dataset.theme===theme,theme);
+     await toggle.click();await page.waitForFunction(theme=>document.documentElement.dataset.theme===(theme==="dark"?"light":"dark"),theme);
+     await toggle.click();await page.waitForFunction(theme=>document.documentElement.dataset.theme===theme,theme);
+     await page.emulateMedia({colorScheme:theme});await page.getByRole("button",{name:"Ikuti tema sistem",exact:true}).click();await page.waitForFunction(()=>document.documentElement.dataset.themeChoice==="system");
+     await page.emulateMedia({colorScheme:theme==="dark"?"light":"dark"});await page.waitForFunction(theme=>document.documentElement.dataset.theme===(theme==="dark"?"light":"dark"),theme);
+     await page.emulateMedia({colorScheme:theme});await page.waitForFunction(theme=>document.documentElement.dataset.theme===theme,theme);
+     await toggle.click();await page.waitForFunction(theme=>document.documentElement.dataset.theme===(theme==="dark"?"light":"dark"),theme);await toggle.click();await page.waitForFunction(theme=>document.documentElement.dataset.theme===theme,theme);
+     if(width>1100){await page.locator(".ls-sidebar").waitFor();await page.getByRole("button",{name:"Ciutkan sidebar",exact:true}).click();assert.equal(await page.locator(".ls-sidebar").getAttribute("data-collapsed"),"true");await page.getByRole("button",{name:"Perluas sidebar",exact:true}).click();assert.equal(await page.locator(".ls-sidebar").getAttribute("data-collapsed"),"false");}
+     else{assert.equal(await page.locator(".ls-sidebar").isVisible(),false);await page.getByRole("button",{name:"Buka navigasi",exact:true}).click();const drawer=page.getByRole("dialog",{name:/Navigasi /});await drawer.waitFor();assert.ok(await drawer.getByRole("navigation",{name:"Navigasi utama"}).isVisible());await page.keyboard.press("Escape");await drawer.waitFor({state:"detached"});}
      if(path.endsWith("/dashboard")){
        await page.waitForURL(origin+path);assert.equal(await page.getByText("Jelajahi kategori",{exact:true}).count(),0);
        const selectors={user:".ls-member-dashboard",admin:".admin-dashboard",owner:".owner-dashboard"};

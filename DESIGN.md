@@ -15,3 +15,7 @@ The original pre-shadcn editorial identity (95e5a20) is the baseline. Keep the h
 
 ## Role-specific dashboards
 Remove redundant home category shortcuts; category filters remain in the catalog. Guest landing stays at /. Signed-in root requests resolve to /anggota/dashboard, /admin/dashboard or /owner/dashboard. Member dashboard is a dedicated personal library with active loans and saved/available shelves. Admin starts at a working queue with scan and contextual tasks. Owner starts at management indicators, a compact interactive chart, pending approvals, recent loan ledger and team oversight; detailed reporting stays on its own page. The logo returns to the appropriate dashboard. Existing server API authorization and database unchanged.
+
+
+## Workspace navigation and theme (updated)
+Authenticated users now use a collapsible left sidebar, with a role-specific menu and quick search. The top bar contains the current page, theme toggle, notifications and account. On screens up to 1100px, the rail becomes an accessible modal drawer so the feature page receives the full width. Public/activation screens keep a compact header. The sun/moon button immediately toggles the effective theme; the adjacent monitor button restores automatic system matching. Theme and desktop sidebar preference are stored locally. Keep existing blue/cream and slate-navy tokens, real covers, page-specific controls and existing server authorization. No new UI dependency or database migration.
