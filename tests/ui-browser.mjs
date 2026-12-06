@@ -79,6 +79,7 @@ try{
       const img=page.locator('.book-cover img[src="/edition-covers/9780735211292.jpg"]').first();
       await img.scrollIntoViewIfNeeded();
       await page.waitForFunction(()=>[...document.querySelectorAll('.book-cover img[src="/edition-covers/9780735211292.jpg"]')].some(img=>img.complete&&img.naturalWidth>1));
+      if(path==="/anggota/dashboard"){const geometry=await page.locator(".ls-home-feature-grid .book-cover img").first().evaluate(img=>{const i=img.getBoundingClientRect(),b=img.parentElement.getBoundingClientRect();return {imageBottom:i.bottom,frameBottom:b.bottom,imageTop:i.top,frameTop:b.top,fit:getComputedStyle(img).objectFit};});assert.equal(geometry.fit,"contain");assert.ok(geometry.imageBottom<=geometry.frameBottom+1&&geometry.imageTop>=geometry.frameTop-1,JSON.stringify(geometry));}
       if(path==="/buku"){for(const b of books){const art=page.locator('.book-cover img[src="/edition-covers/'+b.isbn+'.jpg"]').first();await art.scrollIntoViewIfNeeded();await art.evaluate(img=>img.decode());assert.ok(await art.evaluate(img=>img.naturalWidth>1));}}
      }
      if(role==="user"&&path==="/anggota/dashboard"){
