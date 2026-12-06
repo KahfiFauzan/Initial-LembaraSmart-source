@@ -18,14 +18,14 @@ type NavItem = { label: string; view: View; icon: LucideIcon; accessibility?: st
 type NavGroup = { title: string; items: NavItem[] };
 export function navigationFor(role: User["role"]): NavGroup[] {
   if (role === "owner") return [
-    { title: "Ringkasan", items: [{ label: "Dashboard", view: "owner-dashboard", icon: LayoutDashboard, accessibility: "Dashboard Owner" }, { label: "Grafik Peminjaman", view: "owner-reports", icon: ChartNoAxesColumnIncreasing }] },
-    { title: "Koleksi", items: [{ label: "Tambah & Kelola Buku", view: "admin", icon: BookOpen }, { label: "Persetujuan buku", view: "owner-approvals", icon: ClipboardCheck }, { label: "Rak Fisik (lokasi buku)", view: "racks", icon: LibraryBig }, { label: "QR & Label", view: "labels", icon: QrCode }] },
+    { title: "Ringkasan", items: [{ label: "Dashboard", view: "owner-dashboard", icon: LayoutDashboard, accessibility: "Dashboard Owner" }, { label: "Laporan peminjaman", view: "owner-reports", icon: ChartNoAxesColumnIncreasing }] },
+    { title: "Koleksi", items: [{ label: "Manajemen buku", view: "admin", icon: BookOpen }, { label: "Persetujuan buku", view: "owner-approvals", icon: ClipboardCheck }, { label: "Rak fisik", view: "racks", icon: LibraryBig }, { label: "QR & Label", view: "labels", icon: QrCode }] },
     { title: "Operasional", items: [{ label: "Pantau Pinjaman", view: "loans", icon: ArrowLeftRight }, { label: "Denda & Pembayaran", view: "fines", icon: CreditCard }, { label: "Kasus buku", view: "incidents", icon: CircleAlert }] },
-    { title: "Pengaturan", items: [{ label: "Tim & Akses", view: "owner", icon: Users }, { label: "Pengaturan QRIS Statis", view: "qris-settings", icon: Settings2 }] },
+    { title: "Pengaturan", items: [{ label: "Tim & Akses", view: "owner", icon: Users }, { label: "Pengaturan QRIS", view: "qris-settings", icon: Settings2 }] },
   ];
   if (role === "admin") return [
     { title: "Layanan", items: [{ label: "Dashboard", view: "admin-dashboard", icon: LayoutDashboard, accessibility: "Dashboard Admin" }, { label: "Layanan Peminjaman", view: "loans", icon: ArrowLeftRight }, { label: "Denda & Pembayaran", view: "fines", icon: CreditCard }, { label: "Kasus buku", view: "incidents", icon: CircleAlert }] },
-    { title: "Koleksi", items: [{ label: "Pengajuan buku", view: "admin-proposals", icon: ClipboardCheck }, { label: "Buku", view: "catalog", icon: BookOpen }, { label: "Rak Fisik (lokasi buku)", view: "racks", icon: LibraryBig }, { label: "QR & Label", view: "labels", icon: QrCode }] },
+    { title: "Koleksi", items: [{ label: "Pengajuan buku", view: "admin-proposals", icon: ClipboardCheck }, { label: "Buku", view: "catalog", icon: BookOpen }, { label: "Rak fisik", view: "racks", icon: LibraryBig }, { label: "QR & Label", view: "labels", icon: QrCode }] },
   ];
   return [{ title: "Baca", items: [{ label: "Beranda", view: "home", icon: Home }, { label: "Jelajahi Buku", view: "catalog", icon: BookOpen }] }, { title: "Perpustakaan Saya", items: [{ label: "Rak Digital Saya", view: "favorites", icon: Bookmark }, { label: "Pinjaman Saya", view: "loans", icon: ArrowLeftRight }, { label: "Tagihan & Denda", view: "fines", icon: CreditCard }] }];
 }

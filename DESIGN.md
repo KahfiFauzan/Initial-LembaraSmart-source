@@ -57,3 +57,9 @@ Run npm install to regenerate the lockfile for the new UI dependencies, then npm
 
 ## Cover regression correction
 - Preserve the original 12 catalog illustrations in public/book-covers. Uploaded images take priority; if absent or broken, show the corresponding existing illustration, otherwise a clearly marked title/author placeholder. Illustrations are not verified edition photos. Use the shared BookCover renderer in catalog, physical racks, inventory, editor, and member loans. The upload status filter still checks persisted cover_url. No database changes.
+
+
+## Visual baseline: shared navy workspace
+- Staff navigation is a branded navy surface; reader navigation uses neutral surfaces. Content stays quieter in both modes: #F5F7FA / #101923 canvas, #FFFFFF / #17222E surface. Keep brand assets, cover fallbacks, and one blue action palette.
+- Inventory: responsive table with a fixed 12-row page, title opens edit, secondary actions in overflow menu. At content widths below 920px, ISBN moves into book metadata; below 690px, price stays accessible in edit; below 480px, category joins metadata. No page-wide horizontal scrolling. Preserve all existing book handlers.
+- Browser layout preview was reviewed in isolation using illustrative data at 1440, 1024, 768 and 390px in light/dark. This is not a full application or database integration test.

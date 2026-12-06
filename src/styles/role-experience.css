@@ -3,7 +3,7 @@
 :root[data-ls-role] .button-primary:hover:not(:disabled){background:var(--ls-action);filter:brightness(1.12)}
 :root[data-ls-role] :is(.site,.main,.footer){background:var(--ls-cream);color:var(--ls-navy)}
 :root[data-ls-role=user] :is(.site,button,input,select,textarea,.main h1,.main h2,.main h3){font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
-:root:is([data-ls-role=owner],[data-ls-role=admin]) :is(.site,button,input,select,textarea,.main h1,.main h2,.main h3){font-family:"Inter","Segoe UI",Arial,sans-serif}
+:root:is([data-ls-role=owner],[data-ls-role=admin]) :is(.site,button,input,select,textarea,.main h1,.main h2,.main h3){font-family:"DM Sans","Segoe UI",Arial,sans-serif}
 .site.ls-workspace .main :is(.catalog-section,.owner-dashboard,.admin-dashboard,.owner-reports-page){padding-top:0;margin-top:0}
 .site[data-role=user] .catalog-grid{grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:28px 24px}
 .site[data-role=user] .catalog-topline{align-items:center;padding-bottom:22px}
