@@ -115,7 +115,6 @@ body { color: var(--ls-navy); background: var(--ls-cream); }
   :root[data-theme="dark"] .copy-label * { background: white !important; color: #112D46 !important; }
 }
 
-:root[data-theme="dark"] .ls-shell-sidebar,:root[data-theme="dark"] .ls-shell-topbar{background:var(--ls-head-bg)}
 :root[data-theme="dark"] .ls-shell-link[aria-current="page"]{background:var(--ls-elevated);color:var(--ls-blue)}
 :root[data-theme="dark"] :is(.book-cover,.ls-book-art,.mini-cover,.catalog-art){background:var(--ls-panel)}
 :root[data-theme="dark"] .ls-workspace .main :is(.admin-row,.book-form,.ls-ops-surface,.ls-loan-list-panel,.ls-desk-list,.ls-desk-detail,.ls-bill-summary,.owner-analytics-card){box-shadow:none}

@@ -25,15 +25,11 @@
 .site[data-role=user] .ls-loan-title h1{font-size:30px}
 .site[data-role=user] .ls-bill-summary strong{letter-spacing:-.04em}
 .site[data-role=admin] .main :is(.ls-ops-surface,.ls-loan-list-panel,.ls-desk-start,.ls-desk-detail,.ls-desk-list,.ls-desk-member,.ls-bill-summary,.ls-rack-cover-actions){border-radius:8px}
-.site[data-role=admin] .main :is(.ls-ops-heading h1,.ls-loan-title h1,.catalog-topline h1){font-size:25px;letter-spacing:-.025em}
 .site[data-role=admin] .ls-ops-table th{background:var(--ls-panel)}
 .site[data-role=admin] .ls-ops-table tbody tr:hover{background:var(--ls-panel)}
-.site[data-role=admin] .ls-ops-table :is(td,th){padding-block:10px}
 .site[data-role=admin] .ls-ops-tabs,.site[data-role=admin] .ls-loan-tabs{gap:5px}
-.site[data-role=admin] :is(.ls-ops-tabs,.ls-loan-tabs) button[aria-pressed=true]{background:var(--ls-elevated);color:var(--ls-navy);font-weight:650}
-.site[data-role=owner] .main :is(.ls-ops-heading h1,.ls-loan-title h1,.owner-analytics-heading h2,.catalog-topline h1){font-size:23px;letter-spacing:-.025em;font-weight:650}
+.site[data-role=admin] .ls-loan-tabs button[aria-pressed=true]{background:var(--ls-elevated);color:var(--ls-navy);font-weight:650}
 .site[data-role=owner] .main :is(.ls-ops-surface,.ls-loan-list-panel,.owner-analytics-card,.ls-bill-summary){border-radius:5px}
-.site[data-role=owner] .main .ls-ops-table :is(td,th){padding:9px 11px;font-size:12px}
 .site[data-role=owner] .main .ls-ops-table tbody tr:hover{background:var(--ls-panel)}
 .site[data-role=owner] .main .ls-ops-table th{background:var(--ls-cream)}
 .site[data-role=owner] .main .owner-report-layout{gap:12px}

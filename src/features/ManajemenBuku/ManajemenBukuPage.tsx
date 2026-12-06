@@ -40,7 +40,7 @@ export default function ManajemenBukuPage({adminBooks,busy,uploadingId,formOpen,
     <div>{formOpen&&<button type="button" className="ls-inventory-back" onClick={closeForm} disabled={busy}><ArrowLeft size={15}/>Daftar buku</button>}<h1 id="ls-inventory-title">{formOpen?(editId!==null?"Edit buku":"Tambah buku"):"Manajemen Buku"}</h1>{!formOpen&&<p>{counts.active} judul aktif · {adminBooks.filter(book=>!book.archived_at).reduce((sum,book)=>sum+book.stock,0).toLocaleString("id-ID")} eksemplar tersedia</p>}</div>
     {!formOpen&&<div className="ls-book-management-actions"><Button variant="outline" type="button" onClick={onOpenRacks}>Rak fisik</Button><Button type="button" onClick={startAdd} disabled={busy||uploadingId!==null}><Plus size={16}/>Tambah buku</Button></div>}
    </header>
-   {formOpen&&<form className="book-form ls-inventory-editor" aria-busy={busy} onSubmit={event=>void saveBook(event)}>
+   {formOpen&&<form className="ls-inventory-editor" aria-busy={busy} onSubmit={event=>void saveBook(event)}>
      <div className="ls-inventory-fields">
        <section className="ls-inventory-field-section"><h2>Informasi buku</h2>
         <div className="ls-inventory-field-grid">
@@ -64,7 +64,7 @@ export default function ManajemenBukuPage({adminBooks,busy,uploadingId,formOpen,
        {newCover&&<div className="ls-inventory-cover-file"><small>{newCover.name}</small><Button size="sm" variant="ghost" type="button" disabled={busy} onClick={()=>{setNewCover(null);setFailedCover("");}}>Batalkan pilihan</Button></div>}
        {!newCover&&editingBook?.cover_url&&<p>Foto yang tersimpan tetap digunakan.</p>}
      </aside>
-     <footer className="form-actions ls-inventory-editor-actions"><span>Data buku dan sampul disimpan melalui satu tindakan.</span><Button type="button" variant="outline" disabled={busy} onClick={closeForm}>Batal</Button><Button type="submit" disabled={busy}>{busy?"Menyimpan…":"Simpan buku"}</Button></footer>
+     <footer className="form-actions ls-inventory-editor-actions"><span>Periksa informasi sebelum menyimpan.</span><Button type="button" variant="outline" disabled={busy} onClick={closeForm}>Batal</Button><Button type="submit" disabled={busy}>{busy?"Menyimpan…":"Simpan buku"}</Button></footer>
    </form>}
    {!formOpen&&<div className="ls-inventory-surface">
     <nav className="ls-inventory-tabs" aria-label="Filter koleksi">{([["all","Semua"],["active","Aktif"],["archived","Arsip"],["missing","Tanpa sampul"]] as const).map(([key,label])=><button type="button" key={key} aria-pressed={statusFilter===key} onClick={()=>setStatusFilter(key)}>{label}<span>{counts[key]}</span></button>)}</nav>

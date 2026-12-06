@@ -77,7 +77,7 @@ export default function SiteHeader({ user, setupRequired, view, busy, setView, s
             <DialogContent className="ls-shell-mobile-content"><DialogTitle className="sr-only">Navigasi LembaraSmart</DialogTitle><DialogDescription className="sr-only">Pilih halaman sesuai hak akses.</DialogDescription>{logo}{nav}</DialogContent>
           </Dialog></div>}
           {user?.role==="user"&&<span className="ls-reader-mobile-brand">LembaraSmart</span>}
-          <div className="ls-shell-crumb">{currentGroup&&<><span>{currentGroup.title}</span><ChevronRight size={13} aria-hidden="true"/></>}<span className="ls-shell-page-title">{pageTitle}</span></div>
+          <div className="ls-shell-crumb">{currentGroup&&<><span className="ls-shell-group-name">{currentGroup.title}</span><ChevronRight size={13} aria-hidden="true"/></>}<span className="ls-shell-page-title">{pageTitle}</span></div>
         </> : <>{logo}{!setupRequired && <nav className="ls-shell-public-nav" aria-label="Navigasi publik"><Button variant="ghost" onClick={()=>goTo("home")}>Beranda</Button><Button variant="ghost" onClick={()=>goTo("catalog")}>Buku</Button></nav>}</>}
       </div>
       {staff&&<Button type="button" variant="outline" className="ls-shell-search" aria-label="Cari halaman" onClick={()=>{setPageQuery("");setSearchOpen(true);}}><Search/><span>Cari halaman</span><kbd>Ctrl K</kbd></Button>}
