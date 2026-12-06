@@ -57,13 +57,16 @@ try{
   const missingCover=renderToStaticMarkup(createElement(RackBookPicker,{
     books:real,value:"2",onChange:()=>{}
   }));
-  assert.match(missingCover,/Tanpa sampul/);
+  assert.match(missingCover,/covers\.openlibrary\.org\/b\/isbn\/9780132350884-M\.jpg/);
   assert.match(missingCover,/Robert C\. Martin/);
   assert.match(missingCover,/9780132350884/);
   const restored=renderToStaticMarkup(createElement(RackBookPicker,{books:[{...books[0],cover_url:null}],value:"1",onChange:()=>{}}));
-  assert.match(restored,/\/book-covers\/atomic\.png/,"Restore original bundled cover if no upload");
-  assert.match(restored,/ilustrasi/i,"Identify non-publisher illustration");
-  assert.doesNotMatch(selected,/\/book-covers\/atomic\.png/,"Uploaded cover takes priority");
+  assert.match(restored,/covers\.openlibrary\.org\/b\/isbn\/9780735211292-M\.jpg/,"Use a real edition cover by ISBN if no upload");
+  assert.doesNotMatch(restored,/\/book-covers\//,"Never present mock art as publisher cover");
+  assert.doesNotMatch(selected,/covers\.openlibrary\.org/,"Uploaded cover takes priority");
+  const fictional=renderToStaticMarkup(createElement(RackBookPicker,{books:[books[4]],value:"5",onChange:()=>{}}));
+  assert.match(fictional,/Tanpa sampul asli/);
+  assert.doesNotMatch(fictional,/covers\.openlibrary\.org/);
   const empty=renderToStaticMarkup(createElement(RackBookPicker,{
     books:[],value:"",onChange:()=>{}
   }));

@@ -1,5 +1,6 @@
 import type { Book } from "../../shared/types";
 import BookCover from "../../components/books/BookCover";
+import {coverIsbn} from "../../components/books/coverSources";
 import ArrowIcon from "../../components/ui/ArrowIcon";
 import "./DetailBuku.css";
 
@@ -16,6 +17,7 @@ type Props = {
 export default function DetailBuku({ book, saved, busy, loggedIn, onBack, onBorrow, onSave }: Props) {
   const available = book.stock > 0;
   const synopsis = book.synopsis?.trim();
+  const isbn=coverIsbn(book.isbn);
 
   return (
     <section className="ls-detail" aria-labelledby="ls-detail-title">
@@ -30,6 +32,7 @@ export default function DetailBuku({ book, saved, busy, loggedIn, onBack, onBorr
           <div className="ls-detail-cover">
             <BookCover book={book} />
           </div>
+          {!book.cover_url&&isbn&&<a href={"https://openlibrary.org/isbn/"+isbn} target="_blank" rel="noreferrer" className="ls-detail-cover-source">Referensi sampul: Open Library</a>}
         </aside>
 
         <div className="ls-detail-content">

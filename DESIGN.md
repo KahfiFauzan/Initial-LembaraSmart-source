@@ -63,3 +63,8 @@ Run npm install to regenerate the lockfile for the new UI dependencies, then npm
 - Staff navigation is a branded navy surface; reader navigation uses neutral surfaces. Content stays quieter in both modes: #F5F7FA / #101923 canvas, #FFFFFF / #17222E surface. Keep brand assets, cover fallbacks, and one blue action palette.
 - Inventory: responsive table with a fixed 12-row page, title opens edit, secondary actions in overflow menu. At content widths below 920px, ISBN moves into book metadata; below 690px, price stays accessible in edit; below 480px, category joins metadata. No page-wide horizontal scrolling. Preserve all existing book handlers.
 - Browser layout preview was reviewed in isolation using illustrative data at 1440, 1024, 768 and 390px in light/dark. This is not a full application or database integration test.
+
+
+## Real edition covers (correction)
+- Display the stored uploaded image first. If absent or failed, look up a real cover by valid ISBN (Open Library Covers API, with default=false). Do not use the older generated /book-covers artwork or a title/author poster as a substitute. Existing assets and stored values remain intact. Fake seed ISBNs are excluded from lookup. Missing art shows a quiet neutral icon. An external catalog cover is a reference, not evidence of the exact physical copy; Owner may upload the verified edition.
+- ISBN is passed to the common renderer on catalog, rack, loan, inventory and edit form. No database migration or external service credentials required. External image availability is not guaranteed. See https://openlibrary.org/dev/docs/api/covers for source and rate limits. Browser lazy loading limits requests to visible books.
