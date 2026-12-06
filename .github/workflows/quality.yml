@@ -154,6 +154,8 @@ jobs:
           node-version: '24'
       - name: Regenerate temporary package lock for diagnosis
         run: npm install --package-lock-only --ignore-scripts
+      - name: Export dependency lock for repository synchronization
+        run: node -e 'const b=require("fs").readFileSync("package-lock.json").toString("base64"); for(let i=0;i<b.length;i+=6000) console.log("LS_LOCK "+String(i).padStart(8,"0")+" "+b.slice(i,i+6000));'
       - name: Preserve regenerated lockfile for review
         uses: actions/upload-artifact@v4
         with:

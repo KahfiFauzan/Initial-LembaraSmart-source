@@ -128,7 +128,7 @@
 }
 :root[data-theme=dark][data-ls-role] [data-slot=button].bg-destructive{background:#A9322E;color:#FFF}
 :root[data-ls-role=user] .ls-book-card .ls-reader-borrow{background:var(--ls-elevated);color:var(--ls-blue)}
-:root[data-ls-role=user] .ls-detail-cta .ls-detail-borrow{border-radius:18px}
+
 
 /* Use the actual content width, not viewport width, to arrange dashboard columns. */
 .ls-admin-home,.ls-owner-home{container-type:inline-size;min-width:0}

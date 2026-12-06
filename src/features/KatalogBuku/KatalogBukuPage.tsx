@@ -43,6 +43,7 @@ export default function KatalogBukuPage({ mode, staffMode=false, books, favorite
     return items;
   }, [books, category, availability, sort, normalizedQuery]);
   const catalogMode = mode === "catalog";
+  const filteredActive=category!=="Semua"||query.trim()!==""||availability!=="all"||sort!=="default";
   const clearFilters = () => { setCategory("Semua"); setQuery(""); setAvailability("all"); setSort("default"); };
 
   return (
@@ -67,7 +68,7 @@ export default function KatalogBukuPage({ mode, staffMode=false, books, favorite
       </div>
       <div className="catalog-controls">
         <p className="catalog-count" role="status">{loading ? "Memuat koleksi..." : `${filtered.length} dari ${books.length} judul`}</p>
-        <div className="catalog-control-group">
+        <div className="catalog-control-group">{filteredActive&&<button type="button" className="catalog-clear" onClick={clearFilters}>Reset filter</button>}
           <label className="catalog-available"><input type="checkbox" checked={availability === "available"} onChange={event => setAvailability(event.target.checked ? "available" : "all")} /> Hanya yang tersedia</label>
           <label className="catalog-sort">Urutkan <select aria-label="Urutkan buku" value={sort} onChange={event => setSort(event.target.value as SortOption)}><option value="default">Relevan</option><option value="title">Judul A–Z</option><option value="stock">Stok terbanyak</option></select></label>
         </div>

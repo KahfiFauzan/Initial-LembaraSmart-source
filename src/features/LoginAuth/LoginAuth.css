@@ -63,7 +63,7 @@
 
 
 .auth-panel{margin:28px auto;max-width:520px;padding:32px;border-color:var(--ls-border);border-radius:14px;box-shadow:0 16px 40px #112D460A}
-.auth-panel h2{font-family:"Instrument Serif",Georgia,serif;font-size:37px;letter-spacing:-.02em}
+.auth-panel h2{font-family:var(--ls-font);font-size:26px;letter-spacing:-.02em}
 .auth-form input{border-radius:6px;padding:14px 13px}
 
 .google-auth-separator { display:flex; align-items:center; gap:12px; margin:18px 0 13px; color:#708698; font-size:12px; }
@@ -87,3 +87,11 @@
 .auth-method-explainer{max-width:440px;color:var(--ls-muted);font-size:12px;line-height:1.65;margin:6px 0 16px}
 .auth-method-explainer--below{margin:9px 0 15px}
 @media(max-width:610px){.auth-method-explainer{font-size:12px;line-height:1.6;margin-bottom:12px}}
+
+.auth-panel.ls-auth-v2{width:min(100%,416px);max-width:416px;margin:clamp(20px,5vh,54px) auto 32px;padding:28px;background:var(--ls-paper);border:1px solid var(--ls-border);border-radius:8px;box-shadow:none}
+.ls-auth-heading{margin:0 0 24px}.ls-auth-heading h1{font:650 24px/1.25 var(--ls-font);letter-spacing:-.03em;margin:0 0 8px;color:var(--ls-navy)}.ls-auth-heading p{font-size:13px;line-height:1.5;color:var(--ls-muted);margin:0}
+.ls-auth-v2 .auth-form{gap:16px}.ls-auth-v2 .auth-form label{font-size:14px;font-weight:550;color:var(--ls-navy);gap:7px}
+.ls-auth-v2 .auth-form input{min-height:42px;height:42px;padding:10px 12px;border-radius:6px;font-size:14px;background:var(--ls-input);color:var(--ls-navy)}
+.ls-auth-password-field{display:grid;gap:7px}.ls-auth-password{position:relative}.ls-auth-password input{padding-right:44px!important}.ls-auth-password button{position:absolute;right:4px;top:4px;width:34px;height:34px;display:grid;place-items:center;color:var(--ls-muted);border:0;background:none;border-radius:5px}.ls-auth-password-field small{font-size:12px;color:var(--ls-muted)}
+.ls-auth-v2 .forgot-link{justify-self:end;margin:0;padding:2px 0;border:0;background:none;color:var(--ls-blue);font-size:13px;line-height:1.5}.ls-auth-v2 .auth-form>[data-slot=button]{height:42px;width:100%;margin-top:3px}.ls-auth-v2 .form-switch{margin:22px 0 0;text-align:center}.ls-auth-v2 .form-switch button{font-weight:600}.ls-auth-back{display:block;margin:16px auto 0;padding:4px;border:0;background:none;color:var(--ls-muted);font-size:12px}
+@media(max-width:480px){.auth-panel.ls-auth-v2{padding:20px;margin:18px auto}.ls-auth-v2 .auth-form input{font-size:16px;height:46px}.ls-auth-password button{top:6px}}
