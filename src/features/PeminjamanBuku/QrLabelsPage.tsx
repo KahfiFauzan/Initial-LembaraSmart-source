@@ -150,16 +150,11 @@ export default function QrLabelsPage() {
     <header className="ls-ops-heading"><div><h1 id="ls-qr-title">QR & Label Buku</h1><p>Cari eksemplar, pilih label, lalu cetak untuk ditempel pada buku fisik.</p></div><Button disabled={!selected.length||loading} onClick={()=>startPrint(selected)}><Printer/>Cetak terpilih ({selected.length})</Button></header>
     <div className="ls-ops-summary"><span><b>{loading?"—":copies.length}</b> eksemplar</span><span><b>{loading?"—":ready}</b> tersedia</span><span><b>{loading?"—":borrowed}</b> dipinjam</span></div>
     {error&&<p role="alert" className="ls-ops-error">{error}</p>}
-    <div className="ls-ops-surface">
+    <div className="ls-print-workspace"><div className="ls-ops-surface">
       <div className="ls-ops-toolbar">
         <label className="ls-ops-search"><span className="sr-only">Cari eksemplar</span><Search size={16}/><Input type="search" placeholder="Cari judul, ISBN, kode LSB atau rak" value={query} onChange={event=>{setQuery(event.target.value);resetSelection();}}/></label>
         <label><span className="sr-only">Judul buku</span><select value={bookId} onChange={event=>{setBookId(event.target.value);resetSelection();}}><option value="all">Semua judul</option>{books.map(([id,title])=><option key={id} value={id}>{title}</option>)}</select></label>
         <label><span className="sr-only">Status eksemplar</span><select value={availability} onChange={event=>{setAvailability(event.target.value);resetSelection();}}><option value="active">Aktif</option><option value="ready">Tersedia</option><option value="borrowed">Dipinjam</option><option value="retired">Ditarik</option><option value="all">Semua status</option></select></label>
-      </div>
-      <div className="ls-ops-options">
-        <label>Ukuran label <select value={layout} onChange={event=>setLayout(event.target.value as Format)}><option value="compact">62 × 46 mm</option><option value="medium">92 × 64 mm</option></select></label>
-        <label className="ls-ops-check"><input type="checkbox" checked={includeLaserBarcode} onChange={event=>setIncludeLaserBarcode(event.target.checked)}/>Sertakan barcode garis (scanner 1D)</label>
-        <Button size="sm" variant="ghost" disabled={!selected.length} onClick={()=>setChecked([])}>Kosongkan pilihan</Button>
       </div>
       <div className="ls-ops-scroll">
         <table className="ls-ops-table"><thead><tr><th scope="col"><input type="checkbox" aria-label="Pilih semua eksemplar di halaman ini" checked={allPageChecked} disabled={!visible.length} onChange={togglePage}/></th><th scope="col">Judul / penulis</th><th scope="col">Kode eksemplar</th><th scope="col">Rak</th><th scope="col">Status</th><th scope="col">Aksi</th></tr></thead>
@@ -171,6 +166,12 @@ export default function QrLabelsPage() {
       </div>
       <div className="ls-ops-pagination"><span>{filtered.length} hasil · {selected.length}/{MAX_BATCH} dipilih</span><div><Button size="icon" variant="outline" aria-label="Halaman sebelumnya" disabled={currentPage<=1} onClick={()=>setPage(currentPage-1)}><ChevronLeft/></Button><span>{currentPage} / {pageCount}</span><Button size="icon" variant="outline" aria-label="Halaman berikutnya" disabled={currentPage>=pageCount} onClick={()=>setPage(currentPage+1)}><ChevronRight/></Button></div></div>
     </div>
+    <aside className="ls-ops-surface ls-print-settings"><div className="ls-ops-inner-heading"><h2>Pengaturan cetak</h2><p>Atur format label sebelum mencetak.</p></div>      <div className="ls-ops-options">
+        <label>Ukuran label <select value={layout} onChange={event=>setLayout(event.target.value as Format)}><option value="compact">62 × 46 mm</option><option value="medium">92 × 64 mm</option></select></label>
+        <label className="ls-ops-check"><input type="checkbox" checked={includeLaserBarcode} onChange={event=>setIncludeLaserBarcode(event.target.checked)}/>Sertakan barcode garis (scanner 1D)</label>
+        <Button size="sm" variant="ghost" disabled={!selected.length} onClick={()=>setChecked([])}>Kosongkan pilihan</Button>
+      </div>
+<div className="ls-print-selected"><span>Label terpilih</span><strong>{selected.length}</strong><Button disabled={!selected.length||loading} onClick={()=>startPrint(selected)}><Printer/>Cetak label</Button></div></aside></div>
     <p className="ls-ops-hint">Maksimal 150 label per cetak, dari 1.000 eksemplar yang dimuat. Kode LSB adalah identitas buku fisik; peminjaman diproses menggunakan QR akun anggota.</p>
     <Dialog open={previewOpen&&!!active} onOpenChange={setPreviewOpen}><DialogContent className="ls-ops-dialog">
       <DialogTitle>Pratinjau label</DialogTitle><DialogDescription>{active?.copy_code} · {layout==="compact"?"62 × 46 mm":"92 × 64 mm"}</DialogDescription>

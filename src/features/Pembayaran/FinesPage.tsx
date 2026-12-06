@@ -22,7 +22,8 @@ export default function FinesPage({user,onCirculation,onQrisSettings,focusLoanId
     setLoading(true);setError("");
     try{
       const data=await api<Loan[]>("/api/loans"+(staff?"?scope=all":""));
-      setLoans(data.data??[]);
+      if(!Array.isArray(data.data))throw new Error("Daftar pinjaman tidak valid.");
+      setLoans(data.data);
     }catch(cause){setError(cause instanceof Error?cause.message:"Daftar pinjaman gagal dimuat.");}
     finally{setLoading(false);}
   },[staff]);
@@ -35,6 +36,6 @@ export default function FinesPage({user,onCirculation,onQrisSettings,focusLoanId
     </header>
     {!staff&&<MemberLoanTabs active="fines" onLoans={onCirculation} onFines={()=>void load()}/>}
     {error&&<p className="ls-ops-error" role="alert">{error}</p>}
-    {loading?<p className="ls-ops-hint">Memuat data tagihan...</p>:<LibraryFines key={user.id} user={user} loans={loans} focusLoanId={focusLoanId}/>}
+    {loading?<p className="ls-ops-hint">Memuat data tagihan...</p>:error?<Button variant="outline" onClick={()=>void load()}>Coba lagi</Button>:<LibraryFines key={user.id} user={user} loans={loans} focusLoanId={focusLoanId}/>}
   </section>;
 }

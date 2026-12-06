@@ -66,3 +66,13 @@
 .ls-ops-tabs button{min-height:39px;height:auto;background:none;border:0;border-bottom:2px solid transparent;border-radius:0;color:var(--ls-muted);padding:8px 2px;font-size:13px}
 .ls-ops-tabs button[aria-pressed=true]{border-bottom-color:var(--ls-blue);color:var(--ls-blue);background:none;font-weight:650}
 @media(max-width:650px){.ls-ops-heading{align-items:flex-start;margin-bottom:16px}.ls-ops-heading h1,.ls-ops h1{font-size:24px}.ls-ops-toolbar,.ls-ops-options,.ls-ops-pagination{padding:10px 12px}.ls-ops-toolbar>input[type=search]{max-width:100%}.ls-ops-tabs{gap:12px}.ls-ops-tabs button{font-size:12px}}
+
+/* Two focused operational workspaces; table scrolling stays inside the panel. */
+.ls-rack-assignment-grid,.ls-print-workspace{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start;min-width:0}
+.ls-rack-assignment-grid>*,.ls-print-workspace>*{min-width:0}
+.ls-rack-copies .ls-ops-inner-heading,.ls-print-settings .ls-ops-inner-heading{padding:18px 18px 14px;border-bottom:1px solid var(--ls-border)}
+.ls-rack-empty{padding:18px;margin:0}.ls-rack-assignment-grid .ls-ops-placement{overflow:visible}
+.ls-rack-assignment-grid .ls-ops-placement-picker{padding:12px 16px;max-width:none}
+.ls-print-settings .ls-ops-options{display:grid;gap:16px;padding:16px;align-items:start}.ls-print-settings .ls-ops-options label{display:grid;gap:8px}.ls-print-settings .ls-ops-options .ls-ops-check{display:flex;align-items:flex-start;flex-wrap:nowrap}.ls-print-settings select{width:100%}
+.ls-print-selected{display:grid;gap:8px;padding:16px;color:var(--ls-muted);font-size:13px}.ls-print-selected strong{font-size:28px;font-weight:650;color:var(--ls-navy);font-variant-numeric:tabular-nums}
+@media(min-width:1260px){.ls-rack-assignment-grid{grid-template-columns:minmax(280px,.65fr) minmax(0,1.35fr)}.ls-print-workspace{grid-template-columns:minmax(0,1fr) 255px}}
