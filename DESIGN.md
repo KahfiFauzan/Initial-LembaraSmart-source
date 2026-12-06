@@ -40,9 +40,10 @@ Run npm install to regenerate the lockfile for the new UI dependencies, then npm
 - Owner reports: compact count chart with integer ticks and minimum scale four; no-data state, exact numbers in expandable table, separate summary list and two data tables. Backend, timezone and counts unchanged.
 - Rack picker: compact search result rows, full selected-book details, genuine cover_url only. No guessed publisher images. Owner can upload a cover directly on the selected rack book. Add/edit book puts cover preview and upload first. Existing metadata can be retried after a failed upload without inserting a duplicate title.
 
-## Role-specific product experience (Apple Books / Shopify / Linear references)
-- Anggota: warm paper #FBFAF8 and graphite #171717, amber action #A64B06. Personal library, real cover-first shelves, actual active/pending loans, saved books, simple borrow actions, mobile 5-tab navigation. No simulated reading progress, no generated publisher art.
-- Admin: neutral #F1F1F1 and charcoal #191A1B, dark utility bar and emerald semantic accent. Operational queue first, filtered lists, compact inventory table and direct transaction actions. Search in shell finds permitted pages only; transaction search remains in feature views.
-- Owner: calm near-neutral #F9F9FB / #141517 and violet #5753B5. Compact sidebar and content, inline numbers, issue-like transaction table, restrained chart, monitoring and approval links. No repeated decorative cards.
-- Root role tokens apply to all dialogs and dropdown portals. All six palette combinations must be reviewed at 1440, 1024, 768 and 390px; keep actual role guards and API logic. No Apple, Shopify or Linear brand assets or copied logos.
-- Official references: https://support.apple.com/guide/books/welcome/mac ; https://help.shopify.com/en/manual/shopify-admin/productivity-tools/searching-filtering-views ; https://linear.app/changelog/2026-03-12-ui-refresh . These are design inspirations, not a claim of pixel-perfect replicas.
+
+## Shared LembaraSmart brand; role-specific layouts
+- The actual brand remains blue (#112D46, #3B779A, #6CA9C2). Apple Books, Shopify and Linear are interaction and layout references only, not color or logo references.
+- Shared light surfaces #F5F8FC / #FFFFFF / #EDF3F9; dark navy-slate #111B29 / #182535 / #142233. Primary actions #235E99 / #2864A8. Use muted blue-gray borders and high-contrast text. Do not introduce separate purple, orange, or green role identities; green is for semantic success only.
+- One palette in tokens.css, including portal components. No role-specific color token overrides. Keep the role-specific information architecture: member shelves, admin queues, owner monitoring.
+- Inventory management: actual table (title/author/thumbnail, ISBN, category, stock, recorded price, status, actions), status tabs, search, sort, compact rows; add/edit replaces the list with a focused editor. Upload and archive are secondary row actions; no guessed covers. The missing-cover filter is based on stored cover_url.
+- Preserve existing API, book actions and routes; verify in actual browser before calling the redesign visually complete.

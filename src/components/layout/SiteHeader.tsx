@@ -52,8 +52,7 @@ export default function SiteHeader({ user, setupRequired, view, busy, setView, s
     window.scrollTo({top:0,behavior:"auto"});
   };
   const logo = <button type="button" className="ls-shell-brand" aria-label="LembaraSmart" onClick={() => goTo(user ? staffDashboardView(user.role) : "home")}>
-    <img className="brand-logo--light" src="/lembarasmart-horizontal.svg" alt="LembaraSmart"/>
-    <img className="brand-logo--dark" src="/lembarasmart-horizontal-dark.svg" alt="" aria-hidden="true"/>
+    {workspace?<><img className="ls-brand-mark" src="/lembarasmart-app-icon.png" alt=""/><span className="ls-brand-name">LembaraSmart</span></>:<><img className="brand-logo--light" src="/lembarasmart-horizontal.svg" alt="LembaraSmart"/><img className="brand-logo--dark" src="/lembarasmart-horizontal-dark.svg" alt="" aria-hidden="true"/></>}
   </button>;
   const nav = <nav className="ls-shell-nav" aria-label="Navigasi utama">
     {groups.map(group => <section key={group.title}>

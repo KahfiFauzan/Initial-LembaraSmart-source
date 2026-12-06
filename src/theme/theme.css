@@ -58,7 +58,7 @@ body { color: var(--ls-navy); background: var(--ls-cream); }
 :root[data-theme="dark"] .button-ghost { background: var(--ls-paper); border-color: var(--ls-border); color: var(--ls-navy); }
 :root[data-theme="dark"] .button-ghost:hover { background: var(--ls-elevated); }
 :root[data-theme="dark"] .button-primary { background: var(--ls-action); color: #FFFFFF; }
-:root[data-theme="dark"] .button-primary:hover { background: #426DC0; }
+:root[data-theme="dark"] .button-primary:hover { background: var(--ls-action); filter: brightness(1.1); }
 :root[data-theme="dark"] .auth-panel,
 :root[data-theme="dark"] .forgot-panel,
 :root[data-theme="dark"] .book-form,

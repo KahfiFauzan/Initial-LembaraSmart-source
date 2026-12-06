@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 const read=p=>readFileSync(p,"utf8");
 const css=read("src/styles/role-experience.css");
+const palette=read("src/styles/tokens.css");
+const inventory=read("src/features/ManajemenBuku/ManajemenBukuPage.tsx");
 const app=read("src/App.tsx");
 const pages=read("src/app/AppPages.tsx");
 const nav=read("src/components/layout/SiteHeader.tsx");
@@ -12,15 +14,23 @@ const admin=read("src/features/Admin/AdminDashboardPage.tsx");
 const owner=read("src/features/Owner/OwnerDashboardPage.tsx");
 const lum=h=>{const a=h.match(/[0-9a-f]{2}/gi).map(x=>parseInt(x,16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);return a[0]*.2126+a[1]*.7152+a[2]*.0722;};
 const contrast=(a,b)=>(Math.max(lum(a),lum(b))+.05)/(Math.min(lum(a),lum(b))+.05);
-for(const role of ["user","admin","owner"]){for(const mode of ["light","dark"]){
- const key=":root[data-ls-role="+role+"]"+(mode==="dark"?"[data-theme=dark]":"")+"{";
- const start=css.indexOf(key);
- assert.ok(start>=0,role+" "+mode+" tokens exist");
- const block=css.slice(start+key.length,css.indexOf("}",start));
+for(const mode of ["light","dark"]){
+ const key=mode==="dark"?':root[data-theme="dark"] {':":root {";
+ const start=palette.indexOf(key);
+ assert.ok(start>=0,mode+" tokens exist");
+ const block=palette.slice(start+key.length,palette.indexOf("}",start));
  const tokens=Object.fromEntries([...block.matchAll(/--ls-([\w-]+):\s*(#[0-9a-fA-F]{6})/g)].map(m=>[m[1],m[2]]));
- for(const [fg,bg] of [["navy","cream"],["muted","cream"],["muted","paper"],["blue","elevated"]])assert.ok(contrast(tokens[fg],tokens[bg])>=4.5,role+" "+mode+" "+fg+"/"+bg);
- assert.ok(contrast("#FFFFFF",tokens.action)>=4.5,role+" "+mode+" primary button");
-}}
+ for(const [fg,bg] of [["navy","cream"],["muted","cream"],["muted","paper"],["blue","elevated"],["blue","paper"],["navy","head-bg"]])assert.ok(contrast(tokens[fg],tokens[bg])>=4.5,mode+" "+fg+"/"+bg);
+ assert.ok(contrast("#FFFFFF",tokens.action)>=4.5,mode+" primary button");
+}
+assert.doesNotMatch(css,/--ls-(?:action|blue|brand-navy):/,"Roles inherit one brand palette");
+assert.match(palette,/--ls-brand-navy: #112D46/);
+assert.match(palette,/--ls-brand-blue: #3B779A/);
+assert.match(inventory,/<table className="ls-inventory-table"/);
+assert.match(inventory,/\["missing","Tanpa sampul"\]/);
+assert.match(inventory,/onSelect=\{\(\)=>uploadInputs.current.get\(book.id\)\?\.click\(\)\}/);
+assert.match(inventory,/changeExistingCover\(book.id,event\)/);
+assert.match(inventory,/onSelect=\{\(\)=>void changeArchive\(book\)\}/);
 assert.match(app,/document.documentElement.dataset.lsRole=role/);
 assert.match(nav,/workspace&&user\?\.role==="user"&&<nav className="ls-reader-bottom-nav"/);
 assert.match(nav,/event.ctrlKey\|\|event.metaKey/);
@@ -36,4 +46,4 @@ assert.doesNotMatch(admin,/\/api\/owner\/users/);
 assert.match(owner,/"owner-reports"/);
 assert.match(owner,/"owner-approvals"/);
 assert.match(pages,/staffMode=\{isStaff\(user\?\.role\)\}/);
-console.log("PASS: six role palettes, text contrast, scoped navigation, real member data, inventory and transaction paths.");
+console.log("PASS: shared brand palette and inventory, text contrast, scoped navigation, real member data, inventory and transaction paths.");

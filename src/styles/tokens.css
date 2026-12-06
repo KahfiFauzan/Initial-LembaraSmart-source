@@ -1,44 +1,44 @@
-/* LembaraSmart v5 official identity + semantic colors (light/dark) */
+/* One LembaraSmart brand and one semantic palette, shared by all roles. */
 :root {
   color-scheme: light;
   --ls-brand-navy: #112D46;
   --ls-brand-blue: #3B779A;
   --ls-brand-soft-blue: #6CA9C2;
-  --ls-navy: #112D46;
-  --ls-blue: #3B779A;
+  --ls-navy: #183047;
+  --ls-blue: #205F9B;
   --ls-soft-blue: #6CA9C2;
-  --ls-cream: #F5F7FA;
+  --ls-action: #235E99;
+  --ls-cream: #F5F8FC;
   --ls-paper: #FFFFFF;
-  --ls-panel: #F8FAFC;
-  --ls-elevated: #E8EEF5;
+  --ls-panel: #F0F5FA;
+  --ls-elevated: #E0ECFA;
   --ls-input: #FFFFFF;
-  --ls-muted: #53677A;
-  --ls-border: #DCE3EB;
-  --ls-success: #2E6E54;
-  --ls-danger: #B24745;
-  --ls-head-bg: #FFFFFF;
-  --ls-shadow: rgba(17,45,70,.09);
+  --ls-muted: #53687F;
+  --ls-border: #D8E2ED;
+  --ls-success: #276C51;
+  --ls-danger: #B42318;
+  --ls-head-bg: #EDF3F9;
+  --ls-shadow: rgba(17,45,70,.08);
+  --ls-chart-bar: #3376B7;
+  --ls-chart-grid: #D8E2ED;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --ls-navy: #E6EAF0;
-  --ls-blue: #93B8FF;
-  --ls-soft-blue: #7EA7F5;
-  --ls-cream: #10141C;
-  --ls-paper: #181E28;
-  --ls-panel: #141A23;
-  --ls-elevated: #252E3D;
-  --ls-input: #111722;
-  --ls-muted: #A5AEBC;
-  --ls-border: #303846;
-  --ls-success: #8AD3A9;
-  --ls-danger: #F2A4A4;
-  --ls-head-bg: #141922;
+  --ls-navy: #E7EFF8;
+  --ls-blue: #9BC8FA;
+  --ls-soft-blue: #6CA9C2;
+  --ls-action: #2864A8;
+  --ls-cream: #111B29;
+  --ls-paper: #182535;
+  --ls-panel: #142030;
+  --ls-elevated: #233B53;
+  --ls-input: #13202F;
+  --ls-muted: #A8BACD;
+  --ls-border: #2C4056;
+  --ls-success: #8ED8B2;
+  --ls-danger: #F2A5A5;
+  --ls-head-bg: #142233;
   --ls-shadow: transparent;
-  --ls-chart-bar: #709DFA;
-  --ls-chart-grid: #303846;
-}
-:root:not([data-theme="dark"]) {
-  --ls-chart-bar: #3568BD;
-  --ls-chart-grid: #E3E8EF;
+  --ls-chart-bar: #75B3F0;
+  --ls-chart-grid: #2C4056;
 }
