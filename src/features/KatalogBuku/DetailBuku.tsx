@@ -23,7 +23,6 @@ export default function DetailBuku({ book, saved, busy, loggedIn, onBack, onBorr
         <button type="button" className="ls-detail-back" onClick={onBack}>
           <ArrowIcon direction="left" size={16} /> Kembali ke koleksi
         </button>
-        <span className="ls-detail-kicker">PERPUSTAKAAN / INFORMASI BUKU</span>
       </div>
 
       <div className="ls-detail-layout">
@@ -31,7 +30,6 @@ export default function DetailBuku({ book, saved, busy, loggedIn, onBack, onBorr
           <div className="ls-detail-cover">
             <BookCover book={book} />
           </div>
-          <span className="ls-detail-cover-note">Ketersediaan berdasarkan stok perpustakaan</span>
         </aside>
 
         <div className="ls-detail-content">
@@ -55,7 +53,7 @@ export default function DetailBuku({ book, saved, busy, loggedIn, onBack, onBorr
           </div>
 
           <div className="ls-detail-cta">
-            <p>{onBorrow ? "Tertarik dengan buku ini?" : "Akun Owner dan Admin hanya mengelola koleksi; pengajuan pinjaman dilakukan Anggota."}</p>
+            {!onBorrow&&<p>Peminjaman hanya dapat diajukan oleh anggota.</p>}
             {onBorrow && <button
               className="ls-detail-borrow"
               type="button"
@@ -63,7 +61,6 @@ export default function DetailBuku({ book, saved, busy, loggedIn, onBack, onBorr
               onClick={() => onBorrow(book)}
             >
               {available ? loggedIn ? "Ajukan peminjaman" : "Masuk untuk meminjam" : "Belum tersedia"}
-              <ArrowIcon direction="right" size={16} />
             </button>}
             <button
               className="ls-detail-save"

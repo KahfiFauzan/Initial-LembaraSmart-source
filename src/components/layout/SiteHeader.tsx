@@ -80,7 +80,7 @@ export default function SiteHeader({ user, setupRequired, view, busy, setView, s
           <span className="ls-shell-page-title">{pageTitle}</span>
         </> : <>{logo}{!setupRequired && <nav className="ls-shell-public-nav" aria-label="Navigasi publik"><Button variant="ghost" onClick={()=>goTo("home")}>Beranda</Button><Button variant="ghost" onClick={()=>goTo("catalog")}>Buku</Button></nav>}</>}
       </div>
-      {staff&&<Button type="button" variant="outline" className="ls-shell-search" onClick={()=>{setPageQuery("");setSearchOpen(true);}}><Search/><span>Cari halaman</span><kbd>Ctrl K</kbd></Button>}
+      {staff&&<Button type="button" variant="outline" className="ls-shell-search" aria-label="Cari halaman" onClick={()=>{setPageQuery("");setSearchOpen(true);}}><Search/><span>Cari halaman</span><kbd>Ctrl K</kbd></Button>}
       <div className="ls-shell-account">
         <ThemeSwitch/>
         {workspace && user && <NotificationBell userId={user.id} onViewLoan={onViewLoan}/>}
@@ -95,7 +95,7 @@ export default function SiteHeader({ user, setupRequired, view, busy, setView, s
         </DropdownMenu> : <Button type="button" onClick={onLogin}>Masuk / Daftar</Button>}
       </div>
     </header>
-    {workspace&&user?.role==="user"&&<nav className="ls-reader-bottom-nav" aria-label="Navigasi anggota pada ponsel">{groups.flatMap(group=>group.items).map(item=><button type="button" key={item.view} aria-current={view===item.view?"page":undefined} onClick={()=>goTo(item.view)}><item.icon size={21} aria-hidden="true"/><span>{item.view==="home"?"Beranda":item.view==="catalog"?"Jelajahi":item.view==="favorites"?"Koleksi":item.view==="loans"?"Pinjaman":"Tagihan"}</span></button>)}</nav>}
+    {workspace&&user?.role==="user"&&<nav className="ls-reader-bottom-nav" aria-label="Navigasi anggota pada ponsel">{groups.flatMap(group=>group.items).map(item=><button type="button" key={item.view} aria-current={view===item.view||(view==="detail"&&item.view==="catalog")?"page":undefined} onClick={()=>goTo(item.view)}><item.icon size={21} aria-hidden="true"/><span>{item.view==="home"?"Beranda":item.view==="catalog"?"Jelajahi":item.view==="favorites"?"Koleksi":item.view==="loans"?"Pinjaman":"Tagihan"}</span></button>)}</nav>}
     {staff&&<Dialog open={searchOpen} onOpenChange={setSearchOpen}><DialogContent className="ls-ops-dialog ls-page-search"><DialogTitle>Cari halaman</DialogTitle><DialogDescription>Pilih halaman sesuai hak akses akunmu.</DialogDescription><input aria-label="Cari halaman" placeholder="Ketik nama halaman..." autoFocus value={pageQuery} onChange={event=>setPageQuery(event.target.value)} onKeyDown={event=>{if(event.key==="Enter"&&pageResults.length===1)goTo(pageResults[0].view);}}/><div className="ls-page-search-results">{pageResults.map(item=><Button type="button" variant="ghost" key={item.view} onClick={()=>goTo(item.view)}><item.icon size={16}/>{item.label}</Button>)}{!pageResults.length&&<p>Tidak ada halaman yang cocok.</p>}</div></DialogContent></Dialog>}
   </>;
 }

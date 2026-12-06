@@ -13,7 +13,7 @@ export default function BerandaPage({books,favoritesSet,busy,loading,onExplore,o
  const [loans,setLoans]=useState<Loan[]>([]);
  const [loanState,setLoanState]=useState<"loading"|"ready"|"error">("loading");
  const member=user?.role==="user";
- const memberId=member?user.id:null;
+ const memberId=user?.role==="user"?user.id:null;
  useEffect(()=>{
   let live=true;setLoans([]);
   if(memberId===null)return;
@@ -26,7 +26,7 @@ export default function BerandaPage({books,favoritesSet,busy,loading,onExplore,o
  const categories=CATEGORIES.filter(category=>category!=="Semua"&&books.some(book=>book.category.toLowerCase()===category.toLowerCase()));
  const shelf=(items:Book[])=>items.map(book=><BookCard key={book.id} book={book} compact saved={favoritesSet.has(book.id)} busy={busy} onSave={onFavorite} onBorrow={onBorrow} onDetails={onDetails}/>);
  return <div className="ls-reader-home">
-  <header className="ls-reader-heading ls-reader-home-title"><div><h1>{member?"Beranda":"Perpustakaan"}</h1><p>{member?"Halo, "+user.display_name.split(" ")[0]+".":"Temukan buku fisik yang tersedia."}</p></div><Button variant="outline" onClick={()=>onExplore()}>Jelajahi buku</Button></header>
+  <header className="ls-reader-heading ls-reader-home-title"><div><h1>{member?"Beranda":"Perpustakaan"}</h1><p>{member?"Halo, "+(user?.display_name.split(" ")[0]??"Anggota")+".":"Temukan buku fisik yang tersedia."}</p></div><Button variant="outline" onClick={()=>onExplore()}>Jelajahi buku</Button></header>
   {member&&<section className="ls-reader-section ls-reader-current"><div className="ls-reader-heading"><h2>Pinjaman berjalan</h2><button type="button" onClick={onLoans}>Lihat semua</button></div>
   {loanState==="loading"?<p className="ls-reader-note" role="status">Memuat pinjaman…</p>:loanState==="error"?<p className="ls-reader-note">Pinjaman belum dapat dimuat. <button type="button" onClick={onLoans}>Buka pinjaman</button></p>:loans.length===0?<div className="ls-reader-current-empty"><p>Belum ada pinjaman aktif.</p><button type="button" onClick={()=>onExplore()}>Cari buku untuk dipinjam</button></div>:<div className="ls-reader-loans">{loans.map(loan=>{const book=books.find(item=>item.id===loan.book_id);return <button className="ls-reader-loan" key={loan.id} type="button" onClick={()=>onOpenLoan?onOpenLoan(loan.id):onLoans()}>
    <div className="ls-reader-loan-cover">{book?<BookCover book={book}/>:loan.cover_url?<img src={loan.cover_url} alt={"Sampul "+loan.title}/>:<span>Sampul belum tersedia</span>}</div><div><strong>{loan.title}</strong><small>{loan.author}</small><span>{loan.status==="pending"?"Menunggu serah terima":loan.due_at!==null&&loan.due_at<Date.now()?"Terlambat":"Sedang dipinjam"}</span>{loan.status==="active"&&<small>Jatuh tempo {localDate(loan.due_at)}</small>}</div></button>;})}</div>}
