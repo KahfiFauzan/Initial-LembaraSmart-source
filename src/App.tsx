@@ -7,6 +7,8 @@ import "./styles/sections.css";
 import "./styles/responsive.css";
 import "./styles/workspace.css";
 import "./styles/operations.css";
+import "./styles/role-experience.css";
+import {useLayoutEffect} from "react";
 import SiteHeader from "./components/layout/SiteHeader";
 import AppPages from "./app/AppPages";
 import { useAppState } from "./app/useAppState";
@@ -17,13 +19,19 @@ import { createPeminjamanBukuActions } from "./features/PeminjamanBuku/peminjama
 
 export default function App() {
   const state = useAppState();
+  const role=state.user&&!state.setupRequired?state.user.role:"public";
+  // Set tokens on the document so Radix portals inherit the same role palette.
+  useLayoutEffect(()=>{
+    document.documentElement.dataset.lsRole=role;
+    return ()=>{delete document.documentElement.dataset.lsRole;};
+  },[role]);
   const loginAuthActions = createLoginAuthActions(state);
   const manajemenBukuActions = createManajemenBukuActions(state);
   const favoritBukuActions = createFavoritBukuActions(state);
   const peminjamanBukuActions = createPeminjamanBukuActions(state);
 
   return (
-    <div className={state.user && !state.setupRequired ? "site ls-workspace" : "site ls-public-site"}>
+    <div data-role={role} className={state.user && !state.setupRequired ? "site ls-workspace" : "site ls-public-site"}>
       <SiteHeader
         user={state.user}
         setupRequired={state.setupRequired}

@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { ArrowLeftRight, BookOpen, Bookmark, ChartNoAxesColumnIncreasing, ChevronDown, CircleAlert, ClipboardCheck, CreditCard, Home, LayoutDashboard, LibraryBig, LogOut, Menu, QrCode, Settings2, UserRound, Users, type LucideIcon } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ArrowLeftRight, BookOpen, Bookmark, ChartNoAxesColumnIncreasing, ChevronDown, CircleAlert, ClipboardCheck, CreditCard, Home, LayoutDashboard, LibraryBig, LogOut, Menu, Search, QrCode, Settings2, UserRound, Users, type LucideIcon } from "lucide-react";
 import type { User, View } from "../../shared/types";
 import { staffDashboardView } from "../../shared/types";
 import { Button } from "../ui/button";
@@ -27,17 +27,26 @@ export function navigationFor(role: User["role"]): NavGroup[] {
     { title: "Layanan", items: [{ label: "Dashboard", view: "admin-dashboard", icon: LayoutDashboard, accessibility: "Dashboard Admin" }, { label: "Layanan Peminjaman", view: "loans", icon: ArrowLeftRight }, { label: "Denda & Pembayaran", view: "fines", icon: CreditCard }, { label: "Kasus buku", view: "incidents", icon: CircleAlert }] },
     { title: "Koleksi", items: [{ label: "Pengajuan buku", view: "admin-proposals", icon: ClipboardCheck }, { label: "Buku", view: "catalog", icon: BookOpen }, { label: "Rak Fisik (lokasi buku)", view: "racks", icon: LibraryBig }, { label: "QR & Label", view: "labels", icon: QrCode }] },
   ];
-  return [{ title: "Perpustakaan", items: [{ label: "Beranda", view: "home", icon: Home }, { label: "Buku", view: "catalog", icon: BookOpen }, { label: "Rak Digital Saya", view: "favorites", icon: Bookmark }, { label: "Pinjaman Saya", view: "loans", icon: ArrowLeftRight }, { label: "Tagihan & Denda", view: "fines", icon: CreditCard }] }];
+  return [{ title: "Baca", items: [{ label: "Beranda", view: "home", icon: Home }, { label: "Jelajahi Buku", view: "catalog", icon: BookOpen }] }, { title: "Perpustakaan Saya", items: [{ label: "Rak Digital Saya", view: "favorites", icon: Bookmark }, { label: "Pinjaman Saya", view: "loans", icon: ArrowLeftRight }, { label: "Tagihan & Denda", view: "fines", icon: CreditCard }] }];
 }
 const roleLabel = (role: User["role"]) => role === "owner" ? "Owner" : role === "admin" ? "Admin" : "Anggota";
 export default function SiteHeader({ user, setupRequired, view, busy, setView, setFormOpen, onLogin, onLogout, onProfile, onViewLoan }: Props) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [searchOpen,setSearchOpen]=useState(false);
+  const [pageQuery,setPageQuery]=useState("");
   const workspace = Boolean(user && !setupRequired);
   const groups = user ? navigationFor(user.role) : [];
+  const staff=workspace&&user?.role!=="user";
+  useEffect(()=>{
+    if(!staff)return;
+    const keydown=(event:KeyboardEvent)=>{if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="k"){event.preventDefault();setPageQuery("");setSearchOpen(true);}};
+    window.addEventListener("keydown",keydown);return()=>window.removeEventListener("keydown",keydown);
+  },[staff]);
+  const pageResults=groups.flatMap(group=>group.items).filter(item=>item.label.toLowerCase().includes(pageQuery.trim().toLowerCase()));
   const current = groups.flatMap(group => group.items).find(item => item.view === view);
   const pageTitle = current?.label ?? (view === "profile" ? "Profil & keamanan" : view === "detail" ? "Detail buku" : view === "catalog" ? "Buku" : view === "home" ? "Beranda" : view === "favorites" ? "Rak Digital Saya" : "LembaraSmart");
   const goTo = (page: View) => {
-    setMobileOpen(false);
+    setMobileOpen(false);setSearchOpen(false);
     if (page === "admin") setFormOpen(false);
     setView(page);
     window.scrollTo({top:0,behavior:"auto"});
@@ -56,20 +65,22 @@ export default function SiteHeader({ user, setupRequired, view, busy, setView, s
   </nav>;
   return <>
     {workspace && user && <aside className="ls-shell-sidebar">
-      {logo}<div className="ls-shell-role">{roleLabel(user.role)} <span>·</span> Perpustakaan</div>
+      {logo}<div className="ls-shell-role">{user.role==="user"?"Perpustakaan pribadi":roleLabel(user.role)+" · LembaraSmart"}</div>
       {nav}
       <div className="ls-shell-sidebar-foot"><Button type="button" variant="ghost" className="ls-shell-link" onClick={onProfile}><UserRound/>Profil & keamanan</Button></div>
     </aside>}
     <header className={workspace ? "ls-shell-topbar" : "ls-shell-topbar ls-shell-public"}>
       <div className="ls-shell-left">
         {workspace ? <>
-          <div className="ls-shell-mobile"><Dialog open={mobileOpen} onOpenChange={setMobileOpen}>
+          {user?.role!=="user"&&<div className="ls-shell-mobile"><Dialog open={mobileOpen} onOpenChange={setMobileOpen}>
             <DialogTrigger asChild><Button size="icon" variant="outline" aria-label="Buka navigasi"><Menu/></Button></DialogTrigger>
             <DialogContent className="ls-shell-mobile-content"><DialogTitle className="sr-only">Navigasi LembaraSmart</DialogTitle><DialogDescription className="sr-only">Pilih halaman sesuai hak akses.</DialogDescription>{logo}{nav}</DialogContent>
-          </Dialog></div>
+          </Dialog></div>}
+          {user?.role==="user"&&<span className="ls-reader-mobile-brand">LembaraSmart</span>}
           <span className="ls-shell-page-title">{pageTitle}</span>
         </> : <>{logo}{!setupRequired && <nav className="ls-shell-public-nav" aria-label="Navigasi publik"><Button variant="ghost" onClick={()=>goTo("home")}>Beranda</Button><Button variant="ghost" onClick={()=>goTo("catalog")}>Buku</Button></nav>}</>}
       </div>
+      {staff&&<Button type="button" variant="outline" className="ls-shell-search" onClick={()=>{setPageQuery("");setSearchOpen(true);}}><Search/><span>Cari halaman</span><kbd>Ctrl K</kbd></Button>}
       <div className="ls-shell-account">
         <ThemeSwitch/>
         {workspace && user && <NotificationBell userId={user.id} onViewLoan={onViewLoan}/>}
@@ -84,5 +95,7 @@ export default function SiteHeader({ user, setupRequired, view, busy, setView, s
         </DropdownMenu> : <Button type="button" onClick={onLogin}>Masuk / Daftar</Button>}
       </div>
     </header>
+    {workspace&&user?.role==="user"&&<nav className="ls-reader-bottom-nav" aria-label="Navigasi anggota pada ponsel">{groups.flatMap(group=>group.items).map(item=><button type="button" key={item.view} aria-current={view===item.view?"page":undefined} onClick={()=>goTo(item.view)}><item.icon size={21} aria-hidden="true"/><span>{item.view==="home"?"Beranda":item.view==="catalog"?"Jelajahi":item.view==="favorites"?"Koleksi":item.view==="loans"?"Pinjaman":"Tagihan"}</span></button>)}</nav>}
+    {staff&&<Dialog open={searchOpen} onOpenChange={setSearchOpen}><DialogContent className="ls-ops-dialog ls-page-search"><DialogTitle>Cari halaman</DialogTitle><DialogDescription>Pilih halaman sesuai hak akses akunmu.</DialogDescription><input aria-label="Cari halaman" placeholder="Ketik nama halaman..." autoFocus value={pageQuery} onChange={event=>setPageQuery(event.target.value)} onKeyDown={event=>{if(event.key==="Enter"&&pageResults.length===1)goTo(pageResults[0].view);}}/><div className="ls-page-search-results">{pageResults.map(item=><Button type="button" variant="ghost" key={item.view} onClick={()=>goTo(item.view)}><item.icon size={16}/>{item.label}</Button>)}{!pageResults.length&&<p>Tidak ada halaman yang cocok.</p>}</div></DialogContent></Dialog>}
   </>;
 }

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "../../components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card";
-import { Badge } from "../../components/ui/badge";
+import { localDate } from "../PeminjamanBuku/memberTypes";
+import {ArrowRight,ScanLine} from "lucide-react";
 import { api } from "../../shared/api";
 import type { Book, User, View } from "../../shared/types";
 import type { Loan } from "../PeminjamanBuku/memberTypes";
@@ -16,10 +16,11 @@ import "./AdminDashboardPage.css";
  */
 type AdminSnapshot = { books: Book[]; loans: Loan[] };
 
-export default function AdminDashboardPage({ onGo, user, section = "overview" }: { onGo: (view: View) => void; user: User; section?: "overview" | "proposals" | "incidents" }) {
+export default function AdminDashboardPage({ onGo, user, onOpenLoan, section = "overview" }: { onGo: (view: View) => void; user: User; onOpenLoan?:(id:number)=>void; section?: "overview" | "proposals" | "incidents" }) {
   const [data, setData] = useState<AdminSnapshot>({ books: [], loans: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [queueTab,setQueueTab]=useState<"pending"|"overdue"|"active">("pending");
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -44,7 +45,7 @@ export default function AdminDashboardPage({ onGo, user, section = "overview" }:
   const pending = data.loans.filter(loan => loan.status === "pending");
   const active = data.loans.filter(loan => loan.status === "active");
   const overdue = active.filter(loan => loan.due_at !== null && loan.due_at < Date.now());
-  const queue = [...pending, ...overdue.filter(loan => !pending.some(item => item.id === loan.id))].slice(0, 7);
+  const queue = (queueTab==="pending"?pending:queueTab==="overdue"?overdue:active).slice(0,10);
 
   const openBookRequest = () => {
     if(section !== "proposals") { onGo("admin-proposals"); return; }
@@ -55,46 +56,24 @@ export default function AdminDashboardPage({ onGo, user, section = "overview" }:
   if(section === "proposals") return <AdminBookProposals />;
   if(section === "incidents") return <StaffIncidentDesk user={user} onCirculation={() => onGo("loans")} onOpenFines={()=>onGo("fines")}/>;
 
-  return (
-    <section className="admin-dashboard" aria-label="Dashboard Admin">
-      <header className="admin-dashboard-header">
-        <div><h1>Dashboard Admin</h1><p>Halo, {user.display_name}. Periksa pekerjaan perpustakaan hari ini.</p></div>
-        <Button type="button" variant="outline" onClick={() => void refresh()} disabled={loading}>{loading ? "Memuat..." : "Perbarui data"}</Button>
-      </header>
-      {error && <p role="alert" className="admin-dashboard-error">{error}</p>}
-      <Card className="ls-dashboard-summary" aria-label="Ringkasan peminjaman">
-        {[
-          ["Pengajuan menunggu",pending.length],["Pinjaman aktif",active.length],
-          ["Terlambat",overdue.length],["Judul tersedia",availableBooks.length]
-        ].map(([label,value])=><div key={label}><small>{label}</small><strong>{loading?"—":value}</strong></div>)}
-      </Card>
-      <div className="ls-dashboard-quick">
-        <Button onClick={() => onGo("loans")}>Buka layanan peminjaman</Button>
-        <Button variant="outline" onClick={openBookRequest}>Usulkan buku</Button>
-        <Button variant="outline" onClick={() => onGo("fines")}>Verifikasi pembayaran</Button>
-      </div>
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <Card>
-          <CardHeader><CardTitle>Antrean layanan</CardTitle><p className="m-0 text-sm text-muted-foreground">Pengajuan dan pinjaman yang lewat jatuh tempo.</p></CardHeader>
-          <CardContent>
-            {loading ? <p className="text-sm text-muted-foreground">Memuat antrean...</p> : error ? <p className="text-sm">Data belum tersedia. Perbarui untuk mencoba lagi.</p> : queue.length === 0 ? <p className="text-sm text-muted-foreground">Tidak ada antrean yang perlu ditindaklanjuti.</p> : <div className="divide-y divide-border">
-              {queue.map(loan => <div key={loan.id} className="flex items-center justify-between gap-3 py-3">
-                <div className="min-w-0"><strong className="block truncate text-sm">{loan.title}</strong><small className="text-muted-foreground">#{loan.id} · {loan.borrower ?? "Anggota"}</small></div>
-                <Badge variant={loan.status === "pending" ? "secondary" : "destructive"}>{loan.status === "pending" ? "Menunggu" : "Terlambat"}</Badge>
-              </div>)}
-            </div>}
-            <Button variant="outline" className="mt-4" onClick={() => onGo("loans")}>Lihat seluruh antrean</Button>
-          </CardContent>
-        </Card>
-        <Card><CardHeader><CardTitle>Inventaris & kasus</CardTitle></CardHeader><CardContent className="grid gap-2">
-          <p className="m-0 mb-2 text-sm text-muted-foreground">{loading?"—":currentBooks.length} judul aktif dalam katalog.</p>
-          <Button variant="outline" className="justify-start" onClick={()=>onGo("catalog")}>Lihat koleksi</Button>
-          <Button variant="outline" className="justify-start" onClick={()=>onGo("racks")}>Rak fisik & eksemplar</Button>
-          <Button variant="outline" className="justify-start" onClick={()=>onGo("labels")}>Cetak QR & label</Button>
-          <Button variant="outline" className="justify-start" onClick={()=>onGo("incidents")}>Kelola kasus buku</Button>
-        </CardContent></Card>
-      </div>
-      <details className="ls-workflow-help"><summary>Panduan alur koleksi</summary><LibraryWorkflowGuide role="admin" onGo={onGo} onAddBook={openBookRequest} /></details>
+  return <section className="admin-dashboard ls-admin-home" aria-label="Dashboard Admin">
+    <header className="ls-admin-home-heading"><div><h1>Beranda Admin</h1><p>{user.display_name} · Operasional perpustakaan</p></div><div><Button variant="outline" disabled={loading} onClick={()=>void refresh()}>{loading?"Memuat...":"Perbarui"}</Button><Button onClick={()=>onGo("loans")}><ScanLine/>Layanan peminjaman</Button></div></header>
+    {error&&<p role="alert" className="ls-ops-error">{error}</p>}
+    <section className="ls-admin-attention" aria-label="Pekerjaan yang perlu ditangani">
+      <h2>Perlu ditangani</h2>
+      <div>{[{title:"Pengajuan menunggu",value:pending.length,target:"pending"},{title:"Pengembalian terlambat",value:overdue.length,target:"overdue"},{title:"Pinjaman berjalan",value:active.length,target:"active"}].map(item=><button type="button" key={item.target} onClick={()=>setQueueTab(item.target as typeof queueTab)} aria-pressed={queueTab===item.target}><span>{item.title}</span><strong>{loading||error?"—":item.value}</strong><ArrowRight size={15}/></button>)}</div>
     </section>
-  );
+    <div className="ls-admin-home-grid">
+      <section className="ls-ops-surface">
+        <header className="ls-admin-section-head"><h2>Antrean peminjaman</h2><Button size="sm" variant="ghost" onClick={()=>onGo("loans")}>Lihat semua</Button></header>
+        <div className="ls-admin-filter-tabs" aria-label="Filter antrean">{([["pending","Menunggu"],["overdue","Terlambat"],["active","Dipinjam"]] as const).map(([id,label])=><button type="button" key={id} aria-pressed={queueTab===id} onClick={()=>setQueueTab(id)}>{label}</button>)}</div>
+        <div className="ls-ops-scroll"><table className="ls-ops-table ls-admin-queue-table"><thead><tr><th>Transaksi / buku</th><th>Anggota</th><th>{queueTab==="pending"?"Durasi":"Jatuh tempo"}</th><th>Status</th><th>Aksi</th></tr></thead><tbody>{loading?<tr><td colSpan={5}>Memuat antrean…</td></tr>:error?<tr><td colSpan={5}>Data belum tersedia.</td></tr>:queue.length===0?<tr><td colSpan={5}>Tidak ada transaksi untuk status ini.</td></tr>:queue.map(loan=><tr key={loan.id}><td><button className="ls-table-title" type="button" onClick={()=>onOpenLoan?onOpenLoan(loan.id):onGo("loans")}>{loan.title}</button><small>#{loan.id}{loan.copy_code?" · "+loan.copy_code:""}</small></td><td>{loan.borrower??"Anggota"}</td><td>{loan.status==="pending"?(loan.test_duration_minutes===2?"2 menit (uji lokal)":loan.duration_days+" hari"):localDate(loan.due_at)}</td><td><span className="ls-admin-status" data-status={loan.status==="pending"?"pending":queueTab==="overdue"?"late":"active"}>{loan.status==="pending"?"Menunggu":queueTab==="overdue"?"Terlambat":"Dipinjam"}</span></td><td><Button size="sm" variant="outline" onClick={()=>onOpenLoan?onOpenLoan(loan.id):onGo("loans")}>Buka</Button></td></tr>)}</tbody></table></div>
+        <p className="ls-admin-table-foot">Hingga 10 transaksi dari daftar terbaru yang dimuat.</p>
+      </section>
+      <aside className="ls-ops-surface ls-admin-inventory"><header className="ls-admin-section-head"><h2>Koleksi & inventaris</h2></header><dl><div><dt>Judul aktif</dt><dd>{loading||error?"—":currentBooks.length}</dd></div><div><dt>Judul tersedia</dt><dd>{loading||error?"—":availableBooks.length}</dd></div><div><dt>Eksemplar tersedia</dt><dd>{loading||error?"—":currentBooks.reduce((sum,book)=>sum+book.stock,0)}</dd></div></dl>
+        <div className="ls-admin-action-list">{([["catalog","Lihat koleksi"],["racks","Penempatan rak"],["labels","Cetak QR & label"],["fines","Verifikasi pembayaran"],["incidents","Kasus buku"]] as const).map(([target,label])=><button key={target} onClick={()=>onGo(target)} type="button">{label}<ArrowRight size={14}/></button>)}<button type="button" onClick={openBookRequest}>Ajukan buku baru<ArrowRight size={14}/></button></div>
+      </aside>
+    </div>
+    <details className="ls-workflow-help"><summary>Panduan alur koleksi</summary><LibraryWorkflowGuide role="admin" onGo={onGo} onAddBook={openBookRequest}/></details>
+  </section>;
 }

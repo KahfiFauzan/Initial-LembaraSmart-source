@@ -247,6 +247,9 @@ export default function AppPages({ state, loginAuthActions, manajemenBukuActions
 
         {view === "home" && (
           <BerandaPage
+            user={user}
+            onOpenLoan={id=>{setSelectedLoanId(id);setView("loans");}}
+            onFavorites={()=>{setQuery("");setCategory("Semua");setView("favorites");}}
             books={catalog}
             favoritesSet={favoritesSet}
             busy={busy}
@@ -275,7 +278,7 @@ export default function AppPages({ state, loginAuthActions, manajemenBukuActions
           <OwnerReportsPage onBack={() => setView("owner-dashboard")} />
         )}
         {view === "admin-dashboard" && user?.role === "admin" && !setupRequired && (
-          <AdminDashboardPage user={user} onGo={setView} />
+          <AdminDashboardPage user={user} onGo={setView} onOpenLoan={id=>{setSelectedLoanId(id);setView("loans");}} />
         )}
 
         {view === "admin-proposals" && user?.role === "admin" && !setupRequired && <AdminDashboardPage user={user} onGo={setView} section="proposals" />}
@@ -285,7 +288,7 @@ export default function AppPages({ state, loginAuthActions, manajemenBukuActions
 
         {/* KATALOG DAN FAVORIT */}
         {(view === "catalog" || view === "favorites") && (
-          <KatalogBukuPage mode={view} books={view === "favorites" ? favorites : catalog} category={category} setCategory={setCategory} query={query} setQuery={setQuery} busy={busy} loading={loading} favoritesSet={favoritesSet} toggleFavorite={toggleFavorite} onDetails={openBookDetail} onBorrow={user && isStaff(user.role) ? undefined : requestLoan}
+          <KatalogBukuPage staffMode={isStaff(user?.role)} mode={view} books={view === "favorites" ? favorites : catalog} category={category} setCategory={setCategory} query={query} setQuery={setQuery} busy={busy} loading={loading} favoritesSet={favoritesSet} toggleFavorite={toggleFavorite} onDetails={openBookDetail} onBorrow={user && isStaff(user.role) ? undefined : requestLoan}
           onBrowseCatalog={() => {setQuery("");setCategory("Semua");setView("catalog");}} />
         )}
 
