@@ -82,7 +82,7 @@ function BorrowingChart({series,period}:{series:Bucket[];period:Period}){
  </figure>;
 }
 
-export default function OwnerAnalyticsPanel() {
+export default function OwnerAnalyticsPanel({compact=false,onFullReport}:{compact?:boolean;onFullReport?:()=>void}={}) {
   const [data,setData] = useState<Analytics | null>(null);
   const [period,setPeriod] = useState<Period>("daily");
   const [loading,setLoading] = useState(true);
@@ -108,10 +108,10 @@ export default function OwnerAnalyticsPanel() {
   const popular=data?.top_books??[];
   const activeMode=MODES.find(mode=>mode.key===period);
   const total=data?data.trends[period].reduce((sum,item)=>sum+item.count,0):0;
-  return <section className="owner-analytics" id="owner-statistik" aria-labelledby="owner-analytics-heading">
-   <header className="owner-analytics-heading"><div><h2 id="owner-analytics-heading">Laporan Peminjaman</h2><p>Rekap serah terima buku, berdasarkan waktu WIB.</p></div><Button variant="outline" type="button" disabled={loading} onClick={()=>void load()}>{loading?"Memuat...":"Perbarui"}</Button></header>
+  return <section className={"owner-analytics"+(compact?" owner-analytics-compact":"")} id="owner-statistik" aria-labelledby="owner-analytics-heading">
+   <header className="owner-analytics-heading"><div><h2 id="owner-analytics-heading">{compact?"Aktivitas peminjaman":"Laporan Peminjaman"}</h2><p>Rekap serah terima buku, berdasarkan waktu WIB.</p></div>{compact&&onFullReport?<Button variant="ghost" size="sm" onClick={onFullReport}>Laporan lengkap</Button>:<Button variant="outline" type="button" disabled={loading} onClick={()=>void load()}>{loading?"Memuat...":"Perbarui"}</Button>}</header>
    {error&&<p className="owner-analytics-alert" role="alert">{error}</p>}
-   {data&&values&&<>
+   {data&&values&&!error&&<>
     <div className="owner-report-layout">
      <section className="owner-analytics-card">
       <header className="owner-analytics-section-head"><div><h3>Tren peminjaman</h3><p>{activeMode?.description}</p></div><div className="owner-analytics-switch" role="group" aria-label="Pilih periode grafik">{MODES.map(mode=><button key={mode.key} type="button" aria-pressed={period===mode.key} onClick={()=>setPeriod(mode.key)}>{mode.label}</button>)}</div></header>
@@ -122,17 +122,17 @@ export default function OwnerAnalyticsPanel() {
        <div className="owner-analytics-table-scroll"><table className="owner-analytics-table"><caption>Rekap serah terima</caption><thead><tr><th scope="col">Periode</th><th scope="col">Jumlah peminjaman</th></tr></thead><tbody>{[...data.trends[period]].reverse().map(item=><tr key={item.key}><th scope="row">{period==="weekly"?"Pekan ":""}{dateLabel(item.key,period)}</th><td>{qty(item.count)}</td></tr>)}</tbody><tfoot><tr><th scope="row">Total</th><td>{qty(total)}</td></tr></tfoot></table></div>
       </details>
      </section>
-     <aside className="owner-analytics-card owner-report-metrics"><h3>Ringkasan transaksi</h3>
+     {!compact&&<aside className="owner-analytics-card owner-report-metrics"><h3>Ringkasan transaksi</h3>
       <dl>{[["Hari ini",values.issued_today,values.issued_yesterday],["Minggu ini",values.issued_week,values.issued_prev_week],["Bulan ini",values.issued_month,values.issued_prev_month],["Tahun ini",values.issued_year,values.issued_prev_year]].map(([label,current,previous])=><div key={label}><dt>{label}<small>{compare(Number(current),Number(previous))}</small></dt><dd>{qty(Number(current))}</dd></div>)}</dl>
       <dl className="owner-report-duration"><div><dt>Total sejak awal</dt><dd>{qty(values.issued_all_time)}</dd></div><div><dt>Durasi pilihan rata-rata</dt><dd>{values.avg_loan_days===null?"—":qty(values.avg_loan_days)+" hari"}</dd></div><div><dt>Durasi aktual rata-rata</dt><dd>{values.avg_actual_days===null?"—":qty(values.avg_actual_days)+" hari"}</dd></div></dl>
-     </aside>
+     </aside>}
     </div>
-    <section className="owner-report-data"><h3>Buku paling sering dipinjam</h3>
+    {!compact&&<><section className="owner-report-data"><h3>Buku paling sering dipinjam</h3>
      <div className="owner-analytics-table-scroll"><table className="owner-analytics-table"><thead><tr><th>Judul / penulis</th><th>Jumlah pinjam</th><th>Durasi dipilih</th><th>Durasi aktual</th></tr></thead><tbody>{popular.length?popular.map(book=><tr key={book.id}><th scope="row">{book.title}<small>{book.author}</small></th><td>{qty(book.borrow_count)}</td><td>{book.avg_requested_days===null?"—":qty(book.avg_requested_days)+" hari"}</td><td>{book.avg_actual_days===null?"—":qty(book.avg_actual_days)+" hari"}</td></tr>):<tr><td colSpan={4}>Belum ada buku yang dipinjam.</td></tr>}</tbody></table></div>
     </section>
     <section className="owner-report-data"><h3>Buku baru masuk</h3>
      <div className="owner-analytics-table-scroll"><table className="owner-analytics-table"><thead><tr><th>Judul / penulis</th><th>Kategori</th><th>Masuk</th><th>Stok tersedia</th></tr></thead><tbody>{data.latest_books.length?data.latest_books.map(book=><tr key={book.id}><th scope="row">{book.title}<small>{book.author}</small></th><td>{book.category}</td><td>{localTimestamp(book.created_at)}</td><td>{qty(book.stock)}</td></tr>):<tr><td colSpan={4}>Belum ada buku tercatat.</td></tr>}</tbody></table></div>
-    </section>
+    </section></>}
    </>}
    {!data&&loading&&<p className="owner-analytics-empty" role="status">Memuat laporan...</p>}
   </section>;
