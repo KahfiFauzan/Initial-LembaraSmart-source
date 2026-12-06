@@ -5,6 +5,7 @@ import type { Loan } from "../PeminjamanBuku/memberTypes";
 import AdminBookProposals from "./AdminBookProposals";
 import StaffIncidentDesk from "../Pembayaran/StaffIncidentDesk";
 import LibraryWorkflowGuide from "../LibraryWorkflow/LibraryWorkflowGuide";
+import WorkspaceTabs from "../LibraryWorkflow/WorkspaceTabs";
 import "./AdminDashboardPage.css";
 
 /**
@@ -15,6 +16,7 @@ type AdminSnapshot = { books: Book[]; loans: Loan[] };
 
 export default function AdminDashboardPage({ onGo, user }: { onGo: (view: View) => void; user: User }) {
   const [data, setData] = useState<AdminSnapshot>({ books: [], loans: [] });
+  const [tab,setTab]=useState("overview");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -44,17 +46,17 @@ export default function AdminDashboardPage({ onGo, user }: { onGo: (view: View) 
   const queue = [...pending, ...overdue.filter(loan => !pending.some(item => item.id === loan.id))].slice(0, 7);
 
   const openBookRequest = () => {
+    setTab("proposals");
     window.dispatchEvent(new Event("ls-admin-proposal-add"));
-    document.getElementById("admin-proposals-heading")?.scrollIntoView({behavior:"smooth",block:"start"});
+    requestAnimationFrame(()=>document.getElementById("admin-proposals-heading")?.scrollIntoView({behavior:"smooth",block:"start"}));
   };
 
   return (
     <section className="admin-dashboard" aria-label="Dashboard Admin">
       <header className="admin-dashboard-header">
         <div>
-          <span className="admin-dashboard-overline">LEMBARASMART / ADMIN</span>
-          <h1>Aktivitas perpustakaan.</h1>
-          <p>Ajukan judul baru untuk disetujui Owner, tempatkan buku di rak, lalu proses peminjaman dan pengembalian.</p>
+          <h1>Dashboard Admin</h1>
+          <p>Proses layanan anggota dan tindak lanjuti pekerjaan hari ini.</p>
         </div>
         <button type="button" className="admin-dashboard-reload" onClick={() => void refresh()} disabled={loading}>
           {loading ? "Memuat..." : "Perbarui data"}
@@ -63,7 +65,8 @@ export default function AdminDashboardPage({ onGo, user }: { onGo: (view: View) 
 
       {error && <p role="alert" className="admin-dashboard-error">{error}</p>}
 
-      <LibraryWorkflowGuide role="admin" onGo={onGo} onAddBook={openBookRequest} />
+      <WorkspaceTabs tabs={[{id:"overview",label:"Ringkasan"},{id:"proposals",label:"Pengajuan buku"},{id:"incidents",label:"Denda & kasus"},{id:"guide",label:"Alur kerja"}]} current={tab} onChange={setTab}/>
+      <div className="ls-workspace-panel" hidden={tab!=="overview"}>
 
       <div className="admin-dashboard-metrics" aria-label="Ringkasan peminjaman">
         <article className="admin-dashboard-highlight">
@@ -74,7 +77,6 @@ export default function AdminDashboardPage({ onGo, user }: { onGo: (view: View) 
         <article><small>Judul tersedia</small><strong>{loading ? "—" : availableBooks.length}</strong><span>Siap dipinjam anggota</span></article>
       </div>
 
-      <StaffIncidentDesk user={user} onCirculation={() => onGo("loans")} />
 
       <div className="admin-dashboard-layout">
         <section className="admin-dashboard-panel" aria-labelledby="admin-dashboard-queue">
@@ -104,6 +106,7 @@ export default function AdminDashboardPage({ onGo, user }: { onGo: (view: View) 
           <header className="admin-dashboard-panel-header">
             <div><span>MENU PETUGAS</span><h2 id="admin-dashboard-actions">Pekerjaan Admin</h2></div>
           </header>
+          <button type="button" onClick={openBookRequest}><strong>Ajukan buku baru</strong><small>Kirim pengajuan kepada Owner</small></button>
           <button type="button" onClick={() => onGo("loans")}><strong>Layanan Peminjaman</strong><small>Proses pengajuan anggota, serah-terima, dan pengembalian</small></button>
           <button type="button" onClick={() => onGo("catalog")}><strong>Lihat koleksi</strong><small>Periksa judul dan ketersediaan tanpa mengubah data induk</small></button>
           <button type="button" onClick={() => onGo("fines")}><strong>Denda & Pembayaran</strong><small>Periksa laporan pembayaran dan cocokkan dengan mutasi merchant</small></button>
@@ -112,7 +115,6 @@ export default function AdminDashboardPage({ onGo, user }: { onGo: (view: View) 
         </aside>
       </div>
 
-      <AdminBookProposals />
 
       <section className="admin-dashboard-inventory" aria-labelledby="admin-dashboard-books">
         <div><span>INVENTARIS</span><h2 id="admin-dashboard-books">Ketersediaan koleksi</h2></div>
@@ -120,6 +122,10 @@ export default function AdminDashboardPage({ onGo, user }: { onGo: (view: View) 
           <strong>{loading ? "—" : availableBooks.length}</strong> judul tersedia</p>
         <button type="button" onClick={() => onGo("catalog")}>Buka katalog</button>
       </section>
+      </div>
+      <div className="ls-workspace-panel" hidden={tab!=="proposals"}><AdminBookProposals /></div>
+      <div className="ls-workspace-panel" hidden={tab!=="incidents"}><StaffIncidentDesk user={user} onCirculation={() => onGo("loans")} /></div>
+      <div className="ls-workspace-panel" hidden={tab!=="guide"}><LibraryWorkflowGuide role="admin" onGo={onGo} onAddBook={openBookRequest} /></div>
     </section>
   );
 }

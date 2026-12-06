@@ -1,15 +1,17 @@
-.ls-book-workflow{border:1px solid var(--ls-border);background:var(--ls-paper);border-radius:10px;padding:20px;margin:0 0 20px;color:var(--ls-navy)}
-.ls-book-workflow-head>div>span{font-size:10px;letter-spacing:.12em;font-weight:800;color:var(--ls-blue)}
-.ls-book-workflow h2{font:400 28px/1.25 "Instrument Serif",Georgia,serif;margin:7px 0 8px}
-.ls-book-workflow-head p{font-size:12px;line-height:1.7;color:var(--ls-muted);max-width:760px;margin:0 0 16px}
-.ls-book-workflow-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
-.ls-book-workflow-steps>div{display:flex;flex-direction:column;gap:6px;background:var(--ls-panel);border:1px solid var(--ls-border);border-radius:8px;padding:13px;min-width:0}
-.ls-book-workflow-steps b{font-size:11px;color:var(--ls-blue)}
-.ls-book-workflow-steps strong{font-size:12px}
-.ls-book-workflow-steps small{font-size:10px;line-height:1.55;color:var(--ls-muted)}
-.ls-book-workflow-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:15px}
-.ls-book-workflow-actions button{border:1px solid var(--ls-border);background:var(--ls-elevated);color:var(--ls-navy);font-size:11px;font-weight:750;padding:11px 14px;border-radius:7px}
-.ls-book-workflow-actions button.ls-book-workflow-main{background:var(--ls-brand-navy);color:white;border-color:var(--ls-brand-navy)}
-.ls-book-workflow-actions button:focus-visible{outline:2px solid var(--ls-blue);outline-offset:2px}
-@media(max-width:860px){.ls-book-workflow-steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:520px){.ls-book-workflow{padding:14px}.ls-book-workflow-steps{gap:7px}.ls-book-workflow-steps>div{padding:11px}.ls-book-workflow h2{font-size:24px}}
+.ls-book-workflow{padding:24px;max-width:920px;margin:0 auto;color:var(--ls-navy)}
+.ls-book-workflow h2{font-size:23px;font-weight:650;letter-spacing:-.5px;margin:0 0 7px}
+.ls-book-workflow-head p,.ls-flow-note{font-size:13px;line-height:1.6;color:var(--ls-muted);margin:0}
+.ls-flow-tabs{display:flex;flex-wrap:wrap;gap:6px;padding:5px;margin:20px 0;background:var(--ls-elevated);border-radius:10px}
+.ls-flow-tabs button{border:0;background:transparent;color:var(--ls-muted);padding:9px 12px;border-radius:7px;font-weight:600;font-size:12px}
+.ls-flow-tabs button[aria-pressed=true]{background:var(--ls-paper);color:var(--ls-navy);box-shadow:0 1px 4px var(--ls-shadow)}
+.ls-book-workflow h3{font-size:17px;font-weight:650;margin:18px 0 7px}
+.ls-flowchart{list-style:none;padding:0;margin:18px 0;display:grid;gap:22px}
+.ls-flowchart li{display:flex;align-items:flex-start;gap:13px;position:relative;padding:14px 16px;background:var(--ls-paper);border:1px solid var(--ls-border);border-radius:9px}
+.ls-flow-number{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:8px;background:var(--ls-elevated);color:var(--ls-blue);font-size:13px;font-weight:700}
+.ls-flowchart li div{min-width:0}.ls-flowchart small,.ls-flowchart strong{display:block}.ls-flowchart small{font-size:11px;color:var(--ls-blue);font-weight:650;margin-bottom:4px}.ls-flowchart strong{font-size:14px;font-weight:650}.ls-flowchart p{font-size:12px;line-height:1.6;color:var(--ls-muted);margin:5px 0 0}
+.ls-flow-connector{position:absolute;left:30px;bottom:-25px;height:24px;line-height:24px;color:var(--ls-blue);font-size:20px;z-index:1}
+.ls-flow-decision{display:flex;justify-content:center;align-items:center;gap:9px;font-size:14px;margin:15px 0;color:var(--ls-blue)}
+.ls-flow-decision span{font-size:28px}.ls-flow-branches{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;position:relative;padding-top:16px}.ls-flow-branches::before{content:"";position:absolute;top:0;left:16.5%;right:16.5%;border-top:1px solid var(--ls-blue)}
+.ls-flow-branches section{border:1px solid var(--ls-border);background:var(--ls-paper);border-top:3px solid var(--ls-blue);padding:13px;border-radius:8px}.ls-flow-branches h4{font-size:14px;margin:0 0 7px}.ls-flow-branches p{font-size:12px;line-height:1.6;color:var(--ls-muted);margin:0}
+.ls-book-workflow-actions{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}.ls-book-workflow-actions button{background:var(--ls-paper);border:1px solid var(--ls-border);border-radius:8px;padding:10px 13px;color:var(--ls-navy);font-size:12px;font-weight:650}.ls-book-workflow-actions .ls-book-workflow-main{background:var(--ls-brand-blue);border-color:var(--ls-brand-blue);color:white}.ls-flow-footer{border-top:1px solid var(--ls-border);padding-top:12px;font-size:11px}
+@media(max-width:650px){.ls-book-workflow{padding:15px}.ls-flow-branches{grid-template-columns:1fr}.ls-flow-branches::before{display:none}}
