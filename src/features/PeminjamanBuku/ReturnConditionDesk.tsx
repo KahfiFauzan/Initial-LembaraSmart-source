@@ -17,11 +17,12 @@ type ReturnQuote={
 type Props={
  loan:Loan;memberId:number;role:User["role"];busy:boolean;
  onCompleted:(receipt:ReturnResult)=>Promise<void>;
+ onWorkingChange?:(value:boolean)=>void;
  onViewBill:(receipt:ReturnResult)=>void;
 };
 
 export default function ReturnConditionDesk({
-  loan,memberId,role,busy,onCompleted,onViewBill
+  loan,memberId,role,busy,onCompleted,onViewBill,onWorkingChange
 }:Props){
   const [condition,setCondition]=useState<ReturnCondition>("normal");
   const [notes,setNotes]=useState("");
@@ -58,17 +59,17 @@ export default function ReturnConditionDesk({
       {member_id:memberId,physically_received:true}:
       condition==="damage"?
         {physically_received:true,notes:notes.trim()}:{notes:notes.trim()};
-    setWorking(true);setError("");
+    setWorking(true);onWorkingChange?.(true);setError("");
     try{
       await api("/api/loans/"+loan.id+"/"+endpoint,jsonRequest("POST",data));
       setConfirmed(false);setNotes("");
       await onCompleted(receipt);
     }catch(cause){
       setError(cause instanceof Error?cause.message:"Pengembalian belum dapat diproses.");
-    }finally{setWorking(false);}
+    }finally{setWorking(false);onWorkingChange?.(false);}
   }
 
-  return <article className="ls-return-desk">
+  return <article className="ls-return-desk ls-return-compact">
     <div className="ls-return-desk-header">
       <div>
         <strong>{loan.title}</strong>
@@ -102,7 +103,7 @@ export default function ReturnConditionDesk({
             </label>)}
         </fieldset>
         <div className="ls-return-bill">
-          <span>RINCIAN OTOMATIS / SEBELUM KONFIRMASI</span>
+          <span>Rincian tagihan sebelum konfirmasi</span>
           <dl>
             <div><dt>Denda keterlambatan</dt><dd>{idr(quote.late_idr)}</dd></div>
             <div><dt>{condition==="damage"?"Biaya buku rusak":

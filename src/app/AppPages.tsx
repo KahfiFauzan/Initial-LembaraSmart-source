@@ -97,6 +97,7 @@ export default function AppPages({ state, loginAuthActions, manajemenBukuActions
     preview,
     setError,
     selectedLoanId,
+    setSelectedLoanId,
     loadCatalog,
     borrowBook,
     setBorrowBook
@@ -295,7 +296,7 @@ export default function AppPages({ state, loginAuthActions, manajemenBukuActions
           <OwnerLoansPage onBack={() => setView("owner-dashboard")} onOpenFines={() => setView("fines")} />
         )}
         {view === "loans" && user && user.role !== "owner" && !setupRequired && (
-          <PeminjamanBukuPage user={user} focusLoanId={selectedLoanId} onOpenFines={() => setView("fines")} refresh={async () => {
+          <PeminjamanBukuPage user={user} focusLoanId={selectedLoanId} onBrowse={()=>setView("catalog")} onOpenFines={(loanId)=>{setSelectedLoanId(loanId??null);setView("fines");}} refresh={async () => {
             await loadCatalog();
             if (isStaff(user.role)) await loadAdmin();
           }} />
@@ -303,7 +304,7 @@ export default function AppPages({ state, loginAuthActions, manajemenBukuActions
 
         {/* Billing and merchant setup have separate views AND browser URLs. */}
         {view === "fines" && user && !setupRequired && (
-          <FinesPage user={user} onCirculation={() => setView("loans")}
+          <FinesPage user={user} focusLoanId={selectedLoanId} onCirculation={() => setView("loans")}
             onQrisSettings={() => setView("qris-settings")}/>
         )}
         {view === "qris-settings" && user?.role === "owner" && !setupRequired && (

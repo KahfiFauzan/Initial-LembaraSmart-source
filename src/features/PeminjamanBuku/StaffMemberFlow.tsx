@@ -1,16 +1,19 @@
 import { useCallback, useEffect, useState } from "react";
-import { Button } from "../../components/ui/button";
+import {Button} from "../../components/ui/button";
+import {Input} from "../../components/ui/input";
+import {Dialog,DialogContent,DialogTitle,DialogDescription} from "../../components/ui/dialog";
+import {QrCode, RefreshCw, Search} from "lucide-react";
 import type { User } from "../../shared/types";
 import { api, jsonRequest } from "../../shared/api";
 import QrCamera from "./QrCamera";
 import ScannerInput from "./ScannerInput";
 import { memberQrValue, parseMemberQr } from "./memberQr";
-import type { CopyOption, Loan, LossCase, DamageCase, MemberLookup } from "./memberTypes";
-import { idr, localDate, statusLabel } from "./memberTypes";
+import type { CopyOption, Loan, LossCase, MemberLookup } from "./memberTypes";
+import { idr, localDate } from "./memberTypes";
 import ReturnConditionDesk, {type ReturnResult} from "./ReturnConditionDesk";
 import ReturnPaymentPreview from "./ReturnPaymentPreview";
 
-type Workflow = "pinjam" | "kembali" | "hilang" | "rusak";
+type Workflow = "pinjam" | "kembali" | "hilang";
 type Props = {
   user: User;
   focusLoanId?: number | null;
@@ -26,11 +29,16 @@ export default function StaffMemberFlow({ user, focusLoanId, onRefresh, onOpenFi
   const [availableCopies, setAvailableCopies] = useState<CopyOption[]>([]);
   const [copyCode, setCopyCode] = useState("");
   const [recent, setRecent] = useState<Loan[]>([]);
+  const [overviewLoading,setOverviewLoading]=useState(true);
+  const [queueQuery,setQueueQuery]=useState("");
+  const [queueTab,setQueueTab]=useState<"pending"|"active"|"loss">("pending");
+  const [cameraOpen,setCameraOpen]=useState(false);
+  const [confirmedCopy,setConfirmedCopy]=useState(false);
+  const [replacementId,setReplacementId]=useState<number|null>(null);
+  const [returnWorking,setReturnWorking]=useState(false);
+  const [copiesLoading,setCopiesLoading]=useState(false);
   const [losses, setLosses] = useState<LossCase[]>([]);
-  const [damages, setDamages] = useState<DamageCase[]>([]);
-  const [damageNotes, setDamageNotes] = useState("");
   const [returnReceipt,setReturnReceipt] = useState<ReturnResult|null>(null);
-  const [lossNotes, setLossNotes] = useState("");
   const [replacementIsbn, setReplacementIsbn] = useState("");
   const [replacementStore, setReplacementStore] = useState("");
   const [replacementReceipt, setReplacementReceipt] = useState("");
@@ -41,14 +49,14 @@ export default function StaffMemberFlow({ user, focusLoanId, onRefresh, onOpenFi
   const [recentlyIssued, setRecentlyIssued] = useState<{copy_code:string;due_at:number;title:string}|null>(null);
 
   const loadOverview = useCallback(async () => {
-    const [loans, cases, damageCases] = await Promise.all([
+    setOverviewLoading(true);
+    try{const [loans, cases] = await Promise.all([
       api<Loan[]>("/api/loans?scope=all"),
       api<LossCase[]>("/api/loss-cases?scope=all"),
-      api<DamageCase[]>("/api/damage-cases?scope=all"),
     ]);
     setRecent(loans.data ?? []);
     setLosses(cases.data ?? []);
-    setDamages(damageCases.data ?? []);
+    }finally{setOverviewLoading(false);}
   }, []);
   useEffect(() => { void loadOverview().catch(() => setError("Tidak dapat memuat daftar sirkulasi.")); }, [loadOverview]);
 
@@ -65,13 +73,13 @@ export default function StaffMemberFlow({ user, focusLoanId, onRefresh, onOpenFi
     return data;
   }, []);
 
-  async function scanMember(raw:string) {
+  async function scanMember(raw:string, target?:{id:number;step:Workflow}) {
     const memberId = parseMemberQr(raw);
     if (memberId === null) { setError("Kode tidak valid. Scan QR Kartu Anggota berawalan LSU-."); return; }
-    if(busy)return;
-    setBusy(true);setError("");setMessage("");setRecentlyIssued(null);setReturnReceipt(null);
-    setLookup(null);setSelectedLoanId(null);setAvailableCopies([]);setCopyCode("");setDamageNotes("");setLossNotes("");setReplacementIsbn("");setReplacementStore("");setReplacementReceipt("");setVerifiedOriginal(false);
-    try { const data=await loadMember(memberId);setStep(data.some(loan=>loan.status==="pending")?"pinjam":"kembali"); }
+    if(busy||returnWorking)return;
+    setBusy(true);setCameraOpen(false);setConfirmedCopy(false);setReplacementId(null);setError("");setMessage("");setRecentlyIssued(null);setReturnReceipt(null);
+    setLookup(null);setSelectedLoanId(null);setAvailableCopies([]);setCopyCode("");setReplacementIsbn("");setReplacementStore("");setReplacementReceipt("");setVerifiedOriginal(false);
+    try { const data=await loadMember(memberId);setStep(target?.step??(data.some(loan=>loan.status==="pending")?"pinjam":"kembali"));if(target?.step==="hilang")setReplacementId(target.id);else if(target&&data.some(loan=>loan.id===target.id))setSelectedLoanId(target.id); }
     catch (cause) {setError(cause instanceof Error?cause.message:"Tidak dapat membaca kartu anggota.");}
     finally {setBusy(false);}
   }
@@ -84,7 +92,7 @@ export default function StaffMemberFlow({ user, focusLoanId, onRefresh, onOpenFi
         const r=await api<Loan>("/api/loans/" + focusLoanId);
         if(!live||!r.data)return;
         await loadMember(r.data.user_id);
-        if(live) setSelectedLoanId(r.data.id);
+        if(live){setSelectedLoanId(r.data.id);setStep(r.data.status==="pending"?"pinjam":"kembali");}
       } catch { /* Loan notification may refer to already processed history. */ }
     })();
     return () => {live=false;};
@@ -92,19 +100,20 @@ export default function StaffMemberFlow({ user, focusLoanId, onRefresh, onOpenFi
 
   const selected = lookup?.loans.find(loan=>loan.id===selectedLoanId) ?? null;
   useEffect(() => {
+    setConfirmedCopy(false);
     if (!selected || selected.status !== "pending") {
-      setAvailableCopies([]);setCopyCode("");return;
+      setAvailableCopies([]);setCopyCode("");setCopiesLoading(false);return;
     }
     let live=true;
-    setAvailableCopies([]);setCopyCode("");
+    setAvailableCopies([]);setCopyCode("");setCopiesLoading(true);
     void api<CopyOption[]>("/api/loans/" + selected.id + "/issue-copies")
       .then(result => {
         if(!live)return;
         const choices=result.data ?? [];
         setAvailableCopies(choices);
-        setCopyCode(choices[0]?.copy_code??"");
+        setCopyCode("");
       }).catch(cause=>{if(live){setAvailableCopies([]);setCopyCode("");
-        setError(cause instanceof Error?cause.message:"Gagal memuat kode buku.");}});
+        setError(cause instanceof Error?cause.message:"Gagal memuat kode buku.");}}).finally(()=>{if(live)setCopiesLoading(false);});
     return () => {live=false;};
   }, [selected?.id,selected?.status]);
 
@@ -128,7 +137,7 @@ export default function StaffMemberFlow({ user, focusLoanId, onRefresh, onOpenFi
   }
 
   async function issue() {
-    if(busy||!lookup||!selected||selected.status!=="pending"||!copyCode||!availableCopies.some(copy=>copy.copy_code===copyCode))return;
+    if(busy||returnWorking||!lookup||!selected||selected.status!=="pending"||!confirmedCopy||!copyCode||!availableCopies.some(copy=>copy.copy_code===copyCode))return;
     setBusy(true);setError("");setMessage("");
     try {
       const result=await api("/api/loans/" + selected.id + "/issue-by-member",
@@ -144,265 +153,37 @@ export default function StaffMemberFlow({ user, focusLoanId, onRefresh, onOpenFi
 
   const pending=lookup?.loans.filter(loan=>loan.status==="pending")??[];
   const active=lookup?.loans.filter(loan=>loan.status==="active")??[];
-  const reported=losses.filter(item=>item.status==="reported" && item.user_id===lookup?.member.id);
-  const history=losses.filter(item=>item.status==="replaced" && item.user_id===lookup?.member.id);
-  const memberDamages=damages.filter(item=>item.user_id===lookup?.member.id);
-
-  return <section className="ls-flow">
-    <header className="ls-flow-header">
-      <div>
-        <span className="ls-flow-kicker">LAYANAN PEMINJAMAN / ADMIN</span>
-        <h2>Proses pengajuan dan pengembalian</h2>
-        <p>Satu QR dari akun peminjam. Petugas memilih kode eksemplar tanpa memindai QR buku kedua.
-          Kode yang dipilih langsung tercatat saat penyerahan dikonfirmasi.
-          Admin tidak membuat pengajuan pinjaman atas nama dirinya.</p>
+  const reported=losses.filter(item=>item.status==="reported"&&item.user_id===lookup?.member.id);
+  const history=losses.filter(item=>item.status==="replaced"&&item.user_id===lookup?.member.id);
+  const locked=busy||returnWorking;
+  const chosenReplacement=reported.find(item=>item.id===replacementId);
+  const queue=recent.filter(loan=>loan.status===queueTab&&[loan.title,loan.borrower,loan.copy_code,loan.id].join(" ").toLowerCase().includes(queueQuery.trim().toLowerCase()));
+  const lossQueue=losses.filter(item=>item.status==="reported"&&[item.title,item.borrower,item.old_copy_code,item.loan_id].join(" ").toLowerCase().includes(queueQuery.trim().toLowerCase()));
+  const selectedCopy=availableCopies.find(copy=>copy.copy_code===copyCode);
+  function clearReplacement(){setReplacementIsbn("");setReplacementStore("");setReplacementReceipt("");setVerifiedOriginal(false);}
+  function changeStep(value:Workflow){if(locked)return;setStep(value);setSelectedLoanId(value==="pinjam"?pending[0]?.id??null:value==="kembali"?active[0]?.id??null:null);setConfirmedCopy(false);setReturnReceipt(null);setReplacementId(null);clearReplacement();}
+  function resetMember(){if(locked)return;setLookup(null);setSelectedLoanId(null);setMemberCode("");setRecentlyIssued(null);setReturnReceipt(null);setError("");setMessage("");setReplacementId(null);clearReplacement();}
+  return <section className="ls-loan-workspace ls-staff-desk">
+    <header className="ls-loan-title"><div><h1>Layanan Peminjaman</h1><p>Proses pengajuan, terima pengembalian, atau periksa penggantian buku.</p></div><div className="ls-loan-actions"><Button variant="outline" disabled={overviewLoading||locked} onClick={()=>void loadOverview().catch(()=>setError("Daftar transaksi belum dapat dimuat."))}><RefreshCw/>Perbarui</Button><Button variant="outline" onClick={onOpenFines} disabled={locked}>Denda & Pembayaran</Button></div></header>
+    {message&&<p role="status" className="ls-ops-success">{message}</p>}{error&&<p role="alert" className="ls-ops-error">{error}</p>}
+    {!lookup?<><div className="ls-desk-start">
+      <div><h2>Cari anggota</h2><p>Gunakan nomor LSU, scanner USB, atau kamera.</p></div>
+      <div className="ls-desk-lookup"><ScannerInput id="ls-member-lookup" kind="member" label="Nomor anggota" placeholder="LSU-00000001" value={memberCode} disabled={locked} onChange={setMemberCode} onEnter={code=>void scanMember(code)}/><Button disabled={locked||parseMemberQr(memberCode)===null} onClick={()=>void scanMember(memberCode)}><Search/>Cari</Button><Button variant="outline" disabled={locked} onClick={()=>setCameraOpen(true)}><QrCode/>Pindai QR</Button></div>
+    </div>
+    <div className="ls-loan-list-panel"><div className="ls-loan-list-toolbar"><nav className="ls-loan-tabs" aria-label="Antrean layanan">{(["pending","active","loss"] as const).map(value=><Button key={value} variant="ghost" aria-pressed={queueTab===value} onClick={()=>setQueueTab(value)}>{value==="pending"?"Pengajuan ("+recent.filter(loan=>loan.status==="pending").length+")":value==="active"?"Pengembalian ("+recent.filter(loan=>loan.status==="active").length+")":"Pengganti buku ("+losses.filter(item=>item.status==="reported").length+")"}</Button>)}</nav><Input type="search" aria-label="Cari transaksi" placeholder="Cari anggota, buku atau kode" value={queueQuery} onChange={e=>setQueueQuery(e.target.value)}/></div>
+      <div className="ls-ops-scroll"><table className="ls-ops-table"><thead><tr><th>Transaksi</th><th>Buku</th><th>Anggota</th><th>{queueTab==="pending"?"Durasi":queueTab==="active"?"Jatuh tempo":"Kode hilang"}</th><th>Aksi</th></tr></thead><tbody>{overviewLoading?<tr><td colSpan={5}>Memuat antrean...</td></tr>:queueTab==="loss"?lossQueue.length?lossQueue.map(item=><tr key={item.id}><td>#{item.loan_id}</td><td><strong>{item.title}</strong></td><td>{item.borrower}</td><td>{item.old_copy_code}</td><td><Button size="sm" variant="outline" disabled={locked} onClick={()=>void scanMember(memberQrValue(item.user_id),{id:item.id,step:"hilang"})}>Buka anggota</Button></td></tr>):<tr><td colSpan={5}>Tidak ada penggantian yang menunggu.</td></tr>:queue.length?queue.map(loan=><tr key={loan.id}><td>#{loan.id}</td><td><strong>{loan.title}</strong><small>{loan.copy_code??"Belum diserahkan"}</small></td><td>{loan.borrower}</td><td>{queueTab==="pending"?(loan.test_duration_minutes===2?"2 menit (uji lokal)":loan.duration_days+" hari"):localDate(loan.due_at)}</td><td><Button size="sm" variant="outline" disabled={locked} onClick={()=>void scanMember(memberQrValue(loan.user_id),{id:loan.id,step:queueTab==="pending"?"pinjam":"kembali"})}>Buka anggota</Button></td></tr>):<tr><td colSpan={5}>Tidak ada transaksi sesuai filter.</td></tr>}</tbody></table></div>
+      <footer className="ls-loan-list-footer">Antrean menampilkan hingga 150 transaksi terbaru. Nomor LSU dapat digunakan untuk mencari anggota lain.</footer>
+    </div></>:<>
+    <div className="ls-desk-member"><div><small>Anggota dipilih</small><h2>{lookup.member.display_name}</h2><p>{memberQrValue(lookup.member.id)} · {lookup.member.email}</p></div><div className="ls-loan-actions"><Button variant="outline" disabled={locked} onClick={resetMember}>Ganti anggota</Button></div></div>
+    <nav className="ls-loan-tabs ls-desk-tabs" aria-label="Layanan anggota"><Button variant="ghost" disabled={locked} aria-pressed={step==="pinjam"} onClick={()=>changeStep("pinjam")}>Proses pengajuan ({pending.length})</Button><Button variant="ghost" disabled={locked} aria-pressed={step==="kembali"} onClick={()=>changeStep("kembali")}>Terima pengembalian ({active.length})</Button><Button variant="ghost" disabled={locked} aria-pressed={step==="hilang"} onClick={()=>changeStep("hilang")}>Pengganti buku ({reported.length})</Button></nav>
+    {recentlyIssued&&<div className="ls-desk-receipt"><div><strong>Peminjaman tercatat</strong><p>{recentlyIssued.title} · {recentlyIssued.copy_code} · Tenggat {localDate(recentlyIssued.due_at)}</p></div><Button size="sm" variant="ghost" onClick={()=>setRecentlyIssued(null)}>Tutup</Button></div>}
+    {step==="pinjam"||step==="kembali"?<div className="ls-desk-grid">
+      <aside className="ls-desk-list"><h3>{step==="pinjam"?"Pilih pengajuan":"Pilih buku yang kembali"}</h3>{(step==="pinjam"?pending:active).length===0?<p className="ls-loan-empty">Tidak ada transaksi di bagian ini.</p>:(step==="pinjam"?pending:active).map(loan=><button type="button" key={loan.id} className="ls-desk-pick" aria-pressed={selectedLoanId===loan.id} disabled={locked} onClick={()=>{setSelectedLoanId(loan.id);setConfirmedCopy(false);setReturnReceipt(null);}}><strong>{loan.title}</strong><small>#{loan.id} · {step==="pinjam"?(loan.test_duration_minutes===2?"2 menit · uji lokal":loan.duration_days+" hari"):loan.copy_code??"—"}</small><span>{step==="pinjam"?"Menunggu serah terima":localDate(loan.due_at)}</span></button>)}</aside>
+      <div className="ls-desk-detail">
+        {step==="pinjam"&&selected?.status==="pending"?<><h2>{selected.title}</h2><p className="ls-loan-muted">Pengajuan #{selected.id} · {selected.author}</p><dl className="ls-ops-facts"><div><dt>Anggota</dt><dd>{lookup.member.display_name}</dd></div><div><dt>Durasi</dt><dd>{selected.test_duration_minutes===2?"2 menit (uji lokal)":selected.duration_days+" hari"}</dd></div></dl><div className="ls-ops-form"><label htmlFor="ls-flow-copy-code">Pilih eksemplar fisik<select id="ls-flow-copy-code" value={copyCode} disabled={locked||copiesLoading} onChange={event=>{setCopyCode(event.target.value);setConfirmedCopy(false);}}><option value="">{copiesLoading?"Memuat eksemplar...":availableCopies.length?"Pilih kode buku":"Tidak ada eksemplar tersedia"}</option>{availableCopies.map(copy=><option key={copy.id} value={copy.copy_code}>{copy.copy_code} {copy.rack_code?" · Rak "+copy.rack_code:" · Belum ditempatkan"}</option>)}</select></label>{selectedCopy&&<div className="ls-loan-note"><strong>Lokasi: {selectedCopy.rack_code??"Belum ditentukan"}</strong><p>Cocokkan label {selectedCopy.copy_code} pada buku fisik.</p></div>}<label className="ls-ops-check-label"><input type="checkbox" checked={confirmedCopy} disabled={!copyCode||locked} onChange={event=>setConfirmedCopy(event.target.checked)}/>Saya sudah mencocokkan buku dan siap menyerahkannya kepada anggota.</label></div><div className="ls-ops-dialog-actions"><Button disabled={locked||!copyCode||!confirmedCopy} onClick={()=>void issue()}>{busy?"Mencatat…":"Konfirmasi serah terima"}</Button></div><p className="ls-loan-muted">Tenggat dan pengurangan stok berlaku setelah serah terima tercatat.</p></>:step==="kembali"&&selected?.status==="active"&&!returnReceipt?<ReturnConditionDesk key={selected.id} loan={selected} memberId={lookup.member.id} role={user.role} busy={busy} onWorkingChange={setReturnWorking} onCompleted={async receipt=>{setReturnReceipt(receipt);setMessage(receipt.pendingOwner?"Laporan rusak menunggu Owner.":"Kondisi buku berhasil dicatat.");await refresh();}} onViewBill={setReturnReceipt}/>:returnReceipt&&step==="kembali"?<ReturnPaymentPreview key={returnReceipt.loanId+"-"+returnReceipt.condition} receipt={returnReceipt} onOpenFines={onOpenFines} onDismiss={()=>setReturnReceipt(null)}/>:<div className="ls-loan-empty">Pilih satu transaksi dari daftar.</div>}
       </div>
-    </header>
-    <details className="ls-workflow-help"><summary>Panduan layanan</summary><div className="ls-flow-steps" aria-label="Alur layanan Admin">
-      <span><b>01</b> Anggota mengajukan</span>
-      <span><b>02</b> Admin memeriksa pengajuan</span>
-      <span><b>03</b> Serahkan buku &amp; catat kode LSB</span>
-      <span><b>04</b> Terima kembali &amp; periksa denda</span>
-    </div></details>
-
-    {message && <p className="ls-flow-success" role="status">{message}</p>}
-    {error && <p className="ls-flow-error" role="alert">{error}</p>}
-
-    <section className="ls-flow-scan" aria-label="Cari kartu anggota">
-      <div>
-        <h3>01 / Scan Kartu Anggota</h3>
-        <p>Minta anggota membuka <strong>Pinjaman Saya → Kartu Anggota</strong>. QR akun sama untuk setiap pinjaman.</p>
-        <ScannerInput id="ls-member-lookup" kind="member" label="Nomor anggota"
-          placeholder="LSU-00000001" value={memberCode} disabled={busy}
-          onChange={setMemberCode} onEnter={code=>void scanMember(code)} />
-        <button className="ls-flow-primary" disabled={busy||parseMemberQr(memberCode)===null}
-          type="button" onClick={()=>void scanMember(memberCode)}>Cari pengajuan anggota</button>
-      </div>
-      <div className="ls-flow-camera">
-        <QrCamera kind="member" onScan={code=>void scanMember(code)} />
-      </div>
-    </section>
-
-    {lookup ? <section className="ls-flow-current">
-      <div className="ls-flow-memberline">
-        <div><span>ANGGOTA TERVERIFIKASI DI DATABASE</span>
-          <h3>{lookup.member.display_name}</h3>
-          <p>{memberQrValue(lookup.member.id)} · {lookup.member.email}</p></div>
-        <Button variant="outline" type="button" disabled={busy} onClick={()=>{setLookup(null);setSelectedLoanId(null);setMemberCode("");setRecentlyIssued(null);setReturnReceipt(null);setError("");setMessage("");setDamageNotes("");setLossNotes("");setReplacementIsbn("");setReplacementStore("");setReplacementReceipt("");setVerifiedOriginal(false);}}>
-          Ganti anggota</Button>
-      </div>
-      <div className="ls-flow-tabs" role="group" aria-label="Pilihan layanan perpustakaan">
-        <button type="button" aria-pressed={step==="pinjam"} onClick={()=>setStep("pinjam")}>Proses pengajuan</button>
-        <button type="button" aria-pressed={step==="kembali"} onClick={()=>setStep("kembali")}>Terima pengembalian</button>
-        <button type="button" aria-pressed={step==="rusak"} onClick={()=>setStep("rusak")}>Kasus rusak</button>
-        <button type="button" aria-pressed={step==="hilang"} onClick={()=>setStep("hilang")}>Kasus hilang & pengganti</button>
-      </div>
-
-      {step==="pinjam" && <div className="ls-flow-action">
-        <div className="ls-flow-action-top">
-          <span>02 / PILIH BUKU YANG DIAJUKAN</span>
-          <p>Scan QR akun hanya mencari pengajuan. Satu klik konfirmasi petugas akan mengaktifkan pinjaman.</p>
-        </div>
-        {!pending.length ? <p className="ls-flow-empty">Anggota ini tidak punya pengajuan yang menunggu.</p> :
-          <>
-            <div className="ls-flow-loan-picks">
-              {pending.map(loan=><button key={loan.id} type="button"
-                aria-pressed={selectedLoanId===loan.id}
-                onClick={()=>setSelectedLoanId(loan.id)}>
-                <strong>{loan.title}</strong>
-                <small>Pengajuan #{loan.id} · {loan.test_duration_minutes===2?"2 menit (UJI LOKAL)":loan.duration_days+" hari"}</small>
-              </button>)}
-            </div>
-            {selected?.status==="pending" && <>
-              <div className="ls-flow-copy-select">
-                <label htmlFor="ls-flow-copy-code">Kode buku fisik yang akan diserahkan</label>
-                <select id="ls-flow-copy-code" value={copyCode}
-                  onChange={event=>setCopyCode(event.target.value)}>
-                  {!availableCopies.length && <option value="">Tidak ada eksemplar tersedia</option>}
-                  {availableCopies.map(copy=><option key={copy.id} value={copy.copy_code}>
-                    {copy.copy_code}{copy.rack_code ? " — rak "+copy.rack_code : ""}
-                  </option>)}
-                </select>
-                <small>Ini dipilih dari inventaris, <strong>bukan hasil scan QR kedua</strong>.
-                  Cocokkan kode pada buku fisik sebelum menyerahkannya.</small>
-              </div>
-              <button type="button" className="ls-flow-primary" disabled={busy||!copyCode}
-                onClick={()=>void issue()}>Konfirmasi pinjam & catat kode buku</button>
-              <p className="ls-flow-rule">Setelah dikonfirmasi, status menjadi Dipinjam, stok berkurang,
-                dan batas pengembalian otomatis dihitung.</p>
-            </>}
-          </>}
-        {recentlyIssued && <div className="ls-flow-receipt">
-          <span>PEMINJAMAN BERHASIL</span>
-          <strong>{recentlyIssued.title}</strong>
-          <p>Kode yang dicatat: <b>{recentlyIssued.copy_code}</b></p>
-          <p>Jatuh tempo: {localDate(recentlyIssued.due_at)}</p>
-        </div>}
-      </div>}
-
-      {step==="kembali" && <div className="ls-flow-action">
-        <div className="ls-flow-action-top"><span>PENGEMBALIAN / PILIH KONDISI</span>
-          <p>Pilih keadaan buku Normal, Rusak, atau Hilang. Denda telat dan
-            kompensasi dihitung otomatis; tidak perlu scan QR buku kedua.
-            Setelah dicatat, tagihan dan QRIS dapat diperiksa di bawah.</p></div>
-        {returnReceipt&&<ReturnPaymentPreview
-          key={returnReceipt.loanId+"-"+returnReceipt.condition}
-          receipt={returnReceipt} onOpenFines={onOpenFines}
-          onDismiss={()=>setReturnReceipt(null)}/>}
-        {!active.length&&!returnReceipt?
-          <p className="ls-flow-empty">Tidak ada buku aktif yang perlu dikembalikan.</p>:
-          active.map(loan=><ReturnConditionDesk key={loan.id}
-            loan={loan} memberId={lookup.member.id}
-            role={user.role} busy={busy}
-            onCompleted={async receipt=>{
-              setReturnReceipt(receipt);
-              setMessage(receipt.pendingOwner?
-                "Laporan rusak dikirim ke Owner. Tagihan belum berlaku sebelum disetujui.":
-                "Kondisi buku tercatat. Periksa rincian dan QRIS pada hasil di atas.");
-              await refresh();
-            }}
-            onViewBill={setReturnReceipt}/>)}
-      </div>}
-
-
-      {step==="rusak" && <div className="ls-flow-action">
-        <div className="ls-flow-action-top"><span>BUKU RUSAK / HARGA PENGGANTIAN</span>
-          <p>Laporan kerusakan dapat dibuat saat pengembalian pada tab Kembalikan.
-            Di sini petugas menyelesaikan kasus yang sudah dilaporkan.
-            Tarif kasus baru Rp150.000 ditambah denda terlambat.</p></div>
-        {active.filter(loan=>!loan.loss_status&&!loan.damage_status).map(loan=><article
-          className="ls-flow-active" key={loan.id}>
-          <strong>{loan.title}</strong>
-          <p>Kode: <b>{loan.copy_code}</b> · Kompensasi kerusakan tetap: <b>{idr(150_000)}</b></p>
-          {user.role==="admin"&&<p className="ls-flow-hint">Admin mencatat kerusakan saat buku fisik diterima. Tagihan hanya berlaku setelah Owner menyetujui laporan.</p>}
-          <label htmlFor={"ls-damage-notes-"+loan.id}>Keterangan kerusakan (wajib)
-            <textarea id={"ls-damage-notes-"+loan.id} maxLength={500} rows={2}
-              placeholder="Contoh: halaman sobek, sampul rusak berat..."
-              value={selectedLoanId===loan.id?damageNotes:""}
-              onFocus={()=>setSelectedLoanId(loan.id)}
-              onChange={event=>setDamageNotes(event.target.value)} />
-          </label>
-          <button className="ls-flow-secondary" type="button"
-            disabled={busy||selectedLoanId!==loan.id||damageNotes.trim().length<5}
-            onClick={()=>void task("/api/loans/"+loan.id+"/damage-report",
-              {notes:damageNotes,physically_received:true},
-              ()=>{setDamageNotes("");setSelectedLoanId(null);})}>
-            {user.role==="admin"?"Ajukan laporan rusak ke Owner":"Catat buku diterima dalam keadaan rusak"}
-          </button>
-        </article>)}
-        {memberDamages.map(item=><article className="ls-flow-replacement" key={item.id}>
-          <span>{item.status==="settled"?"KERUSAKAN SUDAH SELESAI":"MENUNGGU PEMBAYARAN GANTI RUGI"}</span>
-          <h4>{item.title}</h4>
-          <div className="ls-flow-code-pair">
-            <div><small>KODE EKSEMPLAR RUSAK</small><strong>{item.old_copy_code}</strong></div>
-            <div><small>HARGA PENGGANTIAN</small><strong>{idr(item.amount_idr)}</strong></div>
-          </div>
-          <p>Denda telat saat buku diperiksa: {idr(item.late_idr)}.
-            Total tagihan: <b>{idr(item.amount_idr+item.late_idr)}</b>. Pembayaran dan verifikasinya ada di halaman Denda & Pembayaran, terpisah dari Layanan Peminjaman.</p>
-          <p>Catatan: {item.notes}</p>
-          {item.status==="reported"&&<>
-            <p>Setelah pembayaran masuk di mutasi merchant dan terverifikasi, klik penyelesaian.
-              Kode buku rusak akan ditarik dari inventaris.</p>
-            <button type="button" className="ls-flow-primary" disabled={busy}
-              onClick={()=>void task("/api/loans/"+item.loan_id+"/damage-settle",{confirmed:true})}>
-              Selesaikan setelah seluruh pembayaran terverifikasi
-            </button>
-          </>}
-        </article>)}
-      </div>}
-
-      {step==="hilang" && <div className="ls-flow-action">
-        <div className="ls-flow-action-top"><span>BUKU HILANG / KOMPENSASI</span>
-          <p>Saat buku hilang dicatat, tagihan Rp150.000 dibuat otomatis. Anggota memilih bayar kompensasi atau mengganti buku asli ber-ISBN sama, bukan keduanya.</p></div>
-        {active.filter(loan=>!loan.loss_status&&!loan.damage_status).map(loan=><article className="ls-flow-active" key={loan.id}>
-          <strong>{loan.title}</strong>
-          <p>Kode hilang: <b>{loan.copy_code}</b> · ISBN: <b>{loan.isbn}</b></p>
-          <label htmlFor={"ls-loss-notes-"+loan.id}>Catatan kejadian (opsional)</label>
-          <textarea id={"ls-loss-notes-"+loan.id} maxLength={500} rows={2}
-            placeholder="Kapan diketahui hilang, keterangan peminjam..."
-            value={selectedLoanId===loan.id?lossNotes:""}
-            onFocus={()=>setSelectedLoanId(loan.id)}
-            onChange={e=>setLossNotes(e.target.value)} />
-          <button type="button" className="ls-flow-secondary" disabled={busy}
-            onClick={()=>void task("/api/loans/"+loan.id+"/loss-report",
-              {notes:selectedLoanId===loan.id?lossNotes:""},
-              ()=>{setLossNotes("");setSelectedLoanId(null);})}>Catat buku hilang</button>
-        </article>)}
-        {reported.map(item=><article className="ls-flow-replacement" key={item.id}>
-          <span>MENUNGGU KOMPENSASI ATAU PENGGANTI ASLI</span>
-          <h4>{item.title}</h4>
-          <div className="ls-flow-code-pair">
-            <div><small>KODE BUKU HILANG</small><strong>{item.old_copy_code}</strong></div>
-            <div><small>ISBN EDISI WAJIB SAMA</small><strong>{item.old_isbn}</strong></div>
-             <div><small>KOMPENSASI HILANG</small><strong>{item.compensation_idr?idr(item.compensation_idr):"Kasus lama"}</strong></div>
-          </div>
-          <p>Untuk penggantian fisik, petugas memeriksa kualitas cetak, penerbit, ISBN
-             yang sama dan nota toko tepercaya (contoh: Gramedia). Jika buku asli diterima,
-             tagihan kompensasi Rp150.000 dibatalkan.</p>
-           {item.compensation_status==="open"&&<>
-             <p>Alternatif: setelah pembayaran Rp150.000 diverifikasi melalui Denda &amp; Pembayaran,
-               petugas dapat menutup kasus tanpa menambah stok.</p>
-             <button type="button" className="ls-flow-secondary" disabled={busy}
-               onClick={()=>void task("/api/loans/"+item.loan_id+"/loss-settle",{confirmed:true})}>
-               Selesaikan kompensasi setelah verifikasi QRIS
-             </button>
-           </>}
-          <label>ISBN buku pengganti
-            <input value={replacementIsbn} onChange={e=>setReplacementIsbn(e.target.value)}
-              placeholder={item.old_isbn} maxLength={20}/></label>
-          <label>Toko pembelian
-            <input value={replacementStore} onChange={e=>setReplacementStore(e.target.value)}
-              placeholder="Contoh: Gramedia" maxLength={100}/></label>
-          <label>Nomor nota/bukti pembelian
-            <input value={replacementReceipt} onChange={e=>setReplacementReceipt(e.target.value)}
-              placeholder="Nomor struk yang diperiksa petugas" maxLength={120}/></label>
-          <label className="ls-flow-check"><input type="checkbox" checked={verifiedOriginal}
-            onChange={e=>setVerifiedOriginal(e.target.checked)}/>
-            Saya sudah memeriksa bahwa buku pengganti fisik asli dan sesuai edisi
-          </label>
-          <button type="button" className="ls-flow-primary"
-            disabled={busy||!verifiedOriginal||!replacementIsbn.trim()||!replacementStore.trim()||!replacementReceipt.trim()}
-            onClick={()=>void task("/api/loans/"+item.loan_id+"/accept-replacement",
-              {isbn:replacementIsbn,store:replacementStore,receipt_number:replacementReceipt,
-                checked_original:true},
-              ()=>{setReplacementIsbn("");setReplacementStore("");setReplacementReceipt("");setVerifiedOriginal(false);})}>
-            Terima pengganti & buat kode buku baru
-          </button>
-        </article>)}
-        {history.length>0&&<div className="ls-flow-replacement-history">
-          <h4>Riwayat penggantian</h4>
-          {history.map(item=><div key={item.id}>
-            <strong>{item.title}</strong>
-            {item.compensation_status==="paid"?<>
-               <p>Kompensasi <b>{idr(item.compensation_idr??150_000)}</b> sudah diverifikasi.</p>
-               <small>Eksemplar lama {item.old_copy_code} diarsipkan; stok tidak bertambah.</small>
-             </>:<>
-               <p>Kode lama: <b>{item.old_copy_code}</b> → Pengganti: <b>{item.replacement_copy_code}</b></p>
-               <small>ISBN {item.replacement_isbn} · {item.replacement_store} · Nota {item.purchase_receipt_number}</small>
-             </>}
-          </div>)}
-        </div>}
-      </div>}
-    </section> :
-      <section className="ls-flow-guide">
-        <h3>Belum ada anggota yang dipilih</h3>
-        <p>Scan satu QR kartu anggota di atas, atau pilih pengajuan dari daftar berikut untuk uji lokal.</p>
-      </section>}
-
-    <section className="ls-flow-recent" aria-labelledby="ls-recent-title">
-      <h3 id="ls-recent-title">Pengajuan terbaru</h3>
-      {recent.filter(loan=>loan.status==="pending").slice(0,12).length===0?<p>Belum ada pengajuan menunggu.</p>:
-        <div className="ls-flow-recent-list">
-          {recent.filter(loan=>loan.status==="pending").slice(0,12).map(loan=><article key={loan.id}>
-            <div><strong>{loan.title}</strong>
-              <p>{loan.borrower} · {loan.test_duration_minutes===2?"2 menit (UJI LOKAL)":loan.duration_days+" hari"} · {statusLabel(loan)}</p></div>
-            <Button variant="outline" type="button" disabled={busy} onClick={async()=>{await scanMember(memberQrValue(loan.user_id));}}>Buka anggota</Button>
-          </article>)}
-        </div>}
-    </section>
-    <footer className="ls-flow-footer">
-      Denda keterlambatan: {idr(50_000)} setiap 2 hari telat, maksimal {idr(250_000)}. Buku rusak: {idr(150_000)} + denda telat. Buku hilang: {idr(150_000)} atau buku pengganti asli.
-      QRIS statis dan verifikasi pembayaran tersedia pada halaman Denda & Pembayaran.
-    </footer>
+    </div>:<div className="ls-desk-grid"><aside className="ls-desk-list"><h3>Kasus kehilangan</h3>{reported.length===0?<p className="ls-loan-empty">Tidak ada kasus aktif.</p>:reported.map(item=><button type="button" className="ls-desk-pick" key={item.id} disabled={locked} aria-pressed={replacementId===item.id} onClick={()=>{setReplacementId(item.id);clearReplacement();}}><strong>{item.title}</strong><small>#{item.loan_id} · {item.old_copy_code}</small><span>{item.compensation_status==="open"?"Menunggu penyelesaian":"Penggantian fisik"}</span></button>)}</aside><div className="ls-desk-detail">{chosenReplacement?<><h2>{chosenReplacement.title}</h2><p className="ls-loan-muted">Penggantian buku asli · #{chosenReplacement.loan_id}</p><dl className="ls-ops-facts"><div><dt>Kode hilang</dt><dd>{chosenReplacement.old_copy_code}</dd></div><div><dt>ISBN wajib sama</dt><dd>{chosenReplacement.old_isbn}</dd></div><div><dt>Kompensasi tercatat</dt><dd>{chosenReplacement.compensation_idr===null?"Kasus lama":idr(chosenReplacement.compensation_idr)}</dd></div></dl><p className="ls-loan-note">Kompensasi uang dan penggantian fisik merupakan alternatif, bukan dua kewajiban. Penyelesaian uang dilakukan melalui Kasus Buku setelah pembayaran diverifikasi.</p><div className="ls-ops-form"><label>ISBN buku pengganti<Input value={replacementIsbn} onChange={e=>setReplacementIsbn(e.target.value)} placeholder={chosenReplacement.old_isbn} maxLength={20}/></label><label>Toko pembelian<Input value={replacementStore} onChange={e=>setReplacementStore(e.target.value)} maxLength={100}/></label><label>Nomor bukti pembelian<Input value={replacementReceipt} onChange={e=>setReplacementReceipt(e.target.value)} maxLength={120}/></label><label className="ls-ops-check-label"><input type="checkbox" checked={verifiedOriginal} onChange={e=>setVerifiedOriginal(e.target.checked)}/>Saya sudah memeriksa keaslian dan edisi buku fisik.</label></div><div className="ls-ops-dialog-actions"><Button disabled={locked||!verifiedOriginal||!replacementIsbn.trim()||!replacementStore.trim()||!replacementReceipt.trim()} onClick={()=>void task("/api/loans/"+chosenReplacement.loan_id+"/accept-replacement",{isbn:replacementIsbn,store:replacementStore,receipt_number:replacementReceipt,checked_original:true},()=>{setReplacementId(null);clearReplacement();})}>Terima pengganti</Button></div></>:<p className="ls-loan-empty">Pilih kasus kehilangan untuk menerima buku pengganti.</p>}{history.length>0&&<details className="ls-ops-help"><summary>Riwayat penyelesaian ({history.length})</summary>{history.map(item=><p key={item.id}>{item.title} · {item.compensation_status==="paid"?"Kompensasi dibayar":item.replacement_copy_code??"Pengganti diterima"}</p>)}</details>}</div></div>}
+    </>}
+    <Dialog open={cameraOpen} onOpenChange={setCameraOpen}><DialogContent className="ls-ops-dialog"><DialogTitle>Pindai kartu anggota</DialogTitle><DialogDescription>Scan QR LSU melalui kamera atau foto. Hasil scan hanya mencari anggota.</DialogDescription><QrCamera kind="member" onScan={code=>void scanMember(code)}/></DialogContent></Dialog>
   </section>;
 }

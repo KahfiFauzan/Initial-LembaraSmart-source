@@ -2,7 +2,7 @@ export type Loan = {
  id:number;book_id:number;user_id:number;copy_id:number|null;status:string;
  duration_days:number;test_duration_minutes?:2|null;approved_at:number|null;requested_at:number;issued_at:number|null;
  due_at:number|null;returned_at:number|null;fine_idr:number;
- title:string;author:string;isbn:string;copy_code:string|null;replacement_price_idr?:number|null;
+ title:string;author:string;isbn:string;cover_url?:string|null;copy_code:string|null;replacement_price_idr?:number|null;
  borrower?:string;borrower_email?:string;
  loss_id?:number|null;loss_status?:string|null;damage_status?:string|null;
 };
