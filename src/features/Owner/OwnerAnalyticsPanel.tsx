@@ -107,7 +107,7 @@ export default function OwnerAnalyticsPanel() {
   const values = data?.overview;
   const popular=data?.top_books??[];
   const activeMode=MODES.find(mode=>mode.key===period);
-  const total=data?.trends[period].reduce((sum,item)=>sum+item.count,0)??0;
+  const total=data?data.trends[period].reduce((sum,item)=>sum+item.count,0):0;
   return <section className="owner-analytics" id="owner-statistik" aria-labelledby="owner-analytics-heading">
    <header className="owner-analytics-heading"><div><h2 id="owner-analytics-heading">Laporan Peminjaman</h2><p>Rekap serah terima buku, berdasarkan waktu WIB.</p></div><Button variant="outline" type="button" disabled={loading} onClick={()=>void load()}>{loading?"Memuat...":"Perbarui"}</Button></header>
    {error&&<p className="owner-analytics-alert" role="alert">{error}</p>}

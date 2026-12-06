@@ -193,7 +193,7 @@ export function createManajemenBukuActions(state: AppState) {
   ) {
     if (
       busy ||
-      !isStaff(user?.role)
+      user?.role !== "owner"
     ) {
       return;
     }
@@ -266,7 +266,7 @@ export function createManajemenBukuActions(state: AppState) {
       !file ||
       busy ||
       uploadingId !== null ||
-      !isStaff(user?.role)
+      user?.role !== "owner"
     ) {
       return;
     }
