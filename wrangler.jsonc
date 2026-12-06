@@ -30,7 +30,7 @@
 		{
 			"binding": "BOOK_COVERS",
 			"id": "61efcabf2d8c43cca7b217e96e8caaba",
-			"remote": true
+			"remote": false
 		}
 	]
 	/**

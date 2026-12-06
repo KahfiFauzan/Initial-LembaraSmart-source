@@ -17,7 +17,10 @@ const isPrivateConfig = name => {
   return file === ".env" || file.startsWith(".env.") ||
     file === ".dev.vars" || file.startsWith(".dev.vars.");
 };
-const forbidden = tracked.filter(isPrivateConfig);
+const forbidden = tracked.filter(name => isPrivateConfig(name) ||
+  /\.(pem|key|p12)$/i.test(name) ||
+  /(?:firebase-adminsdk|service-account).*\.json$/i.test(name) ||
+  /(?:^|\/)serviceAccountKey\.json$/i.test(name));
 assert.deepEqual(forbidden, [], "Real environment files must not be tracked by Git.");
 
 for (const template of [".env.example", ".dev.vars.example"]) {

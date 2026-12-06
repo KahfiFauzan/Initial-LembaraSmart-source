@@ -73,7 +73,7 @@ export default function SiteHeader({
 
   const moreIsActive = more.some(item => item.view === view);
   return (
-    <header className="header">
+    <header className={staff&&!setupRequired?"header ls-staff-header":"header"}>
       <div className="header-inner">
         <button className="brand" onClick={() => goTo("home")} type="button"
           aria-label="LembaraSmart — kembali ke beranda">
@@ -81,6 +81,7 @@ export default function SiteHeader({
           <img className="brand-logo brand-logo--dark" src="/lembarasmart-horizontal-dark.svg" alt="" aria-hidden="true" />
         </button>
 
+        {staff&&!setupRequired&&<span className="ls-staff-header-title">{user?.role==="owner"?"Ruang kerja Owner":"Ruang kerja Admin"}</span>}
         {!setupRequired && <nav className="nav" aria-label="Navigasi utama">
           {primary.map(item => (
             <button key={item.view} type="button"

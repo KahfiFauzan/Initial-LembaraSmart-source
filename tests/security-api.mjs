@@ -121,6 +121,17 @@ async function main(){
   await waitReady();
   console.log("Local Worker ready. Running HTTP probes...");
 
+  const healthHeaders=mustStatus(await request("/api/health"),200,"health security headers").headers;
+  assert.equal(healthHeaders.get("x-content-type-options"),"nosniff");
+  assert.equal(healthHeaders.get("x-frame-options"),"DENY");
+  assert.equal(healthHeaders.get("referrer-policy"),"no-referrer");
+  assert.equal(healthHeaders.get("cache-control"),"no-store");
+  assert.match(healthHeaders.get("content-security-policy")||"",/default-src 'none'/);
+  const deniedHeaders=mustStatus(await request("/api/owner/users"),401,"private API headers").headers;
+  assert.equal(deniedHeaders.get("cache-control"),"no-store");
+  assert.equal(deniedHeaders.get("x-content-type-options"),"nosniff");
+  mustStatus(await request("/api/auth/login",{method:"POST",body:{email:"test-owner@example.invalid",password:"x".repeat(129)}}),400,"reject oversized password before hashing");
+  report("API defense-in-depth headers and bounded password length");
   let r=mustStatus(await request("/api/books"),200,"public catalog");
   assert.ok(Array.isArray(r.json?.data)&&r.json.data.length>=3);
   const originalBook = r.json.data.find(book=>book.id===1);

@@ -6,6 +6,7 @@ import OwnerAnalyticsPanel from "./OwnerAnalyticsPanel";
 import StaffIncidentDesk from "../Pembayaran/StaffIncidentDesk";
 import LibraryWorkflowGuide from "../LibraryWorkflow/LibraryWorkflowGuide";
 import OwnerBookApprovals from "./OwnerBookApprovals";
+import WorkspaceTabs from "../LibraryWorkflow/WorkspaceTabs";
 import "./OwnerDashboardPage.css";
 
 /**
@@ -26,6 +27,7 @@ type OwnerSnapshot={members:TeamMember[];loans:LoanBrief[];overview:Overview};
 
 export default function OwnerDashboardPage({ onGo, onAddBook, user }: { onGo: (view: View) => void; onAddBook: () => void; user: User }) {
   const [data, setData] = useState<OwnerSnapshot>({members:[],loans:[],overview:{total:0,pending:0,active:0,overdue:0}});
+  const [tab,setTab]=useState("overview");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -57,9 +59,8 @@ export default function OwnerDashboardPage({ onGo, onAddBook, user }: { onGo: (v
     <section className="owner-dashboard" aria-label="Dashboard Owner">
       <header className="owner-dashboard-header">
         <div>
-          <span className="owner-dashboard-overline">LEMBARASMART / OWNER</span>
-          <h1>Pengelolaan perpustakaan.</h1>
-          <p>Atur koleksi dan lokasi buku, kelola tim, lalu pantau peminjaman lewat grafik Harian, Mingguan, Bulanan, dan Tahunan.</p>
+          <h1>Dashboard Owner</h1>
+          <p>Pantau kegiatan perpustakaan, persetujuan dan pengelolaan akses.</p>
         </div>
         <div className="owner-dashboard-header-actions">
           <button type="button" className="owner-dashboard-reload" onClick={() => void refresh()} disabled={loading}>
@@ -73,20 +74,50 @@ export default function OwnerDashboardPage({ onGo, onAddBook, user }: { onGo: (v
 
       {error && <p className="owner-dashboard-error" role="alert">{error}</p>}
 
-      <LibraryWorkflowGuide role="owner" onGo={onGo} onAddBook={onAddBook} />
+      <WorkspaceTabs tabs={[{id:"overview",label:"Ringkasan"},{id:"approvals",label:"Persetujuan"},{id:"incidents",label:"Denda & kasus"},{id:"team",label:"Tim"},{id:"guide",label:"Alur kerja"}]} current={tab} onChange={setTab}/>
+      <div className="ls-workspace-panel" hidden={tab!=="overview"}>
+        <div className="ls-owner-main-grid">
+          <section className="ls-owner-analytics-preview">
+            <OwnerAnalyticsPanel />
+            <button className="ls-staff-text-action" type="button" onClick={()=>onGo("owner-reports")}>Lihat laporan lengkap <span aria-hidden="true">→</span></button>
+          </section>
+                <section className="owner-dashboard-operations" aria-labelledby="owner-dashboard-activity">
+        <header>
+          <div><span>AKTIVITAS</span><h2 id="owner-dashboard-activity">Status peminjaman saat ini</h2></div>
+          <button type="button" onClick={() => onGo("loans")}>Pantau semua transaksi</button>
+        </header>
+        <div className="owner-dashboard-operational-numbers">
+          <p><strong>{loading ? "—" : data.overview.pending}</strong><span>Pengajuan menunggu</span></p>
+          <p><strong>{loading ? "—" : data.overview.active}</strong><span>Pinjaman berjalan</span></p>
+          <p><strong>{loading ? "—" : data.overview.overdue}</strong><span>Lewat jatuh tempo</span></p>
+        </div>
+        <div className="owner-dashboard-loan-preview">
+          <h3>Transaksi anggota terbaru</h3>
+          {loading?<p className="owner-dashboard-empty">Memuat transaksi...</p>:
+            data.loans.length===0?<p className="owner-dashboard-empty">Belum ada transaksi.</p>:
+            data.loans.slice(0,5).map(loan=><div key={loan.id} className="owner-dashboard-loan-row">
+              <div><strong>{loan.title}</strong>
+                <small>{loan.borrower} · Transaksi #{loan.id} · {loan.copy_code??"Belum diserahkan"}</small>
+                <small>Tenggat: {localDate(loan.due_at)}{loan.rack_code?" · Rak "+loan.rack_code:""}</small></div>
+              <span>{loan.balance_idr>0?"Tagihan "+idr(loan.balance_idr):loan.status==="pending"?"Menunggu":loan.status==="active"?"Dipinjam":"Selesai"}</span>
+            </div>)}
+        </div>
+      </section>
 
-      <div className="owner-dashboard-stat-grid" aria-label="Ringkasan akses pengguna">
+        </div>
+      </div>
+      <div className="ls-workspace-panel" hidden={tab!=="approvals"}><OwnerBookApprovals onApproved={() => void refresh()} /></div>
+      <div className="ls-workspace-panel" hidden={tab!=="incidents"}><StaffIncidentDesk user={user} onCirculation={() => onGo("loans")} /></div>
+      <div className="ls-workspace-panel" hidden={tab!=="team"}>
+              <div className="owner-dashboard-stat-grid" aria-label="Ringkasan akses pengguna">
         <article><span>Total pengguna</span><strong>{loading ? "—" : data.members.length}</strong><small>Seluruh akun terdaftar</small></article>
         <article><span>Owner</span><strong>{loading ? "—" : owners.length}</strong><small>Pemilik dengan akses penuh</small></article>
         <article><span>Admin</span><strong>{loading ? "—" : admins.length}</strong><small>Petugas aktif</small></article>
         <article><span>Anggota</span><strong>{loading ? "—" : members.length}</strong><small>Akun peminjam</small></article>
       </div>
 
-      <OwnerAnalyticsPanel />
-      <StaffIncidentDesk user={user} onCirculation={() => onGo("loans")} />
-      <OwnerBookApprovals onApproved={() => void refresh()} />
 
-      <div className="owner-dashboard-columns">
+              <div className="owner-dashboard-columns">
         <section className="owner-dashboard-card" aria-labelledby="owner-dashboard-admins">
           <header className="owner-dashboard-card-head">
             <div><small>TIM PERPUSTAKAAN</small><h2 id="owner-dashboard-admins">Admin terdaftar</h2></div>
@@ -134,28 +165,9 @@ export default function OwnerDashboardPage({ onGo, onAddBook, user }: { onGo: (v
         </aside>
       </div>
 
-      <section className="owner-dashboard-operations" aria-labelledby="owner-dashboard-activity">
-        <header>
-          <div><span>AKTIVITAS</span><h2 id="owner-dashboard-activity">Status peminjaman saat ini</h2></div>
-          <button type="button" onClick={() => onGo("loans")}>Pantau semua transaksi</button>
-        </header>
-        <div className="owner-dashboard-operational-numbers">
-          <p><strong>{loading ? "—" : data.overview.pending}</strong><span>Pengajuan menunggu</span></p>
-          <p><strong>{loading ? "—" : data.overview.active}</strong><span>Pinjaman berjalan</span></p>
-          <p><strong>{loading ? "—" : data.overview.overdue}</strong><span>Lewat jatuh tempo</span></p>
-        </div>
-        <div className="owner-dashboard-loan-preview">
-          <h3>Transaksi anggota terbaru</h3>
-          {loading?<p className="owner-dashboard-empty">Memuat transaksi...</p>:
-            data.loans.length===0?<p className="owner-dashboard-empty">Belum ada transaksi.</p>:
-            data.loans.slice(0,5).map(loan=><div key={loan.id} className="owner-dashboard-loan-row">
-              <div><strong>{loan.title}</strong>
-                <small>{loan.borrower} · Transaksi #{loan.id} · {loan.copy_code??"Belum diserahkan"}</small>
-                <small>Tenggat: {localDate(loan.due_at)}{loan.rack_code?" · Rak "+loan.rack_code:""}</small></div>
-              <span>{loan.balance_idr>0?"Tagihan "+idr(loan.balance_idr):loan.status==="pending"?"Menunggu":loan.status==="active"?"Dipinjam":"Selesai"}</span>
-            </div>)}
-        </div>
-      </section>
+
+      </div>
+      <div className="ls-workspace-panel" hidden={tab!=="guide"}><LibraryWorkflowGuide role="owner" onGo={onGo} onAddBook={onAddBook} /></div>
     </section>
   );
 }

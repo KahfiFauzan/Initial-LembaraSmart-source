@@ -455,7 +455,7 @@ async function sendResetEmail(
   });
   return sent ? "email" : false;
 }
-export default {
+const worker = {
   async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
     // Run both jobs independently; email provider failures must not suppress reminders.
     ctx.waitUntil(Promise.all([sendPendingCheckoutEmails(env), runDueReminders(env)]).then(() => {}));
@@ -538,7 +538,7 @@ export default {
             ? body.password
             : "";
 
-        if (!email || !password) {
+        if (!email || !password || email.length > 254 || password.length > 128) {
           return fail(
             "Isi email dan kata sandi."
           );
@@ -1885,5 +1885,26 @@ export default {
         500
       );
     }
+  },
+};
+
+/** Apply defense-in-depth to all API routes, including early error responses. */
+export default {
+  scheduled: worker.scheduled,
+  async fetch(request: Request, env: Env): Promise<Response> {
+    const response = await worker.fetch(request, env);
+    const headers = new Headers(response.headers);
+    headers.set("X-Content-Type-Options", "nosniff");
+    headers.set("Referrer-Policy", "no-referrer");
+    headers.set("X-Frame-Options", "DENY");
+    headers.set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'; base-uri 'none'");
+    if (new URL(request.url).protocol === "https:") {
+      headers.set("Strict-Transport-Security", "max-age=31536000");
+    }
+    // Public book-cover bytes may be cached; JSON, errors and sessions may not.
+    if (!/^image\/(?:jpeg|png|webp)(?:;|$)/i.test(headers.get("Content-Type") || "")) {
+      headers.set("Cache-Control", "no-store");
+    }
+    return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
   },
 };

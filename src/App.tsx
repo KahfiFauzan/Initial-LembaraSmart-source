@@ -6,6 +6,9 @@ import "./styles/buttons.css";
 import "./styles/sections.css";
 import "./styles/responsive.css";
 import SiteHeader from "./components/layout/SiteHeader";
+import StaffNavigation from "./components/layout/StaffNavigation";
+import { isStaff } from "./shared/types";
+import "./styles/staff-workspace.css";
 import AppPages from "./app/AppPages";
 import { useAppState } from "./app/useAppState";
 import { createLoginAuthActions } from "./features/LoginAuth/loginAuthActions";
@@ -20,8 +23,13 @@ export default function App() {
   const favoritBukuActions = createFavoritBukuActions(state);
   const peminjamanBukuActions = createPeminjamanBukuActions(state);
 
+  const staffWorkspace = Boolean(state.user && isStaff(state.user.role) && !state.setupRequired);
   return (
-    <div className="site">
+    <div className={staffWorkspace ? "site ls-staff-workspace" : "site"}>
+      {staffWorkspace && state.user && <StaffNavigation user={state.user} view={state.view} onGo={view => {
+        if (view === "admin") state.setFormOpen(false);
+        state.setView(view);
+      }} />}
       <SiteHeader
         user={state.user}
         setupRequired={state.setupRequired}
