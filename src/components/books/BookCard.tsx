@@ -1,4 +1,5 @@
 import BookCover from "./BookCover";
+import { Button } from "../ui/button";
 import ArrowIcon from "../ui/ArrowIcon";
 import type { Book } from "../../shared/types";
 import "./BookCard.css";
@@ -54,9 +55,9 @@ export default function BookCard({ book, saved, busy, onSave, onDetails, onBorro
           Lihat detail <ArrowIcon size={16} />
         </button>
         {onBorrow && !compact && (
-          <button className="ls-book-borrow" type="button" onClick={() => onBorrow(book)} disabled={book.stock < 1 || busy}>
+          <Button className="w-full" type="button" onClick={() => onBorrow(book)} disabled={book.stock < 1 || busy}>
             Ajukan peminjaman <ArrowIcon direction="right" size={16} />
-          </button>
+          </Button>
         )}
       </div>
     </article>

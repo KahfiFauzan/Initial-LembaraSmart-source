@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { Button } from "../../components/ui/button";
 import type { User } from "../../shared/types";
 import { isStaff } from "../../shared/types";
 import { api, jsonRequest } from "../../shared/api";
@@ -26,6 +27,8 @@ export default function PeminjamanBukuPage({user,focusLoanId,refresh,onOpenFines
   const [error,setError]=useState("");
   const [busy,setBusy]=useState(false);
   const [clock,setClock]=useState(Date.now());
+  const [filter,setFilter]=useState<"all"|"pending"|"active"|"history">("all");
+  const visibleLoans=loans.filter(loan=>filter==="all"||(filter==="history"?loan.status!=="active"&&loan.status!=="pending":loan.status===filter));
   const shouldCheckFines=loans.some(loan=>loan.status==="active"&&
     loan.due_at!==null&&loan.due_at<clock||
     loan.status==="returned"&&loan.fine_idr>0)||
@@ -84,7 +87,7 @@ export default function PeminjamanBukuPage({user,focusLoanId,refresh,onOpenFines
       <header className="ls-cv-header">
         <span>PERPUSTAKAAN / ANGGOTA</span>
         <h2>Pinjaman Saya</h2>
-        <p>Satu QR akun digunakan untuk semua pinjaman, maksimal tiga pengajuan/pinjaman aktif sekaligus. Kode fisik buku dicatat petugas ketika diserahkan. Jika layanan email aktif, bukti pinjam dikirim ke email akun setelah serah-terima, disusul pengingat menjelang jatuh tempo.</p>
+        <p>Tunjukkan QR akun kepada petugas untuk mengambil atau mengembalikan buku. Maksimal 3 pengajuan atau pinjaman aktif.</p>
       </header>
       <MemberCard user={user}/>
       {error&&<p role="alert" className="ls-flow-error">{error}</p>}
@@ -95,9 +98,14 @@ export default function PeminjamanBukuPage({user,focusLoanId,refresh,onOpenFines
           <h3 id="ls-cv-history-title">Catatan buku saya</h3>
           <button type="button" disabled={busy} onClick={()=>void load()}>Muat ulang</button>
         </div>
-        {!loans.length?<p className="ls-flow-empty">Belum ada pengajuan buku. Kamu bisa mengajukan lewat Jelajahi Buku.</p>:
+        <div className="ls-loan-filter" role="group" aria-label="Filter status pinjaman">
+          {(["all","pending","active","history"] as const).map(value=><Button key={value} size="sm" variant={filter===value?"default":"outline"} aria-pressed={filter===value} onClick={()=>setFilter(value)}>
+            {value==="all"?"Semua":value==="pending"?"Menunggu":value==="active"?"Dipinjam":"Riwayat"}
+          </Button>)}
+        </div>
+        {!visibleLoans.length?<p className="ls-flow-empty">{loans.length?"Tidak ada transaksi dengan status ini.":"Belum ada pengajuan buku. Kamu bisa mengajukan lewat Jelajahi Buku."}</p>:
           <div className="ls-cv-history-list">
-            {loans.map(loan=><article key={loan.id}>
+            {visibleLoans.map(loan=><article key={loan.id}>
               <div className="ls-cv-history-top">
                 <div><strong>{loan.title}</strong><small>{loan.author}</small></div>
                 <span>{statusLabel({...loan,loss_status:cases.find(x=>x.loan_id===loan.id)?.status,damage_status:damages.find(x=>x.loan_id===loan.id)?.status})}</span>

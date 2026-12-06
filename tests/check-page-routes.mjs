@@ -49,7 +49,8 @@ try{
     ["admin","owner","/owner/kelola-buku"],
     ["owner","owner","/owner/tim"],["fines","user","/denda"],
     ["qris-settings","owner","/owner/qris-statis"],
-    ["racks","admin","/rak-fisik"],["labels","admin","/label-buku"]
+    ["racks","admin","/rak-fisik"],["labels","admin","/label-buku"],
+    ["admin-proposals","admin","/admin/pengajuan-buku"],["owner-approvals","owner","/owner/persetujuan-buku"],["incidents","owner","/kasus-buku"]
   ];
   for(const [view,role,path] of expected){
     assert.equal(browserPathForView(view,role),path);
@@ -72,5 +73,10 @@ try{
   assert.equal(isRoleAllowedOnView("qris-settings","admin"),false);
   assert.equal(isRoleAllowedOnView("qris-settings","owner"),true);
   assert.equal(isRoleAllowedOnView("catalog",undefined),true);
+  assert.equal(isRoleAllowedOnView("owner-approvals","admin"),false);
+  assert.equal(isRoleAllowedOnView("owner-approvals","owner"),true);
+  assert.equal(isRoleAllowedOnView("admin-proposals","owner"),false);
+  assert.equal(isRoleAllowedOnView("admin-proposals","admin"),true);
+  assert.equal(isRoleAllowedOnView("incidents","user"),false);
 }finally{rmSync(outfile,{force:true});}
 console.log("PASS: dedicated URLs, role guards, browser history and highlighted top loan/billing tabs.");

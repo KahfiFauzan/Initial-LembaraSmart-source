@@ -5,6 +5,7 @@ import "./styles/global.css";
 import "./styles/buttons.css";
 import "./styles/sections.css";
 import "./styles/responsive.css";
+import "./styles/workspace.css";
 import SiteHeader from "./components/layout/SiteHeader";
 import AppPages from "./app/AppPages";
 import { useAppState } from "./app/useAppState";
@@ -21,7 +22,7 @@ export default function App() {
   const peminjamanBukuActions = createPeminjamanBukuActions(state);
 
   return (
-    <div className="site">
+    <div className={state.user && !state.setupRequired ? "site ls-workspace" : "site ls-public-site"}>
       <SiteHeader
         user={state.user}
         setupRequired={state.setupRequired}

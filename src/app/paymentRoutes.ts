@@ -11,7 +11,8 @@ const fixed:Record<Exclude<View,"loans"|"detail">,string>={
   "owner-dashboard":"/owner/dashboard","owner-reports":"/owner/laporan",
   "admin-dashboard":"/admin/dashboard","fines":FINE_PATH,
   "qris-settings":QRIS_SETTINGS_PATH,"racks":"/rak-fisik","labels":"/label-buku",
-  "admin":"/owner/kelola-buku","owner":"/owner/tim"
+  "admin":"/owner/kelola-buku","owner":"/owner/tim",
+  "admin-proposals":"/admin/pengajuan-buku","owner-approvals":"/owner/persetujuan-buku","incidents":"/kasus-buku"
 };
 const norm=(path:string)=>path.length>1?path.replace(/\/+$/,""):path;
 export function appViewFromPath(pathname:string):View|null{
@@ -42,9 +43,9 @@ export const forgotPasswordFromPath=(pathname:string)=>norm(pathname)===FORGOT_P
 export function isRoleAllowedOnView(view:View,role:Role|undefined):boolean{
   switch(view){
     case "owner-dashboard":case "owner-reports":case "owner":
-    case "admin":case "qris-settings":return role==="owner";
-    case "admin-dashboard":return role==="admin";
-    case "racks":case "labels":return role==="owner"||role==="admin";
+    case "admin":case "qris-settings":case "owner-approvals":return role==="owner";
+    case "admin-dashboard":case "admin-proposals":return role==="admin";
+    case "racks":case "labels":case "incidents":return role==="owner"||role==="admin";
     case "loans":case "profile":case "favorites":return role!==undefined;
     default:return true;
   }

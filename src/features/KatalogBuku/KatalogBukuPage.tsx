@@ -1,4 +1,6 @@
 import { useMemo, useState } from "react";
+import { Input } from "../../components/ui/input";
+import { Button } from "../../components/ui/button";
 import BookCard from "../../components/books/BookCard";
 import ArrowIcon from "../../components/ui/ArrowIcon";
 import { CATEGORIES } from "../../shared/types";
@@ -45,13 +47,13 @@ export default function KatalogBukuPage({ mode, books, favoritesSet, category, s
       <div className="catalog-topline">
         <div>
           <span className="catalog-eyebrow">{catalogMode ? "KOLEKSI / BUKU FISIK" : "RAK DIGITAL / FAVORIT PRIBADI"}</span>
-          <h1 id="catalog-heading">{catalogMode ? "Semua cerita ada di sini." : "Rak Digital Saya."}</h1>
+          <h1 id="catalog-heading">{catalogMode ? "Katalog buku" : "Rak Digital Saya"}</h1>
           <p>{catalogMode ? "Jelajahi koleksi, cari bacaanmu, dan cek ketersediaan buku sebelum meminjam." : "Daftar buku yang kamu simpan untuk dipinjam nanti. Ini bukan e-book; setiap judul masih berupa buku fisik di perpustakaan."}</p>
         </div>
         <label className="catalog-search-wrap">
           <span className="sr-only">Cari judul, penulis, atau ISBN</span>
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><circle cx="10.9" cy="10.9" r="7"/><path d="m16 16 4.5 4.5"/></svg>
-          <input value={query} onChange={event => setQuery(event.target.value)} type="search" placeholder="Cari buku, penulis, atau ISBN..." autoComplete="off" />
+          <Input value={query} onChange={event => setQuery(event.target.value)} type="search" placeholder="Cari buku, penulis, atau ISBN..." autoComplete="off" />
         </label>
       </div>
       {!catalogMode && <div className="catalog-digital-how">
@@ -64,7 +66,7 @@ export default function KatalogBukuPage({ mode, books, favoritesSet, category, s
       <div className="catalog-toolbar">
         <div className="catalog-tabs" role="group" aria-label="Pilih kategori buku">
           {CATEGORIES.map(c => (
-            <button key={c} type="button" aria-pressed={category === c} className={`catalog-tab${category === c ? " active" : ""}`} onClick={() => setCategory(c)}>{c}</button>
+            <Button key={c} variant={category===c?"secondary":"ghost"} type="button" aria-pressed={category === c} onClick={() => setCategory(c)}>{c}</Button>
           ))}
         </div>
       </div>

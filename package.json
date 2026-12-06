@@ -17,21 +17,30 @@
   "dependencies": {
     "@firebase/app": "0.16.7",
     "@firebase/auth": "1.13.11",
+    "@radix-ui/react-dialog": "^1.1.15",
+    "@radix-ui/react-dropdown-menu": "^2.1.16",
+    "@radix-ui/react-slot": "^1.2.3",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
     "html5-qrcode": "^2.3.8",
     "jose": "^6.0.0",
     "jsbarcode": "^3.12.3",
+    "lucide-react": "^0.468.0",
     "qrcode.react": "^4.2.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "tailwind-merge": "^3.3.1"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^1.70.2",
     "@cloudflare/workers-types": "latest",
+    "@tailwindcss/vite": "^4.1.0",
     "@types/node": "^24.19.4",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.2",
     "oxlint": "^1.90.0",
+    "tailwindcss": "^4.1.0",
     "typescript": "~7.0.2",
     "vite": "^8.3.6",
     "wrangler": "^4.169.1"

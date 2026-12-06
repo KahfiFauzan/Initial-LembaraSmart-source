@@ -1,5 +1,6 @@
 import type {Dispatch,SetStateAction,FormEvent} from "react";
 import "./LoginAuth.css";
+import { Input } from "../../components/ui/input";
 import GoogleAuthButton from "./GoogleAuthButton";
 type Mode="login"|"register";
 type AuthForm={display_name:string;email:string;password:string};
@@ -48,7 +49,7 @@ export default function LoginAuth({authMode,authForm,setAuthForm,busy,handleAuth
                 <label>
                   Nama panggilan
 
-                  <input
+                  <Input
                     required
                     minLength={2}
                     maxLength={50}
@@ -70,7 +71,7 @@ export default function LoginAuth({authMode,authForm,setAuthForm,busy,handleAuth
               <label>
                 Email
 
-                <input
+                <Input
                   required
                   type="email"
                   value={authForm.email}
@@ -87,7 +88,7 @@ export default function LoginAuth({authMode,authForm,setAuthForm,busy,handleAuth
               <label>
                 Kata sandi
 
-                <input
+                <Input
                   required
                   type="password"
                   minLength={

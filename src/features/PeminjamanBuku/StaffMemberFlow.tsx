@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { Button } from "../../components/ui/button";
 import type { User } from "../../shared/types";
 import { api, jsonRequest } from "../../shared/api";
 import QrCamera from "./QrCamera";
@@ -67,8 +68,10 @@ export default function StaffMemberFlow({ user, focusLoanId, onRefresh, onOpenFi
   async function scanMember(raw:string) {
     const memberId = parseMemberQr(raw);
     if (memberId === null) { setError("Kode tidak valid. Scan QR Kartu Anggota berawalan LSU-."); return; }
+    if(busy)return;
     setBusy(true);setError("");setMessage("");setRecentlyIssued(null);setReturnReceipt(null);
-    try { await loadMember(memberId); }
+    setLookup(null);setSelectedLoanId(null);setAvailableCopies([]);setCopyCode("");setDamageNotes("");setLossNotes("");setReplacementIsbn("");setReplacementStore("");setReplacementReceipt("");setVerifiedOriginal(false);
+    try { const data=await loadMember(memberId);setStep(data.some(loan=>loan.status==="pending")?"pinjam":"kembali"); }
     catch (cause) {setError(cause instanceof Error?cause.message:"Tidak dapat membaca kartu anggota.");}
     finally {setBusy(false);}
   }
@@ -93,6 +96,7 @@ export default function StaffMemberFlow({ user, focusLoanId, onRefresh, onOpenFi
       setAvailableCopies([]);setCopyCode("");return;
     }
     let live=true;
+    setAvailableCopies([]);setCopyCode("");
     void api<CopyOption[]>("/api/loans/" + selected.id + "/issue-copies")
       .then(result => {
         if(!live)return;
@@ -124,7 +128,7 @@ export default function StaffMemberFlow({ user, focusLoanId, onRefresh, onOpenFi
   }
 
   async function issue() {
-    if(!lookup||!selected||selected.status!=="pending"||!copyCode)return;
+    if(busy||!lookup||!selected||selected.status!=="pending"||!copyCode||!availableCopies.some(copy=>copy.copy_code===copyCode))return;
     setBusy(true);setError("");setMessage("");
     try {
       const result=await api("/api/loans/" + selected.id + "/issue-by-member",
@@ -148,18 +152,18 @@ export default function StaffMemberFlow({ user, focusLoanId, onRefresh, onOpenFi
     <header className="ls-flow-header">
       <div>
         <span className="ls-flow-kicker">LAYANAN PEMINJAMAN / ADMIN</span>
-        <h2>Proses pengajuan dan pengembalian.</h2>
+        <h2>Proses pengajuan dan pengembalian</h2>
         <p>Satu QR dari akun peminjam. Petugas memilih kode eksemplar tanpa memindai QR buku kedua.
           Kode yang dipilih langsung tercatat saat penyerahan dikonfirmasi.
           Admin tidak membuat pengajuan pinjaman atas nama dirinya.</p>
       </div>
     </header>
-    <div className="ls-flow-steps" aria-label="Alur layanan Admin">
+    <details className="ls-workflow-help"><summary>Panduan layanan</summary><div className="ls-flow-steps" aria-label="Alur layanan Admin">
       <span><b>01</b> Anggota mengajukan</span>
       <span><b>02</b> Admin memeriksa pengajuan</span>
       <span><b>03</b> Serahkan buku &amp; catat kode LSB</span>
       <span><b>04</b> Terima kembali &amp; periksa denda</span>
-    </div>
+    </div></details>
 
     {message && <p className="ls-flow-success" role="status">{message}</p>}
     {error && <p className="ls-flow-error" role="alert">{error}</p>}
@@ -184,8 +188,8 @@ export default function StaffMemberFlow({ user, focusLoanId, onRefresh, onOpenFi
         <div><span>ANGGOTA TERVERIFIKASI DI DATABASE</span>
           <h3>{lookup.member.display_name}</h3>
           <p>{memberQrValue(lookup.member.id)} · {lookup.member.email}</p></div>
-        <button type="button" onClick={()=>{setLookup(null);setSelectedLoanId(null);setMemberCode("");}}>
-          Ganti anggota</button>
+        <Button variant="outline" type="button" disabled={busy} onClick={()=>{setLookup(null);setSelectedLoanId(null);setMemberCode("");setRecentlyIssued(null);setReturnReceipt(null);setError("");setMessage("");setDamageNotes("");setLossNotes("");setReplacementIsbn("");setReplacementStore("");setReplacementReceipt("");setVerifiedOriginal(false);}}>
+          Ganti anggota</Button>
       </div>
       <div className="ls-flow-tabs" role="group" aria-label="Pilihan layanan perpustakaan">
         <button type="button" aria-pressed={step==="pinjam"} onClick={()=>setStep("pinjam")}>Proses pengajuan</button>
@@ -392,7 +396,7 @@ export default function StaffMemberFlow({ user, focusLoanId, onRefresh, onOpenFi
           {recent.filter(loan=>loan.status==="pending").slice(0,12).map(loan=><article key={loan.id}>
             <div><strong>{loan.title}</strong>
               <p>{loan.borrower} · {loan.test_duration_minutes===2?"2 menit (UJI LOKAL)":loan.duration_days+" hari"} · {statusLabel(loan)}</p></div>
-            <button type="button" disabled={busy} onClick={()=>void scanMember(memberQrValue(loan.user_id))}>Buka anggota</button>
+            <Button variant="outline" type="button" disabled={busy} onClick={async()=>{await scanMember(memberQrValue(loan.user_id));}}>Buka anggota</Button>
           </article>)}
         </div>}
     </section>

@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
+import { Button } from "../../components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card";
+import { Badge } from "../../components/ui/badge";
 import { api } from "../../shared/api";
 import type { User, View } from "../../shared/types";
 import {idr,localDate} from "../PeminjamanBuku/memberTypes";
@@ -24,7 +27,7 @@ type LoanBrief={id:number;title:string;borrower:string;status:string;due_at:numb
 type Overview={total:number;pending:number;active:number;overdue:number};
 type OwnerSnapshot={members:TeamMember[];loans:LoanBrief[];overview:Overview};
 
-export default function OwnerDashboardPage({ onGo, onAddBook, user }: { onGo: (view: View) => void; onAddBook: () => void; user: User }) {
+export default function OwnerDashboardPage({ onGo, onAddBook, user, section = "overview" }: { onGo: (view: View) => void; onAddBook: () => void; user: User; section?: "overview" | "approvals" | "incidents" }) {
   const [data, setData] = useState<OwnerSnapshot>({members:[],loans:[],overview:{total:0,pending:0,active:0,overdue:0}});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -47,7 +50,7 @@ export default function OwnerDashboardPage({ onGo, onAddBook, user }: { onGo: (v
     }
   }, []);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => { if(section === "overview") void refresh(); }, [refresh,section]);
 
   const owners = data.members.filter(member => member.role === "owner");
   const admins = data.members.filter(member => member.role === "admin");
@@ -55,107 +58,42 @@ export default function OwnerDashboardPage({ onGo, onAddBook, user }: { onGo: (v
 
   return (
     <section className="owner-dashboard" aria-label="Dashboard Owner">
-      <header className="owner-dashboard-header">
-        <div>
-          <span className="owner-dashboard-overline">LEMBARASMART / OWNER</span>
-          <h1>Pengelolaan perpustakaan.</h1>
-          <p>Atur koleksi dan lokasi buku, kelola tim, lalu pantau peminjaman lewat grafik Harian, Mingguan, Bulanan, dan Tahunan.</p>
-        </div>
-        <div className="owner-dashboard-header-actions">
-          <button type="button" className="owner-dashboard-reload" onClick={() => void refresh()} disabled={loading}>
-            {loading ? "Memuat..." : "Perbarui"}
-          </button>
-          <button type="button" className="owner-dashboard-primary" onClick={() => onGo("owner")}>
-            Kelola tim & akses
-          </button>
-        </div>
-      </header>
-
-      {error && <p className="owner-dashboard-error" role="alert">{error}</p>}
-
-      <LibraryWorkflowGuide role="owner" onGo={onGo} onAddBook={onAddBook} />
-
-      <div className="owner-dashboard-stat-grid" aria-label="Ringkasan akses pengguna">
-        <article><span>Total pengguna</span><strong>{loading ? "—" : data.members.length}</strong><small>Seluruh akun terdaftar</small></article>
-        <article><span>Owner</span><strong>{loading ? "—" : owners.length}</strong><small>Pemilik dengan akses penuh</small></article>
-        <article><span>Admin</span><strong>{loading ? "—" : admins.length}</strong><small>Petugas aktif</small></article>
-        <article><span>Anggota</span><strong>{loading ? "—" : members.length}</strong><small>Akun peminjam</small></article>
-      </div>
-
-      <OwnerAnalyticsPanel />
-      <StaffIncidentDesk user={user} onCirculation={() => onGo("loans")} />
-      <OwnerBookApprovals onApproved={() => void refresh()} />
-
-      <div className="owner-dashboard-columns">
-        <section className="owner-dashboard-card" aria-labelledby="owner-dashboard-admins">
-          <header className="owner-dashboard-card-head">
-            <div><small>TIM PERPUSTAKAAN</small><h2 id="owner-dashboard-admins">Admin terdaftar</h2></div>
-            <button type="button" onClick={() => onGo("owner")}>Atur akses</button>
-          </header>
-          {loading ? <p className="owner-dashboard-empty">Memuat daftar petugas...</p> :
-            admins.length === 0 ? <p className="owner-dashboard-empty">Belum ada Admin. Undang petugas melalui Tim & Akses.</p> :
-              <div className="owner-dashboard-team">
-                {admins.slice(0, 6).map(admin => (
-                  <div className="owner-dashboard-team-row" key={admin.id}>
-                    <span className="owner-dashboard-avatar" aria-hidden="true">{admin.display_name.charAt(0).toUpperCase()}</span>
-                    <div><strong>{admin.display_name}</strong><small>{admin.email}</small></div>
-                    <span className="owner-dashboard-role">Admin</span>
-                  </div>
-                ))}
-              </div>}
-          {admins.length > 6 && <p className="owner-dashboard-note">Tampilkan seluruh Admin dari halaman Tim & Akses.</p>}
-        </section>
-
-        <aside className="owner-dashboard-card owner-dashboard-tools" aria-labelledby="owner-dashboard-tools">
-          <header className="owner-dashboard-card-head">
-            <div><small>HAK AKSES</small><h2 id="owner-dashboard-tools">Tindakan Owner</h2></div>
-          </header>
-          <button type="button" onClick={() => onGo("owner")}>
-            <strong>Undang Owner</strong><small>Kirim link email dengan konfirmasi keamanan</small>
-          </button>
-          <button type="button" onClick={() => onGo("owner")}>
-            <strong>Undang atau cabut Admin</strong><small>Kelola undangan dan izin petugas</small>
-          </button>
-          <button type="button" onClick={() => onGo("owner")}>
-            <strong>Periksa semua anggota</strong><small>Daftar akun dan status peran</small>
-          </button>
-          <button type="button" onClick={() => onGo("fines")}>
-            <strong>Denda & Pembayaran</strong><small>Tagihan, laporan pembayaran dan verifikasi mutasi</small>
-          </button>
-          <button type="button" onClick={() => onGo("qris-settings")}>
-            <strong>Pengaturan QRIS Statis</strong><small>Unggah gambar QRIS Merchant dan lihat mode uji nominal</small>
-          </button>
-          <button type="button" onClick={() => onGo("racks")}>
-            <strong>Rak fisik & eksemplar</strong><small>Lokasi dan ketersediaan buku di setiap rak</small>
-          </button>
-          <button type="button" onClick={() => onGo("favorites")}>
-            <strong>Rak Digital Saya</strong><small>Daftar favorit milik akun Owner ini</small>
-          </button>
-        </aside>
-      </div>
-
-      <section className="owner-dashboard-operations" aria-labelledby="owner-dashboard-activity">
-        <header>
-          <div><span>AKTIVITAS</span><h2 id="owner-dashboard-activity">Status peminjaman saat ini</h2></div>
-          <button type="button" onClick={() => onGo("loans")}>Pantau semua transaksi</button>
+      {section === "overview" && <>
+        <header className="owner-dashboard-header">
+          <div><h1>Dashboard Owner</h1><p>Pantau koleksi, peminjaman, tim dan keputusan yang memerlukan persetujuan.</p></div>
+          <div className="flex flex-wrap gap-2"><Button variant="outline" onClick={()=>void refresh()} disabled={loading}>{loading?"Memuat...":"Perbarui"}</Button><Button onClick={onAddBook}>Tambah buku</Button></div>
         </header>
-        <div className="owner-dashboard-operational-numbers">
-          <p><strong>{loading ? "—" : data.overview.pending}</strong><span>Pengajuan menunggu</span></p>
-          <p><strong>{loading ? "—" : data.overview.active}</strong><span>Pinjaman berjalan</span></p>
-          <p><strong>{loading ? "—" : data.overview.overdue}</strong><span>Lewat jatuh tempo</span></p>
+        {error && <p className="owner-dashboard-error" role="alert">{error}</p>}
+        <Card className="ls-dashboard-summary" aria-label="Ringkasan operasional">
+          {[
+            ["Anggota",members.length],["Pengajuan menunggu",data.overview.pending],
+            ["Pinjaman aktif",data.overview.active],["Terlambat",data.overview.overdue]
+          ].map(([label,value])=><div key={label}><small>{label}</small><strong>{loading?"—":value}</strong></div>)}
+        </Card>
+        <div className="ls-dashboard-quick">
+          <Button onClick={()=>onGo("owner-approvals")}>Tinjau persetujuan</Button>
+          <Button variant="outline" onClick={()=>onGo("owner-reports")}>Grafik Peminjaman</Button>
+          <Button variant="outline" onClick={()=>onGo("loans")}>Pantau Pinjaman</Button>
         </div>
-        <div className="owner-dashboard-loan-preview">
-          <h3>Transaksi anggota terbaru</h3>
-          {loading?<p className="owner-dashboard-empty">Memuat transaksi...</p>:
-            data.loans.length===0?<p className="owner-dashboard-empty">Belum ada transaksi.</p>:
-            data.loans.slice(0,5).map(loan=><div key={loan.id} className="owner-dashboard-loan-row">
-              <div><strong>{loan.title}</strong>
-                <small>{loan.borrower} · Transaksi #{loan.id} · {loan.copy_code??"Belum diserahkan"}</small>
-                <small>Tenggat: {localDate(loan.due_at)}{loan.rack_code?" · Rak "+loan.rack_code:""}</small></div>
-              <span>{loan.balance_idr>0?"Tagihan "+idr(loan.balance_idr):loan.status==="pending"?"Menunggu":loan.status==="active"?"Dipinjam":"Selesai"}</span>
-            </div>)}
+        <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          <Card><CardHeader><CardTitle>Transaksi anggota terbaru</CardTitle></CardHeader><CardContent>
+            {loading?<p className="text-sm text-muted-foreground">Memuat transaksi...</p>:error?<p className="text-sm">Data belum tersedia.</p>:data.loans.length===0?<p className="text-sm text-muted-foreground">Belum ada transaksi.</p>:
+              <div className="divide-y divide-border">{data.loans.slice(0,5).map(loan=><div key={loan.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+                <div className="min-w-0"><strong className="block text-sm">{loan.title}</strong><small className="block text-muted-foreground">{loan.borrower} · #{loan.id} · {loan.copy_code??"Belum diserahkan"}</small><small className="text-muted-foreground">Tenggat: {localDate(loan.due_at)}{loan.rack_code?" · Rak "+loan.rack_code:""}</small></div>
+                <Badge variant={loan.balance_idr>0?"destructive":"secondary"}>{loan.balance_idr>0?"Tagihan "+idr(loan.balance_idr):loan.status==="pending"?"Menunggu":loan.status==="active"?"Dipinjam":loan.status==="returned"?"Dikembalikan":loan.status}</Badge>
+              </div>)}</div>}
+            <Button variant="outline" className="mt-3" onClick={()=>onGo("loans")}>Seluruh transaksi</Button>
+          </CardContent></Card>
+          <Card><CardHeader><CardTitle>Tim & Akses</CardTitle><p className="m-0 text-sm text-muted-foreground">{loading?"—":owners.length} Owner · {loading?"—":admins.length} Admin</p></CardHeader><CardContent>
+            {loading?<p className="text-sm text-muted-foreground">Memuat tim...</p>:admins.length===0?<p className="text-sm text-muted-foreground">Belum ada Admin.</p>:<div className="divide-y divide-border">{admins.slice(0,4).map(admin=><div key={admin.id} className="py-2"><strong className="block text-sm">{admin.display_name}</strong><small className="break-all text-muted-foreground">{admin.email}</small></div>)}</div>}
+            <div className="grid gap-2 mt-3"><Button variant="outline" onClick={()=>onGo("owner")}>Kelola tim & akses</Button><Button variant="outline" onClick={()=>onGo("owner")}>Undang Owner atau Admin</Button><Button variant="outline" onClick={()=>onGo("incidents")}>Kasus buku</Button><Button variant="outline" onClick={()=>onGo("qris-settings")}>Pengaturan QRIS Statis</Button></div>
+          </CardContent></Card>
         </div>
-      </section>
+        <details className="ls-workflow-help"><summary>Ringkasan grafik peminjaman</summary><OwnerAnalyticsPanel /></details>
+        <details className="ls-workflow-help"><summary>Panduan alur koleksi</summary><LibraryWorkflowGuide role="owner" onGo={onGo} onAddBook={onAddBook} /></details>
+      </>}
+      {section==="approvals" && <div className="ls-workspace-panel"><h1>Persetujuan buku</h1><p>Periksa pengajuan judul, perubahan data atau laporan kerusakan dari Admin.</p><OwnerBookApprovals onApproved={()=>{void refresh();}} /></div>}
+      {section==="incidents" && <div className="ls-workspace-panel"><h1>Kasus buku</h1><p>Pantau denda, kerusakan, kehilangan dan penyelesaian transaksi.</p><StaffIncidentDesk user={user} onCirculation={()=>onGo("loans")}/></div>}
     </section>
   );
 }

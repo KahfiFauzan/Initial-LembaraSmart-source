@@ -1,4 +1,5 @@
 import {useCallback, useEffect, useState} from "react";
+import { Button } from "../../components/ui/button";
 import type {User} from "../../shared/types";
 import {isStaff} from "../../shared/types";
 import {api} from "../../shared/api";
@@ -42,9 +43,9 @@ export default function FinesPage({user,onCirculation,onQrisSettings}:{
         {staff&&<button type="button" onClick={onCirculation}>{user.role==="owner"?"Pantau Peminjaman":"Layanan Peminjaman"}</button>}
         {user.role==="owner"&&<button className="ls-fines-page-main-action" type="button"
           onClick={onQrisSettings}>Pengaturan QRIS Statis</button>}
-        <button type="button" disabled={loading} onClick={()=>void load()}>
+        <Button variant="outline" type="button" disabled={loading} onClick={()=>void load()}>
           {loading?"Memuat...":"Perbarui Data"}
-        </button>
+        </Button>
       </div>
     </header>
     {error&&<p className="ls-flow-error" role="alert">{error}</p>}
