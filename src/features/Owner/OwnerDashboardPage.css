@@ -1,22 +1,22 @@
-.owner-dashboard{padding:30px 0 65px;color:var(--ls-navy)}
+.owner-dashboard{padding:28px 0 40px;color:var(--ls-navy)}
 .owner-dashboard-header{display:flex;justify-content:space-between;align-items:end;gap:24px;margin-bottom:24px}
 .owner-dashboard-overline,.owner-dashboard-card-head small,.owner-dashboard-operations header span{color:var(--ls-blue);font-weight:800;font-size:10px;letter-spacing:.14em}
-.owner-dashboard-header h1{font:400 clamp(35px,4.4vw,54px)/1.08 "Instrument Serif",Georgia,serif;letter-spacing:-.025em;margin:12px 0}
+.owner-dashboard-header h1{font:650 28px/1.25 "DM Sans",sans-serif;letter-spacing:-.03em;margin:0 0 6px}
 .owner-dashboard-header p{color:var(--ls-muted);max-width:610px;font-size:13px;line-height:1.75;margin:0}
 .owner-dashboard-header-actions{display:flex;gap:9px;flex-wrap:wrap}
 .owner-dashboard button{transition:border-color .15s ease,background .15s ease}
 .owner-dashboard-reload,.owner-dashboard-card-head button,.owner-dashboard-operations header button{background:var(--ls-paper);border:1px solid var(--ls-border);border-radius:7px;padding:11px 14px;color:var(--ls-navy);font-size:11px;font-weight:750}
 .owner-dashboard-primary{background:var(--ls-brand-navy);color:#fff;border:1px solid var(--ls-brand-navy);border-radius:7px;padding:11px 17px;font-size:11px;font-weight:750}
 .owner-dashboard button:hover{border-color:var(--ls-blue)}
-.owner-dashboard-stat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
-.owner-dashboard-stat-grid article{display:flex;flex-direction:column;gap:9px;padding:22px;background:var(--ls-paper);border:1px solid var(--ls-border);border-radius:9px}
+.owner-dashboard-stat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:0 0 24px;border-block:1px solid var(--ls-border)}
+.owner-dashboard-stat-grid article{display:flex;flex-direction:column;gap:5px;padding:16px;border-right:1px solid var(--ls-border);min-width:0}
 .owner-dashboard-stat-grid article span{color:var(--ls-muted);font-size:11px;font-weight:700}
-.owner-dashboard-stat-grid article strong{font:400 43px/1 "Instrument Serif",Georgia,serif;color:var(--ls-navy)}
+.owner-dashboard-stat-grid article strong{font:600 28px/1.2 "DM Sans",sans-serif;letter-spacing:-.025em;font-variant-numeric:tabular-nums}
 .owner-dashboard-stat-grid article small{font-size:10px;color:var(--ls-muted);line-height:1.55}
 .owner-dashboard-columns{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(270px,1fr);gap:16px}
-.owner-dashboard-card,.owner-dashboard-operations{background:var(--ls-paper);border:1px solid var(--ls-border);border-radius:10px;padding:23px;min-width:0}
+.owner-dashboard-card,.owner-dashboard-operations{background:var(--ls-paper);border:1px solid var(--ls-border);border-radius:7px;padding:18px;min-width:0}
 .owner-dashboard-card-head,.owner-dashboard-operations header{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:20px}
-.owner-dashboard-card-head h2,.owner-dashboard-operations header h2{font:400 28px "Instrument Serif",Georgia,serif;margin:6px 0 0;color:var(--ls-navy)}
+.owner-dashboard-card-head h2,.owner-dashboard-operations header h2{font:600 17px/1.4 "DM Sans",sans-serif;margin:6px 0 0;color:var(--ls-navy)}
 .owner-dashboard-team-row{display:flex;align-items:center;gap:11px;padding:14px 0;border-top:1px solid var(--ls-border)}
 .owner-dashboard-team-row>div{flex:1;min-width:0}
 .owner-dashboard-team-row strong{display:block;font-size:12px;overflow-wrap:anywhere}
@@ -28,8 +28,8 @@
 .owner-dashboard-tools>button small{font-size:10px;line-height:1.6;color:var(--ls-muted)}
 .owner-dashboard-operations{margin-top:16px}
 .owner-dashboard-operational-numbers{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-.owner-dashboard-operational-numbers p{display:flex;flex-direction:column;gap:7px;margin:0;padding:15px;background:var(--ls-panel);border:1px solid var(--ls-border);border-radius:8px}
-.owner-dashboard-operational-numbers strong{font:400 36px/1 "Instrument Serif",Georgia,serif}
+.owner-dashboard-operational-numbers p{display:flex;flex-direction:column;gap:4px;margin:0;padding:10px 12px;border-left:1px solid var(--ls-border)}
+.owner-dashboard-operational-numbers strong{font:600 24px/1.2 "DM Sans",sans-serif}
 .owner-dashboard-operational-numbers span{font-size:11px;line-height:1.4;color:var(--ls-muted)}
 .owner-dashboard-empty,.owner-dashboard-note{font-size:12px;color:var(--ls-muted);line-height:1.7}
 .owner-dashboard-error{border:1px solid var(--ls-danger);color:var(--ls-danger);border-radius:8px;padding:12px;font-size:12px}
@@ -43,3 +43,6 @@
 .owner-dashboard-loan-row small{color:var(--ls-muted);font-size:10px;line-height:1.6;overflow-wrap:anywhere}
 .owner-dashboard-loan-row>span{flex:none;text-align:right;font-size:11px;font-weight:700;color:var(--ls-blue)}
 @media(max-width:600px){.owner-dashboard-loan-row{align-items:flex-start;flex-direction:column}.owner-dashboard-loan-row>span{text-align:left}}
+
+.owner-dashboard-stat-grid article:last-child{border-right:0}.owner-dashboard-stat-grid article:first-child{padding-left:0}.owner-dashboard-stat-grid article small,.owner-dashboard-stat-grid article span{font-size:12px;line-height:1.5}.owner-dashboard-stat-grid article strong{margin:3px 0}.owner-dashboard .owner-dashboard-tools>button{border:0;border-bottom:1px solid var(--ls-border);background:none;border-radius:0;margin:0;padding:11px 0;gap:4px}.owner-dashboard .owner-dashboard-tools>button:hover{color:var(--ls-blue)}.ls-dashboard-guide{margin-top:24px;border-top:1px solid var(--ls-border);padding-top:16px}.ls-dashboard-guide>summary{font-size:13px;font-weight:600;color:var(--ls-muted);cursor:pointer}.ls-admin-header-actions{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:660px){.owner-dashboard-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.owner-dashboard-stat-grid article{padding:12px}.owner-dashboard-stat-grid article:nth-child(2){border-right:0}.owner-dashboard-stat-grid article:nth-child(-n+2){border-bottom:1px solid var(--ls-border)}.owner-dashboard-stat-grid article:nth-child(odd){padding-left:0}.owner-dashboard-header h1{font-size:25px}}

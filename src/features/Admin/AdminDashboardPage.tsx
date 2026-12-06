@@ -49,26 +49,24 @@ export default function AdminDashboardPage({ onGo, user }: { onGo: (view: View) 
     <section className="admin-dashboard" aria-label="Dashboard Admin">
       <header className="admin-dashboard-header">
         <div>
-          <span className="admin-dashboard-overline">LEMBARASMART / ADMIN</span>
-          <h1>Aktivitas perpustakaan.</h1>
-          <p>Ajukan judul baru untuk disetujui Owner, tempatkan buku di rak, lalu proses peminjaman dan pengembalian.</p>
+          <h1>Dashboard Admin</h1>
+          <p>Antrean layanan, pengembalian, dan inventaris.</p>
         </div>
-        <button type="button" className="admin-dashboard-reload" onClick={() => void refresh()} disabled={loading}>
+        <div className="ls-admin-header-actions"><button type="button" className="admin-dashboard-reload" onClick={() => void refresh()} disabled={loading}>
           {loading ? "Memuat..." : "Perbarui data"}
-        </button>
+        </button><button className="button button-primary" type="button" onClick={()=>onGo("loans")}>Buka layanan</button></div>
       </header>
 
       {error && <p role="alert" className="admin-dashboard-error">{error}</p>}
 
-      <LibraryWorkflowGuide role="admin" onGo={onGo} onAddBook={openBookRequest} />
 
       <div className="admin-dashboard-metrics" aria-label="Ringkasan peminjaman">
         <article className="admin-dashboard-highlight">
-          <small>Menunggu petugas</small><strong>{loading ? "—" : pending.length}</strong><span>Pengajuan belum diproses</span>
+          <small>Menunggu petugas</small><strong>{loading || error ? "—" : pending.length}</strong><span>Pengajuan belum diproses</span>
         </article>
-        <article><small>Dipinjam</small><strong>{loading ? "—" : active.length}</strong><span>Pinjaman aktif</span></article>
-        <article><small>Terlambat</small><strong>{loading ? "—" : overdue.length}</strong><span>Perlu tindak lanjut</span></article>
-        <article><small>Judul tersedia</small><strong>{loading ? "—" : availableBooks.length}</strong><span>Siap dipinjam anggota</span></article>
+        <article><small>Dipinjam</small><strong>{loading || error ? "—" : active.length}</strong><span>Pinjaman aktif</span></article>
+        <article><small>Terlambat</small><strong>{loading || error ? "—" : overdue.length}</strong><span>Perlu tindak lanjut</span></article>
+        <article><small>Judul tersedia</small><strong>{loading || error ? "—" : availableBooks.length}</strong><span>Siap dipinjam anggota</span></article>
       </div>
 
 
@@ -76,7 +74,7 @@ export default function AdminDashboardPage({ onGo, user }: { onGo: (view: View) 
       <div className="admin-dashboard-layout">
         <section className="admin-dashboard-panel" aria-labelledby="admin-dashboard-queue">
           <header className="admin-dashboard-panel-header">
-            <div><span>ANTREAN PETUGAS</span><h2 id="admin-dashboard-queue">Perlu ditindaklanjuti</h2></div>
+            <div><h2 id="admin-dashboard-queue">Perlu ditindaklanjuti</h2></div>
             <button type="button" onClick={() => onGo("loans")}>Buka layanan</button>
           </header>
           {loading ? <p className="admin-dashboard-empty">Memuat antrean...</p> :
@@ -99,7 +97,7 @@ export default function AdminDashboardPage({ onGo, user }: { onGo: (view: View) 
 
         <aside className="admin-dashboard-panel admin-dashboard-actions" aria-labelledby="admin-dashboard-actions">
           <header className="admin-dashboard-panel-header">
-            <div><span>MENU PETUGAS</span><h2 id="admin-dashboard-actions">Pekerjaan Admin</h2></div>
+            <div><h2 id="admin-dashboard-actions">Pekerjaan Admin</h2></div>
           </header>
           <button type="button" onClick={() => onGo("loans")}><strong>Layanan Peminjaman</strong><small>Proses pengajuan anggota, serah-terima, dan pengembalian</small></button>
           <button type="button" onClick={() => onGo("catalog")}><strong>Lihat koleksi</strong><small>Periksa judul dan ketersediaan tanpa mengubah data induk</small></button>
@@ -114,11 +112,14 @@ export default function AdminDashboardPage({ onGo, user }: { onGo: (view: View) 
 
 
       <section className="admin-dashboard-inventory" aria-labelledby="admin-dashboard-books">
-        <div><span>INVENTARIS</span><h2 id="admin-dashboard-books">Ketersediaan koleksi</h2></div>
-        <p><strong>{loading ? "—" : currentBooks.length}</strong> judul aktif <span>·</span>
-          <strong>{loading ? "—" : availableBooks.length}</strong> judul tersedia</p>
+        <div><h2 id="admin-dashboard-books">Ketersediaan koleksi</h2></div>
+        <p><strong>{loading || error ? "—" : currentBooks.length}</strong> judul aktif <span>·</span>
+          <strong>{loading || error ? "—" : availableBooks.length}</strong> judul tersedia</p>
         <button type="button" onClick={() => onGo("catalog")}>Buka katalog</button>
       </section>
+      <details className="ls-dashboard-guide"><summary>Panduan alur koleksi</summary>
+      <LibraryWorkflowGuide role="admin" onGo={onGo} onAddBook={openBookRequest} />
+      </details>
     </section>
   );
 }

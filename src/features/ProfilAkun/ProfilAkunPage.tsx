@@ -83,8 +83,7 @@ export default function ProfilAkunPage({ user, onUserUpdated, onPasswordChanged,
     <section className="ls-profile-page" aria-labelledby="ls-profile-title">
       <div className="ls-profile-heading">
         <div>
-          <span className="ls-profile-eyebrow">AKUN / PENGATURAN PROFIL</span>
-          <h1 id="ls-profile-title">Profil saya.</h1>
+          <h1 id="ls-profile-title">Profil & keamanan</h1>
           <p>Perbarui nama yang tampil di perpustakaan dan kelola keamanan akunmu.</p>
         </div>
         <button type="button" className="ls-profile-back" onClick={onBack}>Kembali <ArrowIcon direction="right" size={16}/></button>
@@ -97,8 +96,7 @@ export default function ProfilAkunPage({ user, onUserUpdated, onPasswordChanged,
         <div className="ls-profile-main">
           <section className="ls-profile-card" aria-labelledby="ls-profile-data">
             <div className="ls-profile-card-head">
-              <span className="ls-profile-card-no">01 / INFORMASI AKUN</span>
-              <h2 id="ls-profile-data">Identitas anggota</h2>
+              <h2 id="ls-profile-data">Informasi akun</h2>
               <p>Nama ini digunakan dalam profil, notifikasi, dan data peminjaman.</p>
             </div>
             <form className="ls-profile-form" onSubmit={event => void saveProfile(event)}>
@@ -119,7 +117,6 @@ export default function ProfilAkunPage({ user, onUserUpdated, onPasswordChanged,
 
           <section className="ls-profile-card" aria-labelledby="ls-profile-security">
             <div className="ls-profile-card-head">
-              <span className="ls-profile-card-no">02 / KEAMANAN</span>
               <h2 id="ls-profile-security">Password & pemulihan</h2>
               {googleLinked && <p className="ls-profile-google-note">Google terhubung dengan akun ini. Password Google dikelola oleh Google, sedangkan password LembaraSmart adalah password terpisah.</p>}
             </div>
@@ -169,13 +166,12 @@ export default function ProfilAkunPage({ user, onUserUpdated, onPasswordChanged,
 
         <aside className="ls-profile-side" aria-label="Kartu keanggotaan">
           <div className="ls-profile-member">
-            <span className="ls-profile-member-top">LEMBARASMART <span>MEMBER / CARD</span></span>
+            <span className="ls-profile-member-top">LEMBARASMART <span>Akun</span></span>
             <div className="ls-profile-member-avatar">{user.display_name.trim().charAt(0).toUpperCase()}</div>
             <strong>{user.display_name}</strong>
             <span className="ls-profile-member-email">{user.email}</span>
-            <div className="ls-profile-member-bottom"><span>ID ANGGOTA <b>LS-{String(user.id).padStart(5,"0")}</b></span><span>{user.role === "owner" ? "OWNER" : user.role === "admin" ? "ADMIN" : "ANGGOTA"}</span></div>
+            <div className="ls-profile-member-bottom"><span>ID AKUN <b>LS-{String(user.id).padStart(5,"0")}</b></span><span>{user.role === "owner" ? "OWNER" : user.role === "admin" ? "ADMIN" : "ANGGOTA"}</span></div>
           </div>
-          {user.role==="user"&&<div className="ls-profile-aside-note"><span>BUKU MENUNGGU UNTUK DIBACA</span><p>Buka koleksi, temukan cerita baru, dan pinjam buku sesuai minatmu.</p></div>}
         </aside>
       </div>
     </section>

@@ -42,8 +42,10 @@ try{
   const payments=read("worker/library-payments.ts");
   const admin=read("src/features/Admin/AdminDashboardPage.tsx");
   const owner=read("src/features/Owner/OwnerDashboardPage.tsx");
-  assert.match(admin,/<StaffIncidentDesk user=\{user\}/);
-  assert.match(owner,/<StaffIncidentDesk user=\{user\}/);
+  const pages=read("src/app/AppPages.tsx");
+  assert.match(admin,/onGo\("incidents"\)/);
+  assert.match(owner,/onGo\("incidents"\)/);
+  assert.match(pages,/view === "incidents" && user && isStaff\(user.role\)[^\n]+<StaffIncidentDesk user=\{user\}/);
   assert.match(panel,/<StaffPresetQris tab=\{tab\}\/>/);
   assert.match(panel,/<StaffCaseQris loanId=\{item\.id\} category="denda"\/>/);
   assert.match(panel,/<StaffCaseQris loanId=\{item\.loan_id\} category="rusak"\/>/);

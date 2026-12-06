@@ -1,6 +1,5 @@
 /** Page composition. Each screen owns its own UI in src/features/. */
 import { isStaff, staffDashboardView } from "../shared/types";
-import LibraryHero from "../components/layout/LibraryHero";
 import LoginAuth from "../features/LoginAuth/LoginAuth";
 import KatalogBukuPage from "../features/KatalogBuku/KatalogBukuPage";
 import DetailBuku from "../features/KatalogBuku/DetailBuku";
@@ -137,7 +136,6 @@ export default function AppPages({ state, loginAuthActions, manajemenBukuActions
             setMessage("Akun pribadi berhasil dibuat. Silakan login dengan email dan password baru; akun dummy tetap tersedia di localhost.");
           }} />
         ) : (<>
-        {!authMode&&!forgotOpen&&(view === "admin" || view === "owner" || view === "loans" || view === "racks") && <LibraryHero view={view} count={catalog.length} role={user?.role} />}
 
         {message && (
           <div

@@ -1,3 +1,4 @@
+import {useState,useMemo} from "react";
 import type {ChangeEvent,Dispatch,FormEvent,SetStateAction} from "react";
 import BookCover from "../../components/books/BookCover";
 import type {Book,BookForm} from "../../shared/types";
@@ -17,21 +18,24 @@ type Props={adminBooks:Book[];busy:boolean;uploadingId:number|null;
  onOpenRacks:()=>void;
 };
 export default function ManajemenBukuPage({adminBooks,busy,uploadingId,formOpen,setFormOpen,editId,bookForm,setBookForm,newCover,setNewCover,preview,setError,startAdd,startEdit,saveBook,changeArchive,changeExistingCover,onOpenRacks}:Props){
+ const [query,setQuery]=useState("");
+ const [status,setStatus]=useState<"all"|"active"|"archived">("all");
+ const [page,setPage]=useState(1);
+ const filtered=useMemo(()=>adminBooks.filter(book=>(status==="all"||(status==="active"?!book.archived_at:!!book.archived_at))&&`${book.title} ${book.author} ${book.isbn} ${book.category}`.toLocaleLowerCase("id-ID").includes(query.trim().toLocaleLowerCase("id-ID"))),[adminBooks,status,query]);
+ const pages=Math.max(1,Math.ceil(filtered.length/12));
+ const currentPage=Math.min(page,pages);
+ const selectedBook=adminBooks.find(book=>book.id===editId);
  return (
-<section className="section">
+<section className="section ls-management-modern">
               <div className="section-head">
                 <div>
-                  <span className="eyebrow light">
-                    OWNER / KOLEKSI
-                  </span>
 
                   <h2>
                     Manajemen Buku
                   </h2>
 
                   <p>
-                    Tambahkan judul dan stok buku di sini. Admin hanya mengajukan perubahan.
-                    Setelah tersimpan, buka Rak Fisik untuk menentukan lokasi setiap eksemplar.
+                    Kelola judul, stok, harga penggantian, dan sampul buku.
                   </p>
                 </div>
 
@@ -59,7 +63,7 @@ export default function ManajemenBukuPage({adminBooks,busy,uploadingId,formOpen,
                         ? `Edit Buku #${editId}`
                         : "Tambah Buku Baru"}
                     </h3>
-                    <p className="ls-book-management-caption">Judul + ISBN masuk ke katalog. Rak fisik tidak dibuat di formulir buku.</p>
+                    <p className="ls-book-management-caption">Setelah disimpan, atur lokasi eksemplar melalui Rak Fisik.</p>
 
                     <button
                       className="button button-ghost"
@@ -73,6 +77,42 @@ export default function ManajemenBukuPage({adminBooks,busy,uploadingId,formOpen,
                     </button>
                   </div>
 
+                  <div className="ls-management-cover-field">
+                    <div className="ls-management-cover-preview">{preview?<img src={preview} alt="Preview sampul"/>:selectedBook?<BookCover book={selectedBook}/>:<span>Belum ada foto sampul</span>}</div>
+                    <div className="ls-management-cover-control">                  <label>
+                    Foto Sampul
+                    (opsional, maks. 2 MB)
+
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      onChange={(event) => {
+                        const file =
+                          event.target.files?.[0] ||
+                          null;
+
+                        if (!file) {
+                          setNewCover(null);
+                          return;
+                        }
+
+                        const issue =
+                          validateFile(file);
+
+                        if (issue) {
+                          setError(issue);
+                          event.target.value = "";
+                          return;
+                        }
+
+                        setError("");
+                        setNewCover(file);
+                      }}
+                    />
+                  </label>
+
+ {newCover&&<p className="ls-book-management-caption">{newCover.name} <button type="button" className="ls-management-text-button" onClick={()=>setNewCover(null)}>Hapus pilihan</button></p>}</div>
+                  </div>
                   <label>
                     Judul Buku
 
@@ -204,61 +244,6 @@ export default function ManajemenBukuPage({adminBooks,busy,uploadingId,formOpen,
                     <small>{bookForm.synopsis.length}/3000 karakter</small>
                   </label>
 
-                  <label>
-                    Foto Sampul
-                    (opsional, maks. 2 MB)
-
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      onChange={(event) => {
-                        const file =
-                          event.target.files?.[0] ||
-                          null;
-
-                        if (!file) {
-                          setNewCover(null);
-                          return;
-                        }
-
-                        const issue =
-                          validateFile(file);
-
-                        if (issue) {
-                          setError(issue);
-                          event.target.value = "";
-                          return;
-                        }
-
-                        setError("");
-                        setNewCover(file);
-                      }}
-                    />
-                  </label>
-
-                  {preview && (
-                    <div className="preview">
-                      <img
-                        src={preview}
-                        alt="Preview sampul"
-                      />
-
-                      <span>
-                        {newCover?.name}
-                      </span>
-
-                      <button
-                        className="button button-ghost"
-                        type="button"
-                        onClick={() =>
-                          setNewCover(null)
-                        }
-                      >
-                        Hapus pilihan
-                      </button>
-                    </div>
-                  )}
-
                   <div className="form-actions">
                     <button
                       className="button button-ghost"
@@ -282,17 +267,12 @@ export default function ManajemenBukuPage({adminBooks,busy,uploadingId,formOpen,
                 </form>
               )}
 
-              <div className="ls-book-management-next">
-                <strong>Setelah buku disimpan, apa berikutnya?</strong>
-                <p>Buka <b>Rak Fisik</b> → <b>Penempatan eksemplar</b> → pilih judul
-                  → tentukan rak pada setiap kode buku. Katalog berisi judul,
-                  sedangkan rak menyimpan lokasi fisiknya.</p>
-                <button type="button" onClick={onOpenRacks}>Lanjut ke Rak Fisik</button>
-              </div>
 
               {/* DAFTAR BUKU ADMIN */}
+              <div className="ls-management-list-heading"><div><strong>Koleksi buku</strong><span>{filtered.length} dari {adminBooks.length} judul</span></div><div className="ls-management-filters"><input aria-label="Cari buku" type="search" placeholder="Cari judul, penulis, ISBN..." value={query} onChange={e=>{setQuery(e.target.value);setPage(1);}}/><select aria-label="Status buku" value={status} onChange={e=>{setStatus(e.target.value as typeof status);setPage(1);}}><option value="all">Semua status</option><option value="active">Aktif</option><option value="archived">Arsip</option></select></div></div>
               <div className="admin-list">
-                {adminBooks.map((book) => (
+                {filtered.length===0&&<p className="ls-management-empty">Tidak ada buku yang cocok.</p>}
+                {filtered.slice((currentPage-1)*12,currentPage*12).map((book) => (
                   <div
                     className="admin-row"
                     key={book.id}
@@ -302,9 +282,7 @@ export default function ManajemenBukuPage({adminBooks,busy,uploadingId,formOpen,
                     </div>
 
                     <div className="admin-details">
-                      <h3>
-                        {book.title}
-                      </h3>
+                      <h3><button type="button" className="ls-management-title" disabled={busy} onClick={()=>{startEdit(book);window.scrollTo({top:0,behavior:"smooth"});}}>{book.title}</button></h3>
 
                       <p>
                         {book.author}
@@ -384,6 +362,7 @@ export default function ManajemenBukuPage({adminBooks,busy,uploadingId,formOpen,
                   </div>
                 ))}
               </div>
+              {pages>1&&<div className="ls-management-pagination"><span>Halaman {currentPage} dari {pages}</span><button className="button button-ghost" type="button" disabled={currentPage<=1} onClick={()=>setPage(currentPage-1)}>Sebelumnya</button><button className="button button-ghost" type="button" disabled={currentPage>=pages} onClick={()=>setPage(currentPage+1)}>Berikutnya</button></div>}
             </section>
  );
 }

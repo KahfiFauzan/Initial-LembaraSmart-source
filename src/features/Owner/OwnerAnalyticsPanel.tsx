@@ -60,14 +60,16 @@ const localTimestamp = (value: string) => {
 };
 
 function BorrowingChart({ series, period }: { series: Bucket[]; period: Period }) {
-  const max = Math.max(1, ...series.map(item => item.count));
+  const peak = Math.max(0, ...series.map(item => item.count));
+  const step = Math.max(1, Math.ceil(peak/4));
+  const max = step*4;
   const plotX = 42, plotY = 25, plotH = 140, width = 818;
   const each = width / Math.max(series.length,1);
   const barW = Math.min(48,each * 0.62);
   return <figure className="owner-analytics-plot">
     <svg viewBox="0 0 900 224" role="img"
       aria-label={`Grafik jumlah buku yang diserahkan dalam ${MODES.find(mode => mode.key === period)?.description}. ${series.map(x => dateLabel(x.key,period) + ": " + x.count).join(", ")}`}>
-      {[0,0.5,1].map(tick => {
+      {[0,.25,.5,.75,1].map(tick => {
         const y = plotY + plotH - tick * plotH;
         return <g key={tick}>
           <line x1={plotX} y1={y} x2={890} y2={y} stroke="var(--ls-border)" strokeWidth="1" />
@@ -81,7 +83,7 @@ function BorrowingChart({ series, period }: { series: Bucket[]; period: Period }
         return <g key={point.key}>
           <title>{dateLabel(point.key,period)}: {point.count} buku dipinjam</title>
           {point.count > 0 && <rect x={x} y={y} width={barW} height={Math.max(2,barHeight)}
-            rx="4" fill="var(--ls-brand-blue)" />}
+            rx="2" fill="var(--ls-blue)" />}
           <text x={x + barW / 2} y={Math.max(16,y - 7)} fontSize="11"
             textAnchor="middle" fill="var(--ls-navy)" fontWeight="700">{point.count || ""}</text>
           <text x={x + barW / 2} y={192} fill="var(--ls-muted)" fontSize={period === "daily" ? "12" : "10"}
@@ -128,8 +130,8 @@ export default function OwnerAnalyticsPanel() {
   return <section className="owner-analytics" id="owner-statistik" aria-labelledby="owner-analytics-heading">
     <header className="owner-analytics-heading">
       <div>
-        <span className="owner-analytics-kicker">LAPORAN KHUSUS OWNER</span>
-        <h2 id="owner-analytics-heading">Statistik peminjaman.</h2>
+        
+        <h2 id="owner-analytics-heading">Statistik peminjaman</h2>
         <p>Lihat tren, judul terpopuler, durasi peminjaman, dan buku yang baru masuk.</p>
       </div>
       <button type="button" className="owner-analytics-refresh" onClick={() => void load()} disabled={loading}>
@@ -137,18 +139,18 @@ export default function OwnerAnalyticsPanel() {
       </button>
     </header>
     {error && <p className="owner-analytics-alert" role="alert">{error}</p>}
-    {data && <>
+    {data && !error && <>
       <div className="owner-analytics-cards">
         {pairs.map(item => <article key={item.label}>
           <small>{item.label}</small>
           <strong>{qty(item.current)}</strong>
           <span>{compare(item.current,item.previous)}</span>
-          <em>{item.note}</em>
+          
         </article>)}
       </div>
       <div className="owner-analytics-card">
         <header className="owner-analytics-section-head">
-          <div><span>PERKEMBANGAN</span><h3>Grafik peminjaman</h3></div>
+          <div><h3>Grafik peminjaman</h3></div>
           <div className="owner-analytics-switch" role="group" aria-label="Pilih periode grafik">
             {MODES.map(mode => <button type="button" key={mode.key}
               aria-pressed={period===mode.key} onClick={() => setPeriod(mode.key)}>

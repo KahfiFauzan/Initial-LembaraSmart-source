@@ -55,29 +55,27 @@ export default function OwnerDashboardPage({ onGo, onAddBook, user }: { onGo: (v
     <section className="owner-dashboard" aria-label="Dashboard Owner">
       <header className="owner-dashboard-header">
         <div>
-          <span className="owner-dashboard-overline">LEMBARASMART / OWNER</span>
-          <h1>Pengelolaan perpustakaan.</h1>
-          <p>Atur koleksi dan lokasi buku, kelola tim, lalu pantau peminjaman lewat grafik Harian, Mingguan, Bulanan, dan Tahunan.</p>
+          <h1>Dashboard Owner</h1>
+          <p>Ringkasan koleksi, peminjaman, dan akses pengguna.</p>
         </div>
         <div className="owner-dashboard-header-actions">
           <button type="button" className="owner-dashboard-reload" onClick={() => void refresh()} disabled={loading}>
             {loading ? "Memuat..." : "Perbarui"}
           </button>
-          <button type="button" className="owner-dashboard-primary" onClick={() => onGo("owner")}>
-            Kelola tim & akses
+          <button type="button" className="owner-dashboard-primary" onClick={onAddBook}>
+            Tambah buku
           </button>
         </div>
       </header>
 
       {error && <p className="owner-dashboard-error" role="alert">{error}</p>}
 
-      <LibraryWorkflowGuide role="owner" onGo={onGo} onAddBook={onAddBook} />
 
       <div className="owner-dashboard-stat-grid" aria-label="Ringkasan akses pengguna">
-        <article><span>Total pengguna</span><strong>{loading ? "—" : data.members.length}</strong><small>Seluruh akun terdaftar</small></article>
-        <article><span>Owner</span><strong>{loading ? "—" : owners.length}</strong><small>Pemilik dengan akses penuh</small></article>
-        <article><span>Admin</span><strong>{loading ? "—" : admins.length}</strong><small>Petugas aktif</small></article>
-        <article><span>Anggota</span><strong>{loading ? "—" : members.length}</strong><small>Akun peminjam</small></article>
+        <article><span>Total pengguna</span><strong>{loading || error ? "—" : data.members.length}</strong><small>Seluruh akun terdaftar</small></article>
+        <article><span>Owner</span><strong>{loading || error ? "—" : owners.length}</strong><small>Pemilik dengan akses penuh</small></article>
+        <article><span>Admin</span><strong>{loading || error ? "—" : admins.length}</strong><small>Petugas aktif</small></article>
+        <article><span>Anggota</span><strong>{loading || error ? "—" : members.length}</strong><small>Akun peminjam</small></article>
       </div>
 
       <OwnerAnalyticsPanel />
@@ -87,7 +85,7 @@ export default function OwnerDashboardPage({ onGo, onAddBook, user }: { onGo: (v
       <div className="owner-dashboard-columns">
         <section className="owner-dashboard-card" aria-labelledby="owner-dashboard-admins">
           <header className="owner-dashboard-card-head">
-            <div><small>TIM PERPUSTAKAAN</small><h2 id="owner-dashboard-admins">Admin terdaftar</h2></div>
+            <div><h2 id="owner-dashboard-admins">Admin terdaftar</h2></div>
             <button type="button" onClick={() => onGo("owner")}>Atur akses</button>
           </header>
           {loading ? <p className="owner-dashboard-empty">Memuat daftar petugas...</p> :
@@ -106,7 +104,7 @@ export default function OwnerDashboardPage({ onGo, onAddBook, user }: { onGo: (v
 
         <aside className="owner-dashboard-card owner-dashboard-tools" aria-labelledby="owner-dashboard-tools">
           <header className="owner-dashboard-card-head">
-            <div><small>HAK AKSES</small><h2 id="owner-dashboard-tools">Tindakan Owner</h2></div>
+            <div><h2 id="owner-dashboard-tools">Tindakan Owner</h2></div>
           </header>
           <button type="button" onClick={() => onGo("owner")}>
             <strong>Undang Owner</strong><small>Kirim link email dengan konfirmasi keamanan</small>
@@ -136,13 +134,13 @@ export default function OwnerDashboardPage({ onGo, onAddBook, user }: { onGo: (v
 
       <section className="owner-dashboard-operations" aria-labelledby="owner-dashboard-activity">
         <header>
-          <div><span>AKTIVITAS</span><h2 id="owner-dashboard-activity">Status peminjaman saat ini</h2></div>
+          <div><h2 id="owner-dashboard-activity">Status peminjaman saat ini</h2></div>
           <button type="button" onClick={() => onGo("loans")}>Pantau semua transaksi</button>
         </header>
         <div className="owner-dashboard-operational-numbers">
-          <p><strong>{loading ? "—" : data.overview.pending}</strong><span>Pengajuan menunggu</span></p>
-          <p><strong>{loading ? "—" : data.overview.active}</strong><span>Pinjaman berjalan</span></p>
-          <p><strong>{loading ? "—" : data.overview.overdue}</strong><span>Lewat jatuh tempo</span></p>
+          <p><strong>{loading || error ? "—" : data.overview.pending}</strong><span>Pengajuan menunggu</span></p>
+          <p><strong>{loading || error ? "—" : data.overview.active}</strong><span>Pinjaman berjalan</span></p>
+          <p><strong>{loading || error ? "—" : data.overview.overdue}</strong><span>Lewat jatuh tempo</span></p>
         </div>
         <div className="owner-dashboard-loan-preview">
           <h3>Transaksi anggota terbaru</h3>
@@ -156,6 +154,9 @@ export default function OwnerDashboardPage({ onGo, onAddBook, user }: { onGo: (v
             </div>)}
         </div>
       </section>
+      <details className="ls-dashboard-guide"><summary>Panduan alur koleksi</summary>
+      <LibraryWorkflowGuide role="owner" onGo={onGo} onAddBook={onAddBook} />
+      </details>
     </section>
   );
 }
