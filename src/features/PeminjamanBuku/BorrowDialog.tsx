@@ -3,7 +3,7 @@ import type { FormEvent } from "react";
 import type { Book } from "../../shared/types";
 import "./BorrowDialog.css";
 import {Button} from "../../components/ui/button";
-import {BookOpen} from "lucide-react";
+import BookCover from "../../components/books/BookCover";
 
 type Props = {
   book: Book;
@@ -43,7 +43,7 @@ export default function BorrowDialog({ book, busy, onClose, onConfirm }: Props) 
           <button className="borrow-dialog-close" type="button" onClick={onClose} disabled={busy} aria-label="Tutup">×</button>
         </header>
         <form onSubmit={submit}>
-          <div className="ls-loan-detail-book"><div className="ls-loan-cover">{book.cover_url?<img src={book.cover_url} alt=""/>:<BookOpen size={20}/>}</div><div><h3>{book.title}</h3><p>{book.author}</p><small>Stok tercatat: {book.stock} eksemplar</small></div></div>
+          <div className="ls-loan-detail-book"><div className="ls-loan-cover"><BookCover book={book} compact/></div><div><h3>{book.title}</h3><p>{book.author}</p><small>Stok tercatat: {book.stock} eksemplar</small></div></div>
           <label htmlFor="borrow-days">Lama peminjaman</label>
           <select id="borrow-days" value={days} onChange={(event) => setDays(Number(event.target.value))}>
             {allowLocalTrial&&<option value={0}>2 menit (uji lokal · denda Rp20.000 setelah lewat)</option>}

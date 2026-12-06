@@ -60,6 +60,10 @@ try{
   assert.match(missingCover,/Tanpa sampul/);
   assert.match(missingCover,/Robert C\. Martin/);
   assert.match(missingCover,/9780132350884/);
+  const restored=renderToStaticMarkup(createElement(RackBookPicker,{books:[{...books[0],cover_url:null}],value:"1",onChange:()=>{}}));
+  assert.match(restored,/\/book-covers\/atomic\.png/,"Restore original bundled cover if no upload");
+  assert.match(restored,/ilustrasi/i,"Identify non-publisher illustration");
+  assert.doesNotMatch(selected,/\/book-covers\/atomic\.png/,"Uploaded cover takes priority");
   const empty=renderToStaticMarkup(createElement(RackBookPicker,{
     books:[],value:"",onChange:()=>{}
   }));

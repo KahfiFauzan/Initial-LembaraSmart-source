@@ -1,14 +1,11 @@
 import {useEffect,useId,useRef,useState} from "react";
 import type {Book} from "../../shared/types";
+import BookCover from "../../components/books/BookCover";
 import {searchRackBooks} from "./rackBookOptions";
 import "./RackBookPicker.css";
 
 export function RackCover({book,compact=false}:{book:Book;compact?:boolean}){
- const cover=book.cover_url?.trim()||"";
- const [failed,setFailed]=useState("");
- return <span className={"rack-picker-cover"+(compact?" is-compact":"")}>
-   {cover&&failed!==cover?<img src={cover} alt={"Sampul buku "+book.title} decoding="async" loading="lazy" onError={()=>setFailed(cover)}/>:<span className="rack-picker-cover-empty" aria-label="Tanpa sampul">{cover?"Gagal dimuat":"Belum ada sampul"}</span>}
- </span>;
+ return <span className={"rack-picker-cover"+(compact?" is-compact":"")}><BookCover book={book} compact={compact}/></span>;
 }
 export default function RackBookPicker({books,value,onChange,disabled=false}:{books:Book[];value:string;onChange:(id:string)=>void;disabled?:boolean}){
  const [open,setOpen]=useState(false);

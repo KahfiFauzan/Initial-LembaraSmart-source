@@ -38,7 +38,7 @@ Run npm install to regenerate the lockfile for the new UI dependencies, then npm
 ## Dark mode and reporting correction
 - Dark slate base #10141C, panels #181E28, borders #303846, text #E6EAF0, muted #A5AEBC. Blue is an action/data accent, not a surface color. Avoid decorative overlines, serif display headings, inflated charts, thick shadows and repeated cards.
 - Owner reports: compact count chart with integer ticks and minimum scale four; no-data state, exact numbers in expandable table, separate summary list and two data tables. Backend, timezone and counts unchanged.
-- Rack picker: compact search result rows, full selected-book details, genuine cover_url only. No guessed publisher images. Owner can upload a cover directly on the selected rack book. Add/edit book puts cover preview and upload first. Existing metadata can be retried after a failed upload without inserting a duplicate title.
+- Rack picker: compact search result rows, full selected-book details, uploaded cover_url preferred, with existing bundled illustration fallback. No guessed publisher images. Owner can upload a cover directly on the selected rack book. Add/edit book puts cover preview and upload first. Existing metadata can be retried after a failed upload without inserting a duplicate title.
 
 
 ## Shared LembaraSmart brand; role-specific layouts
@@ -53,3 +53,7 @@ Run npm install to regenerate the lockfile for the new UI dependencies, then npm
 - Owner: recent transactions are primary, oversight and team links secondary; responsive columns based on content width. Admin: one queue with counted tabs, not duplicate KPIs and filters. Member: responsive cover shelves with 2–6 columns and unboxed current-loan rows.
 - Book management: fixed table columns, explicit title/filter/search hierarchy, row actions and status. Add/edit is a full-page form with information/inventory fields and a separate cover panel, stacked on small screens. All data and form validations remain tied to existing handlers.
 - Keep the shared blue palette from tokens.css; no new library or database change. Verify browser appearance and keyboard use before treating the redesign as final.
+
+
+## Cover regression correction
+- Preserve the original 12 catalog illustrations in public/book-covers. Uploaded images take priority; if absent or broken, show the corresponding existing illustration, otherwise a clearly marked title/author placeholder. Illustrations are not verified edition photos. Use the shared BookCover renderer in catalog, physical racks, inventory, editor, and member loans. The upload status filter still checks persisted cover_url. No database changes.
