@@ -21,9 +21,9 @@ function remainClock(dueAt:number,now:number){
 }
 
 /** Reader loan history and staff circulation dashboard. */
-type Props={user:User;focusLoanId?:number|null;refresh:()=>Promise<void>;onOpenFines:(loanId?:number)=>void;onBrowse:()=>void};
+type Props={user:User;focusLoanId?:number|null;refresh:()=>Promise<void>;onOpenFines:(loanId?:number)=>void;onBrowse:()=>void;onClearFocus?:()=>void};
 
-export default function PeminjamanBukuPage({user,focusLoanId,refresh,onOpenFines,onBrowse}:Props){
+export default function PeminjamanBukuPage({user,focusLoanId,refresh,onOpenFines,onBrowse,onClearFocus}:Props){
   const staff=isStaff(user.role);
   const [loans,setLoans]=useState<Loan[]>([]);
   const [cases,setCases]=useState<LossCase[]>([]);
@@ -79,7 +79,7 @@ export default function PeminjamanBukuPage({user,focusLoanId,refresh,onOpenFines
     setBusy(true);setError("");setNotice("");
     try{
       const result=await api("/api/loans/"+id+"/cancel",jsonRequest("POST",{}));
-      setNotice(result.message??"Pengajuan dibatalkan.");setCancelOpen(false);setDetailId(null);
+      setNotice(result.message??"Pengajuan dibatalkan.");setCancelOpen(false);setDetailId(null);onClearFocus?.();
       await load();
       await refresh();
       window.dispatchEvent(new Event("ls-notifications-updated"));
@@ -119,7 +119,7 @@ export default function PeminjamanBukuPage({user,focusLoanId,refresh,onOpenFines
       <footer className="ls-loan-list-footer">{loading?"Memuat…":visibleLoans.length+" transaksi ditampilkan"}</footer>
     </div>
     <Dialog open={cardOpen} onOpenChange={setCardOpen}><DialogContent className="ls-ops-dialog ls-member-qr-dialog"><DialogTitle>Kartu anggota</DialogTitle><DialogDescription>Tunjukkan kode ini kepada petugas.</DialogDescription><MemberCard user={user}/></DialogContent></Dialog>
-    <Dialog open={!!detail} onOpenChange={open=>{if(!busy&&!open){setDetailId(null);setCancelOpen(false);}}}><DialogContent className="ls-ops-dialog ls-ops-wide-dialog" onEscapeKeyDown={event=>{if(busy)event.preventDefault();}} onInteractOutside={event=>{if(busy)event.preventDefault();}}>
+    <Dialog open={!!detail} onOpenChange={open=>{if(!busy&&!open){setDetailId(null);setCancelOpen(false);onClearFocus?.();}}}><DialogContent className="ls-ops-dialog ls-ops-wide-dialog" onEscapeKeyDown={event=>{if(busy)event.preventDefault();}} onInteractOutside={event=>{if(busy)event.preventDefault();}}>
       <DialogTitle>{detail?"Pinjaman #"+detail.id:"Detail pinjaman"}</DialogTitle><DialogDescription>{detail?getStatus(detail):"Rincian transaksi"}</DialogDescription>
       {detail&&<><div className="ls-loan-detail-book"><div className="ls-loan-cover">{detail.cover_url?<img src={detail.cover_url} alt=""/>:<BookOpen size={20}/>}</div><div><h3>{detail.title}</h3><p>{detail.author} · ISBN {detail.isbn}</p></div></div>
         <dl className="ls-ops-facts"><div><dt>Diajukan</dt><dd>{localDate(detail.requested_at)}</dd></div><div><dt>Eksemplar</dt><dd>{detail.copy_code??"Belum diberikan"}</dd></div><div><dt>Durasi</dt><dd>{detail.test_duration_minutes===2?"2 menit · UJI LOKAL":detail.duration_days+" hari"}</dd></div><div><dt>Mulai pinjam</dt><dd>{localDate(detail.issued_at)}</dd></div><div><dt>Batas pengembalian</dt><dd>{loanDate(detail)}</dd></div><div><dt>{detail.status==="returned"?"Denda tercatat":"Estimasi denda keterlambatan"}</dt><dd>{detail.status==="pending"?"—":idr(estimate(detail))}</dd></div></dl>
@@ -128,7 +128,7 @@ export default function PeminjamanBukuPage({user,focusLoanId,refresh,onOpenFines
         {cases.filter(item=>item.loan_id===detail.id).map(item=><div className="ls-ops-detail-note" key={item.id}><strong>{item.status==="reported"?"Kehilangan belum selesai":item.compensation_status==="paid"?"Kompensasi terverifikasi":"Buku pengganti diterima"}</strong><p>{item.old_copy_code} · ISBN {item.old_isbn}</p>{item.status==="reported"?<p>Ganti dengan buku asli ber-ISBN sama atau bayar kompensasi sesuai tagihan. Penggantian diperiksa petugas.</p>:<p>{item.replacement_copy_code??""} {item.purchase_receipt_number??""}</p>}</div>)}
         {error&&<p role="alert" className="ls-ops-error">{error}</p>}
         {cancelOpen&&detail.status==="pending"&&<div className="ls-ops-detail-note"><strong>Batalkan pengajuan ini?</strong><p>Pengajuan tidak akan dilanjutkan.</p><Button variant="destructive" disabled={busy} onClick={()=>void cancel(detail.id)}>{busy?"Memproses…":"Ya, batalkan"}</Button><Button variant="ghost" disabled={busy} onClick={()=>setCancelOpen(false)}>Kembali</Button></div>}
-        <div className="ls-ops-dialog-actions">{detail.status==="pending"&&!cancelOpen&&<Button variant="ghost" disabled={busy} onClick={()=>setCancelOpen(true)}>Batalkan pengajuan</Button>}{detail.status==="pending"||detail.status==="active"?<Button variant="outline" onClick={()=>{setDetailId(null);setCardOpen(true);}}><QrCode/>Kartu anggota</Button>:null}{detail.status==="active"||detail.status==="returned"?<Button onClick={()=>onOpenFines(detail.id)}>Lihat tagihan</Button>:<Button onClick={()=>setDetailId(null)}>Tutup</Button>}</div>
+        <div className="ls-ops-dialog-actions">{detail.status==="pending"&&!cancelOpen&&<Button variant="ghost" disabled={busy} onClick={()=>setCancelOpen(true)}>Batalkan pengajuan</Button>}{detail.status==="pending"||detail.status==="active"?<Button variant="outline" onClick={()=>{setDetailId(null);onClearFocus?.();setCardOpen(true);}}><QrCode/>Kartu anggota</Button>:null}{detail.status==="active"||detail.status==="returned"?<Button onClick={()=>onOpenFines(detail.id)}>Lihat tagihan</Button>:<Button onClick={()=>{setDetailId(null);onClearFocus?.();}}>Tutup</Button>}</div>
       </>}
     </DialogContent></Dialog>
   </section>;

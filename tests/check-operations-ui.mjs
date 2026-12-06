@@ -11,7 +11,7 @@ const incidents=read("src/features/Pembayaran/StaffIncidentDesk.tsx");
 const fines=read("src/features/PeminjamanBuku/LibraryFines.tsx");
 const ownerLoans=read("src/features/Owner/OwnerLoansPage.tsx");
 for(const [name,source] of Object.entries({qr,racks,approvals,proposals,incidents,fines,ownerLoans})){
-  assert.match(source, /<table className="ls-ops-table"/,name+" has a readable operational table");
+  assert.match(source, /<table className="ls-ops-table(?: [^"]*)?"/,name+" has a readable operational table");
   assert.match(source, /<DialogContent/,name+" has a detail or edit dialog");
 }
 assert.match(qr,/MAX_BATCH = 150/);

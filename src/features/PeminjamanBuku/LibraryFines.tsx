@@ -84,12 +84,12 @@ export default function LibraryFines({user,loans,focusLoanId}:Props){
      catch{failed.push(id);}
     }));
    }
-   if(live){setSummaries(complete);setSummaryFailed(failed);setSummaryLoading(false);}
+   if(live){setSummaries(previous=>({...complete,...Object.fromEntries(failed.filter(id=>previous[id]).map(id=>[id,previous[id]]))}));setSummaryFailed(failed);setSummaryLoading(false);}
   })();
   return()=>{live=false;};
  },[staff,eligibleKey,reloadKey]);
  useEffect(()=>{
-  if(focusLoanId&&eligibleKey.split(",").includes(String(focusLoanId))){if(staff)setSection("bills");setSelectedId(focusLoanId);}
+  if(focusLoanId&&eligibleKey.split(",").includes(String(focusLoanId))){if(staff)setSection("bills");setBillLoading(true);setSelectedId(focusLoanId);}
  },[staff,focusLoanId,eligibleKey]);
  useEffect(()=>{
   if(selectedId===null)return;
@@ -107,7 +107,7 @@ export default function LibraryFines({user,loans,focusLoanId}:Props){
   void api<QrisAmountPreview>("/api/loans/"+fine.loan_id+"/qris-preview").then(r=>{if(live)setAutoQr(r.data??null);}).catch(cause=>{if(live)setQrisMessage(cause instanceof Error?cause.message:"Pratinjau belum tersedia.");});
   return()=>{live=false;};
  },[testOpen,fine?.loan_id,fine?.balance_idr,fine?.pending_idr,fine?.damage_review_pending,qris?.experimental_amount_ready]);
- function openBill(id:number){setSelectedId(id);setPayOpen(false);setTestOpen(false);setReference("");setError("");setMessage("");}
+ function openBill(id:number){setFine(null);setBillLoading(true);setSelectedId(id);setPayOpen(false);setTestOpen(false);setReference("");setError("");setMessage("");}
  function closeBill(){if(busy)return;setSelectedId(null);setPayOpen(false);setTestOpen(false);setFine(null);setReference("");setError("");}
  async function submitClaim(){
   if(staff||busy||!fine||reference.trim().length<4||fine.balance_idr<=0||fine.damage_review_pending||fine.pending_idr>0)return;
@@ -116,7 +116,7 @@ export default function LibraryFines({user,loans,focusLoanId}:Props){
    const r=await api("/api/loans/"+fine.loan_id+"/fine-claim",jsonRequest("POST",{amount_idr:fine.balance_idr,reference:reference.trim()}));
    setMessage(r.message??"Laporan pembayaran dikirim.");
    setReference("");setPayOpen(false);setTestOpen(false);
-   setFine(null);setReloadKey(value=>value+1);
+   setFine(null);setBillLoading(true);setReloadKey(value=>value+1);
    window.dispatchEvent(new Event("ls-notifications-updated"));
   }catch(cause){setError(cause instanceof Error?cause.message:"Laporan gagal dikirim.");}
   finally{setBusy(false);}
@@ -145,6 +145,7 @@ export default function LibraryFines({user,loans,focusLoanId}:Props){
  const pendingClaims=claims.filter(item=>item.status==="submitted");
  const visibleClaims=claims.filter(item=>(claimFilter==="all"||item.status===claimFilter)&&[item.borrower,item.title,item.reference,item.copy_code,item.loan_id,item.id].join(" ").toLowerCase().includes(claimQuery.trim().toLowerCase()));
  const reviewItem=claims.find(item=>item.id===reviewId);
+ const reviewIsLocalTrial=!!reviewItem&&localTrial()&&eligible.some(loan=>loan.id===reviewItem.loan_id&&loan.test_duration_minutes===2);
  const selectedLoan=eligible.find(loan=>loan.id===selectedId);
  return <section className="ls-billing-workspace">
   {error&&selectedId===null&&!reviewItem&&<p className="ls-ops-error" role="alert">{error}</p>}
@@ -187,10 +188,10 @@ export default function LibraryFines({user,loans,focusLoanId}:Props){
    </>}
   </DialogContent></Dialog>
   <Dialog open={!!reviewItem} onOpenChange={value=>{if(!busy&&!value){setReviewId(null);setError("");}}}><DialogContent className="ls-ops-dialog ls-bill-dialog" onEscapeKeyDown={event=>{if(busy)event.preventDefault();}} onInteractOutside={event=>{if(busy)event.preventDefault();}}>
-   <DialogTitle>{reviewItem?"Laporan #"+reviewItem.id:"Detail pembayaran"}</DialogTitle><DialogDescription>{reviewItem?claimStatus(reviewItem.status):"Rincian laporan"}</DialogDescription>
+   <DialogTitle>{reviewItem?"Laporan #"+reviewItem.id:"Detail pembayaran"}</DialogTitle><DialogDescription>{reviewItem?claimStatus(reviewItem.status):"Rincian laporan"}{reviewIsLocalTrial?" · Uji lokal":""}</DialogDescription>
    {reviewItem&&<><div className="ls-bill-amount"><div><small>Nominal dilaporkan</small><strong>{idr(reviewItem.claimed_idr)}</strong></div><Badge variant="outline">{claimStatus(reviewItem.status)}</Badge></div><dl className="ls-bill-lines">{Object.entries({Anggota:reviewItem.borrower,Buku:reviewItem.title,Pinjaman:"#"+reviewItem.loan_id,Kode:reviewItem.copy_code??"—",Referensi:reviewItem.reference,Dilaporkan:localDate(reviewItem.submitted_at)}).map(([key,value])=><div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl>
    {error&&<p className="ls-ops-error" role="alert">{error}</p>}
-   {reviewItem.status==="submitted"?<><div className="ls-ops-form"><label className="ls-ops-check-label"><input type="checkbox" checked={settlementChecked} disabled={busy} onChange={e=>setSettlementChecked(e.target.checked)}/>Saya sudah memeriksa mutasi merchant dan memastikan dana masuk.</label><label>Catatan keputusan (minimal 4 karakter)<Input maxLength={300} value={reviewNote} disabled={busy} onChange={e=>setReviewNote(e.target.value)}/></label></div><div className="ls-ops-dialog-actions"><Button variant="destructive" disabled={busy||reviewNote.trim().length<4} onClick={()=>void reviewClaim(reviewItem.id,"rejected")}>Tolak</Button><Button disabled={busy||!settlementChecked||reviewNote.trim().length<4} onClick={()=>void reviewClaim(reviewItem.id,"verified")}>{busy?"Memproses…":"Verifikasi pembayaran"}</Button></div></>:<div className="ls-ops-detail-note"><strong>Catatan keputusan</strong><p>{reviewItem.review_note||"Tidak ada catatan"}</p><p>{localDate(reviewItem.reviewed_at)}</p></div>}</>}
+   {reviewItem.status==="submitted"?<><div className="ls-ops-form"><label className="ls-ops-check-label"><input type="checkbox" checked={settlementChecked} disabled={busy} onChange={e=>setSettlementChecked(e.target.checked)}/>{reviewIsLocalTrial?"Simulasi pemeriksaan pembayaran lokal (tidak ada dana nyata yang diterima).":"Saya sudah memeriksa mutasi merchant dan memastikan dana masuk."}</label><label>Catatan keputusan (minimal 4 karakter)<Input maxLength={300} value={reviewNote} disabled={busy} onChange={e=>setReviewNote(e.target.value)}/></label></div><div className="ls-ops-dialog-actions"><Button variant="destructive" disabled={busy||reviewNote.trim().length<4} onClick={()=>void reviewClaim(reviewItem.id,"rejected")}>Tolak</Button><Button disabled={busy||!settlementChecked||reviewNote.trim().length<4} onClick={()=>void reviewClaim(reviewItem.id,"verified")}>{busy?"Memproses…":"Verifikasi pembayaran"}</Button></div></>:<div className="ls-ops-detail-note"><strong>Catatan keputusan</strong><p>{reviewItem.review_note||"Tidak ada catatan"}</p><p>{localDate(reviewItem.reviewed_at)}</p></div>}</>}
   </DialogContent></Dialog>
  </section>;
 }

@@ -34,7 +34,7 @@ export default function ReturnConditionDesk({
 
   useEffect(()=>{
     let live=true;
-    setLoading(true);
+    setLoading(true);setQuote(null);
     setError("");
     void api<ReturnQuote>("/api/loans/"+loan.id+"/return-quote")
       .then(result=>{if(live)setQuote(result.data??null);})
@@ -105,7 +105,7 @@ export default function ReturnConditionDesk({
         <div className="ls-return-bill">
           <span>Rincian tagihan sebelum konfirmasi</span>
           <dl>
-            <div><dt>Denda keterlambatan</dt><dd>{idr(quote.late_idr)}</dd></div>
+            <div><dt>Denda keterlambatan{condition==="loss"?" (tidak ditagihkan)":""}</dt><dd>{idr(condition==="loss"?0:quote.late_idr)}</dd></div>
             <div><dt>{condition==="damage"?"Biaya buku rusak":
               condition==="loss"?"Kompensasi buku hilang":"Kondisi normal"}</dt>
               <dd>{idr(condition==="damage"?quote.damage_flat_idr:

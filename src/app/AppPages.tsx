@@ -1,4 +1,5 @@
 /** Page composition. Each screen owns its own UI in src/features/. */
+import { useEffect, useState } from "react";
 import { isStaff, staffDashboardView } from "../shared/types";
 import LoginAuth from "../features/LoginAuth/LoginAuth";
 import KatalogBukuPage from "../features/KatalogBuku/KatalogBukuPage";
@@ -102,6 +103,9 @@ export default function AppPages({ state, loginAuthActions, manajemenBukuActions
     borrowBook,
     setBorrowBook
   } = state;
+
+  const [billingFocusId,setBillingFocusId]=useState<number|null>(null);
+  useEffect(()=>{if(view!=="fines")setBillingFocusId(null);},[view]);
 
   const { handleAuth, handleGoogle } = loginAuthActions;
   const { startAdd, startEdit, saveBook, changeArchive, changeExistingCover } = manajemenBukuActions;
@@ -296,7 +300,7 @@ export default function AppPages({ state, loginAuthActions, manajemenBukuActions
           <OwnerLoansPage onBack={() => setView("owner-dashboard")} onOpenFines={() => setView("fines")} />
         )}
         {view === "loans" && user && user.role !== "owner" && !setupRequired && (
-          <PeminjamanBukuPage user={user} focusLoanId={selectedLoanId} onBrowse={()=>setView("catalog")} onOpenFines={(loanId)=>{setSelectedLoanId(loanId??null);setView("fines");}} refresh={async () => {
+          <PeminjamanBukuPage user={user} focusLoanId={selectedLoanId} onBrowse={()=>setView("catalog")} onClearFocus={()=>setSelectedLoanId(null)} onOpenFines={(loanId)=>{setSelectedLoanId(null);setBillingFocusId(loanId??null);setView("fines");}} refresh={async () => {
             await loadCatalog();
             if (isStaff(user.role)) await loadAdmin();
           }} />
@@ -304,7 +308,7 @@ export default function AppPages({ state, loginAuthActions, manajemenBukuActions
 
         {/* Billing and merchant setup have separate views AND browser URLs. */}
         {view === "fines" && user && !setupRequired && (
-          <FinesPage user={user} focusLoanId={selectedLoanId} onCirculation={() => setView("loans")}
+          <FinesPage user={user} focusLoanId={billingFocusId} onCirculation={() => setView("loans")}
             onQrisSettings={() => setView("qris-settings")}/>
         )}
         {view === "qris-settings" && user?.role === "owner" && !setupRequired && (

@@ -70,12 +70,12 @@ export default function ReturnPaymentPreview({receipt,onOpenFines,onDismiss}:Pro
             <div className="ls-return-receipt-total"><span>Tagihan tersisa</span>
               <strong>{idr(fine.balance_idr)}</strong></div>
           </div>
-          {fine.balance_idr===0?<p className="ls-flow-success">
+          {fine.damage_review_pending?<p className="ls-flow-warning">Menunggu persetujuan Owner. Tagihan belum berlaku.</p>:fine.balance_idr===0?<p className="ls-flow-success">
             Tidak ada tagihan yang perlu dibayar; QRIS tidak dibuat.</p>:
             fine.pending_idr>0?<p className="ls-flow-warning">
               Ada laporan pembayaran menunggu pemeriksaan merchant.
               QR baru ditahan untuk mencegah pembayaran ganda.</p>:
-            fine.damage_review_pending?<p className="ls-flow-warning">Menunggu persetujuan Owner.</p>:<div className="ls-return-qr-showcase">
+            <div className="ls-return-qr-showcase">
               {preview?<details className="ls-ops-help"><summary>Pratinjau nominal (mode uji, bukan pembayaran nyata)</summary><div className="ls-return-generated">
                 <span>QR DENGAN NOMINAL OTOMATIS — MODE UJI</span>
                 <strong>{idr(preview.amount_idr)}</strong>
@@ -86,9 +86,9 @@ export default function ReturnPaymentPreview({receipt,onOpenFines,onDismiss}:Pro
                 <p>Nominal disisipkan otomatis dari tagihan D1.
                   <b> Ini bukan QRIS dinamis resmi GoPay</b> dan penerimaan pembayaran
                   tidak dijamin. Jangan kirim transfer nyata menggunakan QR mode uji.</p>
-              </div></details>:
-                <p className="ls-flow-warning">{error||
-                  "Pratinjau nominal belum tersedia. Gunakan QRIS statis asli."}</p>}
+              </div></details>:fine.test_duration_minutes===2?
+                <p className="ls-flow-warning">{error||"Pratinjau uji belum tersedia. Jangan lakukan pembayaran nyata."}</p>:null}
+              {fine.test_duration_minutes===2&&<p className="ls-loan-note">Simulasi lokal. Tidak diperlukan pembayaran nyata.</p>}
               {fine.test_duration_minutes!==2&&<details className="ls-return-static" open>
                 <summary>QRIS statis asli (untuk pembayaran dengan nominal manual)</summary>
                 {merchant?.using_default?<DefaultMerchantQris/>:
