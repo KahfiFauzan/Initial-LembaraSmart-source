@@ -15,7 +15,7 @@ try {
   await build({
     entryPoints:["src/components/books/BookCard.tsx"],
     bundle:true,platform:"node",format:"esm",jsx:"automatic",outfile,
-    external:["react","react/*","react-dom","react-dom/*"],
+    external:["react","react/*","react-dom","react-dom/*","lucide-react","@radix-ui/react-slot"],
     loader:{".css":"empty"},
     logLevel:"silent"
   });
@@ -37,7 +37,7 @@ try {
   await build({
     entryPoints:["src/features/KatalogBuku/DetailBuku.tsx"],
     bundle:true,platform:"node",format:"esm",jsx:"automatic",outfile:detailOutfile,
-    external:["react","react/*","react-dom","react-dom/*"],
+    external:["react","react/*","react-dom","react-dom/*","lucide-react","@radix-ui/react-slot"],
     loader:{".css":"empty"},
     logLevel:"silent"
   });
@@ -55,7 +55,7 @@ try {
   await build({
     entryPoints:["src/features/PeminjamanBuku/QrLabelsPage.tsx"],
     bundle:true,platform:"node",format:"esm",jsx:"automatic",outfile:labelOutfile,
-    external:["react","react/*","react-dom","react-dom/*","qrcode.react"],
+    external:["react","react/*","react-dom","react-dom/*","qrcode.react","lucide-react","@radix-ui/react-slot"],
     loader:{".css":"empty"},
     logLevel:"silent"
   });
@@ -92,7 +92,7 @@ try {
   await build({
     entryPoints:["src/features/PeminjamanBuku/LoanPass.tsx"],
     bundle:true,platform:"node",format:"esm",jsx:"automatic",outfile:passOutfile,
-    external:["react","react/*","react-dom","react-dom/*","qrcode.react"],
+    external:["react","react/*","react-dom","react-dom/*","qrcode.react","lucide-react","@radix-ui/react-slot"],
     loader:{".css":"empty"},logLevel:"silent"
   });
   const {default:LoanPass}=await import(pathToFileURL(passOutfile).href);

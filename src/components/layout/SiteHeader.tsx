@@ -34,6 +34,7 @@ export default function SiteHeader({ user, setupRequired, view, busy, setView, s
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen,setSearchOpen]=useState(false);
   const [pageQuery,setPageQuery]=useState("");
+  const [collapsedGroups,setCollapsedGroups]=useState<string[]>([]);
   const workspace = Boolean(user && !setupRequired);
   const groups = user ? navigationFor(user.role) : [];
   const staff=workspace&&user?.role!=="user";
@@ -57,8 +58,8 @@ export default function SiteHeader({ user, setupRequired, view, busy, setView, s
   </button>;
   const nav = <nav className="ls-shell-nav" aria-label="Navigasi utama">
     {groups.map(group => <section key={group.title}>
-      <p>{group.title}</p>
-      {group.items.map(item => <Button key={item.view} type="button" variant={view === item.view ? "secondary" : "ghost"} className="ls-shell-link" aria-label={item.accessibility ?? item.label} aria-current={view === item.view || (view === "detail" && item.view === "catalog") ? "page" : undefined} onClick={() => goTo(item.view)}>
+      <button type="button" className="ls-nav-group-toggle" aria-expanded={!collapsedGroups.includes(group.title)||group===currentGroup} onClick={()=>setCollapsedGroups(previous=>previous.includes(group.title)?previous.filter(title=>title!==group.title):[...previous,group.title])}>{group.title}<ChevronDown size={13}/></button>
+      {(!collapsedGroups.includes(group.title)||group===currentGroup)&&group.items.map(item => <Button key={item.view} type="button" variant={view === item.view ? "secondary" : "ghost"} className="ls-shell-link" aria-label={item.accessibility ?? item.label} aria-current={view === item.view || (view === "detail" && item.view === "catalog") ? "page" : undefined} onClick={() => goTo(item.view)}>
         <item.icon aria-hidden="true"/><span>{item.label}</span>
       </Button>)}
     </section>)}
@@ -67,7 +68,7 @@ export default function SiteHeader({ user, setupRequired, view, busy, setView, s
     {workspace && user && <aside className="ls-shell-sidebar">
       {logo}<div className="ls-shell-role">{user.role==="user"?"Perpustakaan saya":roleLabel(user.role)}</div>
       {nav}
-      <div className="ls-shell-sidebar-foot"><Button type="button" variant="ghost" className="ls-shell-link" onClick={onProfile}><UserRound/>Profil & keamanan</Button></div>
+      <div className="ls-shell-sidebar-foot"><Button type="button" variant="ghost" className="ls-shell-link" aria-current={view==="profile"?"page":undefined} onClick={onProfile}><UserRound/>Profil & keamanan</Button></div>
     </aside>}
     <header className={workspace ? "ls-shell-topbar" : "ls-shell-topbar ls-shell-public"}>
       <div className="ls-shell-left">
@@ -91,6 +92,7 @@ export default function SiteHeader({ user, setupRequired, view, busy, setView, s
             <DropdownMenuSeparator/>
             {!setupRequired && <><DropdownMenuItem onSelect={onProfile}><UserRound size={16}/>Edit profil & keamanan</DropdownMenuItem>{user.role !== "user" && <><DropdownMenuItem onSelect={()=>goTo("catalog")}><BookOpen size={16}/>Lihat katalog</DropdownMenuItem><DropdownMenuItem onSelect={()=>goTo("favorites")}><Bookmark size={16}/>Rak Digital Saya</DropdownMenuItem></>}</>}
             <DropdownMenuItem disabled={busy} onSelect={onLogout}><LogOut size={16}/>Keluar dari akun</DropdownMenuItem>
+            <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Antarmuka v3</DropdownMenuLabel>
           </DropdownMenuContent>
         </DropdownMenu> : <Button type="button" onClick={onLogin}>Masuk / Daftar</Button>}
       </div>

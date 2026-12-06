@@ -3,7 +3,7 @@ import type {ChangeEvent,Dispatch,FormEvent,SetStateAction} from "react";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import BookCover from "../../components/books/BookCover";
-import {ArrowLeft,MoreHorizontal,Plus,Search,Archive,ImagePlus,Pencil} from "lucide-react";
+import {ArrowLeft,MoreHorizontal,Plus,Search,Archive,ImagePlus,Pencil,Grid2X2,List,ChevronRight} from "lucide-react";
 import {DropdownMenu,DropdownMenuContent,DropdownMenuItem,DropdownMenuTrigger,DropdownMenuSeparator} from "../../components/ui/dropdown-menu";
 import type {Book,BookForm} from "../../shared/types";
 import {CATEGORIES} from "../../shared/types";
@@ -30,6 +30,10 @@ export default function ManajemenBukuPage({adminBooks,busy,uploadingId,formOpen,
  const uploadInputs=useRef(new Map<number,HTMLInputElement>());
  const [order,setOrder]=useState<"newest"|"title"|"stock">("newest");
  const [page,setPage]=useState(1);
+ const [viewMode,setViewMode]=useState<"shelf"|"table">("shelf");
+ const [selectedBookId,setSelectedBookId]=useState<number|null>(null);
+ const panelRef=useRef<HTMLElement>(null);
+ const panelUpload=useRef<HTMLInputElement>(null);
  const pageSize=12;
  const missingCover=(book:Book)=>!book.cover_url?.trim();
  const counts={all:adminBooks.length,active:adminBooks.filter(book=>!book.archived_at).length,archived:adminBooks.filter(book=>!!book.archived_at).length,missing:adminBooks.filter(missingCover).length};
@@ -37,6 +41,8 @@ export default function ManajemenBukuPage({adminBooks,busy,uploadingId,formOpen,
  const pageCount=Math.max(1,Math.ceil(visibleBooks.length/pageSize));
  const currentPage=Math.min(page,pageCount);
  const pageRows=visibleBooks.slice((currentPage-1)*pageSize,currentPage*pageSize);
+ const selectedBook=pageRows.find(book=>book.id===selectedBookId)??pageRows[0];
+ const selectBook=(book:Book)=>{setSelectedBookId(book.id);if(window.innerWidth<1100)window.requestAnimationFrame(()=>panelRef.current?.scrollIntoView({block:"nearest",behavior:"smooth"}));};
  const closeForm=()=>{if(!busy){setFormOpen(false);setNewCover(null);}};
  useEffect(()=>{if(formOpen)window.scrollTo({top:0,behavior:"auto"});},[formOpen]);
  return <section className="ls-book-management ls-inventory" aria-labelledby="ls-inventory-title">
@@ -71,10 +77,10 @@ export default function ManajemenBukuPage({adminBooks,busy,uploadingId,formOpen,
      </aside>
      <footer className="form-actions ls-inventory-editor-actions"><span>Periksa informasi sebelum menyimpan.</span><Button type="button" variant="outline" disabled={busy} onClick={closeForm}>Batal</Button><Button type="submit" disabled={busy}>{busy?"Menyimpan…":"Simpan buku"}</Button></footer>
    </form>}
-   {!formOpen&&<div className="ls-inventory-surface">
+   {!formOpen&&<div className="ls-collection-workspace"><div className="ls-collection-main"><div className="ls-inventory-surface">
     <nav className="ls-inventory-tabs" aria-label="Filter koleksi">{([["all","Semua"],["active","Aktif"],["archived","Arsip"],["missing","Belum unggah sampul"]] as const).map(([key,label])=><button type="button" key={key} aria-pressed={statusFilter===key} onClick={()=>{setStatusFilter(key);setPage(1);}}>{label}<span>{counts[key]}</span></button>)}</nav>
-    <div className="ls-inventory-toolbar"><label className="ls-inventory-search"><Search size={17} aria-hidden="true"/><Input type="search" value={query} onChange={event=>{setQuery(event.target.value);setPage(1);}} placeholder="Cari judul, penulis, ISBN..." aria-label="Cari buku"/></label><label className="ls-inventory-sort"><span>Urutkan</span><select aria-label="Urutkan buku" value={order} onChange={event=>{setOrder(event.target.value as typeof order);setPage(1);}}><option value="newest">Terbaru</option><option value="title">Judul A–Z</option><option value="stock">Stok terbanyak</option></select></label></div>
-    <div className="ls-inventory-scroll"><table className="ls-inventory-table"><colgroup><col className="ls-inventory-col-book"/><col className="ls-inventory-col-isbn"/><col className="ls-inventory-col-category"/><col className="ls-inventory-col-stock"/><col className="ls-inventory-col-price"/><col className="ls-inventory-col-status"/><col className="ls-inventory-col-actions"/></colgroup><thead><tr><th scope="col">Buku</th><th scope="col">ISBN</th><th scope="col">Kategori</th><th scope="col" className="ls-inventory-num">Stok</th><th scope="col" className="ls-inventory-num">Harga tercatat</th><th scope="col">Status</th><th scope="col"><span className="sr-only">Aksi</span></th></tr></thead><tbody>
+    <div className="ls-inventory-toolbar"><label className="ls-inventory-search"><Search size={17} aria-hidden="true"/><Input type="search" value={query} onChange={event=>{setQuery(event.target.value);setPage(1);}} placeholder="Cari judul, penulis, ISBN..." aria-label="Cari buku"/></label><label className="ls-inventory-sort"><span>Urutkan</span><select aria-label="Urutkan buku" value={order} onChange={event=>{setOrder(event.target.value as typeof order);setPage(1);}}><option value="newest">Terbaru</option><option value="title">Judul A–Z</option><option value="stock">Stok terbanyak</option></select></label><div className="ls-collection-view" aria-label="Tampilan koleksi"><button type="button" title="Tampilan rak" aria-label="Tampilan rak" aria-pressed={viewMode==="shelf"} onClick={()=>setViewMode("shelf")}><Grid2X2 size={17}/></button><button type="button" title="Tampilan daftar" aria-label="Tampilan daftar" aria-pressed={viewMode==="table"} onClick={()=>setViewMode("table")}><List size={18}/></button></div></div>
+    {viewMode==="shelf"?<div className="ls-collection-shelf" aria-label="Rak koleksi">{pageRows.length===0?<p className="ls-collection-empty">Tidak ada buku sesuai filter.</p>:pageRows.map(book=><button type="button" key={book.id} className="ls-collection-book" aria-pressed={selectedBook?.id===book.id} onClick={()=>selectBook(book)}><div className="ls-collection-art"><BookCover book={book}/></div><strong>{book.title}</strong><small>{book.author}</small><span className="ls-collection-stock" data-archived={!!book.archived_at}>{book.archived_at?"Arsip":book.stock+" tersedia"}<ChevronRight size={14}/></span></button>)}</div>:<div className="ls-inventory-scroll"><table className="ls-inventory-table"><colgroup><col className="ls-inventory-col-book"/><col className="ls-inventory-col-isbn"/><col className="ls-inventory-col-category"/><col className="ls-inventory-col-stock"/><col className="ls-inventory-col-price"/><col className="ls-inventory-col-status"/><col className="ls-inventory-col-actions"/></colgroup><thead><tr><th scope="col">Buku</th><th scope="col">ISBN</th><th scope="col">Kategori</th><th scope="col" className="ls-inventory-num">Stok</th><th scope="col" className="ls-inventory-num">Harga tercatat</th><th scope="col">Status</th><th scope="col"><span className="sr-only">Aksi</span></th></tr></thead><tbody>
      {visibleBooks.length===0?<tr><td colSpan={7} className="ls-inventory-empty">Tidak ada buku sesuai filter.</td></tr>:pageRows.map(book=><tr key={book.id}>
        <td><div className="ls-inventory-book"><div className="ls-inventory-thumb"><BookCover book={book} compact/></div><div className="ls-inventory-book-text"><button type="button" className="ls-inventory-title-link" aria-label={"Edit "+book.title} disabled={busy||uploadingId!==null} onClick={()=>startEdit(book)}>{book.title}</button><small>{book.author}</small><small className="ls-inventory-meta-compact">{book.isbn} · {book.category}</small></div></div></td>
        <td><span className="ls-inventory-isbn">{book.isbn}</span></td><td>{book.category}</td><td className="ls-inventory-num">{book.stock.toLocaleString("id-ID")}</td><td className="ls-inventory-num">{book.replacement_price_idr==null?"—":"Rp"+book.replacement_price_idr.toLocaleString("id-ID")}</td>
@@ -85,8 +91,8 @@ export default function ManajemenBukuPage({adminBooks,busy,uploadingId,formOpen,
         {uploadingId===book.id&&<span className="ls-inventory-uploading" role="status">Mengunggah…</span>}
        </div></td>
      </tr>)}
-    </tbody></table></div>
+    </tbody></table></div>}
     <footer className="ls-inventory-footer"><span>{visibleBooks.length?((currentPage-1)*pageSize+1)+"–"+Math.min(currentPage*pageSize,visibleBooks.length):"0"} dari {visibleBooks.length.toLocaleString("id-ID")} judul</span><div className="ls-inventory-paging"><button type="button" disabled={currentPage<=1} onClick={()=>setPage(currentPage-1)}>Sebelumnya</button><span>{currentPage} / {pageCount}</span><button type="button" disabled={currentPage>=pageCount} onClick={()=>setPage(currentPage+1)}>Berikutnya</button></div></footer>
-   </div>}
+   </div></div>{selectedBook&&<aside className="ls-collection-detail" ref={panelRef} aria-label="Detail buku terpilih"><header><h2>Detail buku</h2><span>#{selectedBook.id}</span></header><div className="ls-collection-detail-body"><div className="ls-collection-detail-art"><BookCover book={selectedBook}/></div><h3>{selectedBook.title}</h3><p>{selectedBook.author}</p><dl><div><dt>Status</dt><dd>{selectedBook.archived_at?"Arsip":"Aktif"}</dd></div><div><dt>Stok tersedia</dt><dd>{selectedBook.stock}</dd></div><div><dt>ISBN</dt><dd>{selectedBook.isbn}</dd></div><div><dt>Kategori</dt><dd>{selectedBook.category}</dd></div><div><dt>Halaman</dt><dd>{selectedBook.page_count??"—"}</dd></div><div><dt>Harga tercatat</dt><dd>{selectedBook.replacement_price_idr==null?"—":"Rp"+selectedBook.replacement_price_idr.toLocaleString("id-ID")}</dd></div></dl><Button type="button" disabled={busy||uploadingId!==null} onClick={()=>startEdit(selectedBook)}><Pencil size={15}/>Edit buku</Button><Button type="button" variant="outline" disabled={busy||uploadingId!==null} onClick={()=>panelUpload.current?.click()}><ImagePlus size={15}/>{uploadingId===selectedBook.id?"Mengunggah…":missingCover(selectedBook)?"Unggah foto sampul":"Ganti foto sampul"}</Button><input ref={panelUpload} className="sr-only" tabIndex={-1} type="file" accept="image/jpeg,image/png,image/webp" aria-label="Unggah sampul buku terpilih" onChange={event=>void changeExistingCover(selectedBook.id,event)}/><Button type="button" variant="ghost" disabled={busy||uploadingId!==null} onClick={()=>void changeArchive(selectedBook)}><Archive size={15}/>{selectedBook.archived_at?"Pulihkan buku":"Arsipkan buku"}</Button></div></aside>}</div>}
  </section>;
 }

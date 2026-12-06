@@ -34,7 +34,7 @@ const loans=[makeLoan(0,"active",now+day*3),makeLoan(1,"pending",null),makeLoan(
 const counts=[3,6,4,7,5,9,6];
 const analytics={timezone:"Asia/Jakarta",overview:{issued_today:6,issued_yesterday:9,issued_week:40,issued_prev_week:31,issued_month:145,issued_prev_month:130,issued_year:950,issued_prev_year:820,issued_all_time:1770,active_loans:2,pending_loans:1,overdue_loans:1,avg_loan_days:6,avg_actual_days:5},trends:{daily:counts.map((count,i)=>({key:new Date(now-(6-i)*day).toISOString().slice(0,10),count})),weekly:[{key:"2026-11-30",count:40}],monthly:[{key:"2026-12",count:40}],yearly:[{key:"2026",count:950}]},top_books:[],latest_books:[]};
 const copies=books.map(b=>({id:b.id,book_id:b.id,copy_number:1,copy_code:"LSB-"+String(b.id).padStart(6,"0"),title:b.title,author:b.author,isbn:b.isbn,rack_code:"A-01",rack_name:"Fiksi",rack_room:"Lantai 1",retired_at:null,borrowed:false}));
-const specs=[["user","/","Beranda",".ls-reader-grid"],["admin","/admin/dashboard","Dashboard Admin",".ls-admin-queue-table tbody tr"],["owner","/owner/dashboard","Ringkasan",".owner-chart"],["owner","/owner/kelola-buku","Manajemen Buku",".ls-inventory-table tbody tr"]];
+const specs=[["user","/","Beranda",".ls-reader-grid"],["admin","/admin/dashboard","Dashboard Admin",".ls-admin-queue-table tbody tr"],["owner","/owner/dashboard","Ringkasan",".owner-chart"],["owner","/owner/kelola-buku","Manajemen Buku",".ls-collection-shelf .ls-collection-book"],["owner","/profil","Pengaturan akun",".ls-settings-identity"]];
 const browser=await chromium.launch({headless:true});
 let passed=0;
 try{
@@ -60,6 +60,7 @@ try{
      }
      let payload={success:true,data:[]};
      if(p==="/api/auth/me")payload={success:true,user:accounts.find(a=>a.role===role),setup_required:false};
+     else if(p==="/api/account/profile")payload={success:true,has_password:true,google_linked:true};
      else if(p==="/api/books"||p==="/api/admin/books")payload={success:true,data:books};
      else if(p==="/api/favorites")payload={success:true,data:books.slice(2,4)};
      else if(p==="/api/loans")payload={success:true,data:loans};
@@ -70,7 +71,7 @@ try{
      else if(p==="/api/copies")payload={success:true,data:copies};
      await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify(payload)});
     });
-    const name=role+"-"+(path.includes("kelola-buku")?"inventory":"home")+"-"+width+"-"+theme;
+    const name=role+"-"+(path.includes("kelola-buku")?"inventory":path==="/profil"?"profile":"home")+"-"+width+"-"+theme;
     try{
      await page.goto(origin+path,{waitUntil:"domcontentloaded"});
      await page.waitForFunction(role=>document.documentElement.dataset.lsRole===role,role);
@@ -90,7 +91,9 @@ try{
       await search.fill("");
       await page.getByRole("button",{name:"Frankenstein",exact:true}).waitFor();
      }
-     if(role==="owner"&&!path.includes("kelola-buku"))await page.locator(".owner-chart-bar").first().waitFor();
+     if(role==="owner"&&path==="/owner/dashboard")await page.locator(".owner-chart-bar").first().waitFor();
+     if(path==="/profil"){await page.getByRole("button",{name:"Keamanan",exact:true}).click();await page.getByRole("button",{name:"Ganti password",exact:true}).click();await page.getByLabel("Password LembaraSmart saat ini",{exact:true}).waitFor();await page.getByRole("button",{name:"Batal",exact:true}).click();}
+     if(path.includes("kelola-buku")){await page.getByRole("button",{name:"Tampilan daftar"}).click();await page.locator(".ls-inventory-table tbody tr").first().waitFor();await page.getByRole("button",{name:"Tampilan rak"}).click();}
      await page.waitForFunction(theme=>document.documentElement.dataset.theme===theme,theme);
      await page.evaluate(async()=>{await document.fonts.ready;window.scrollTo(0,0);});
      const size=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth}));

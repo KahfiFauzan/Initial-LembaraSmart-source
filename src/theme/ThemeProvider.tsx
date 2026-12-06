@@ -52,7 +52,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     document.documentElement.dataset.themeChoice = choice;
     document.documentElement.style.colorScheme = effective;
     const tag = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-    tag?.setAttribute("content", effective === "dark" ? "#101923" : "#F7F9FC");
+    tag?.setAttribute("content", effective === "dark" ? "#181C23" : "#F8F9FB");
     try {
       if (choice === "system") window.localStorage.removeItem(STORAGE_KEY);
       else window.localStorage.setItem(STORAGE_KEY, choice);

@@ -1,5 +1,5 @@
 /* Single workspace geometry. Sidebar, header, content and footer occupy grid areas. */
-.site.ls-workspace{--shell-width:230px;--shell-top:56px;--content-gutter:clamp(24px,2.4vw,32px);display:grid;grid-template-columns:var(--shell-width) minmax(0,1fr);grid-template-rows:auto 1fr;grid-template-areas:"sidebar topbar" "sidebar content";padding-left:0;min-width:0;min-height:100dvh;align-items:start;background:var(--ls-cream)}
+.site.ls-workspace{--shell-width:224px;--shell-top:56px;--content-gutter:clamp(24px,2.4vw,32px);display:grid;grid-template-columns:var(--shell-width) minmax(0,1fr);grid-template-rows:auto 1fr;grid-template-areas:"sidebar topbar" "sidebar content";padding-left:0;min-width:0;min-height:100dvh;align-items:start;background:var(--ls-cream)}
 .site.ls-workspace .main{grid-area:content;min-width:0;width:100%;max-width:1480px;margin:0 auto;padding:28px var(--content-gutter) 40px;min-height:0}
 
 .site.ls-workspace[data-role=user]{--shell-width:232px;--content-gutter:clamp(24px,2.4vw,32px)}

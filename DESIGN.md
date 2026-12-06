@@ -313,3 +313,8 @@ Baseline source yang diperiksa langsung:
 Referensi desain konseptual: Apple Books, Shopify Admin, Linear. Dokumentasi sampul eksternal: https://openlibrary.org/dev/docs/api/covers .
 
 Batasan: audit ini membaca source dan dokumentasi, bukan menjalankan aplikasi pada database pengguna. Palet, ukuran, struktur dan target nilai adalah rekomendasi desain. Ketersediaan sampul asli, lockfile, build, dan alur end-to-end harus diperiksa saat implementasi. Dokumen ini tidak melakukan perubahan pada GitHub atau database.
+
+## Implementation correction V3
+- Profile settings are separate Profile / Security views; passwords are collapsed until requested, no member marketing card for staff. Preserve existing profile PATCH, password POST and OTP reset flows.
+- Collection defaults to an interactive cover shelf and selected-book detail panel, with optional table view for dense inventory. Existing upload, edit and archive handlers are unchanged. Neutral dark slate replaces the overly blue canvas; brand navy, blue logo and blue actions remain.
+- Verify the checked-out branch and displayed account menu version (Antarmuka v3) before comparing screenshots. No database changes. Browser QA includes profile and inventory view switching.
