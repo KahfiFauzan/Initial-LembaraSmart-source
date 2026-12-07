@@ -94,6 +94,10 @@ try{
      }
      if(role==="user"&&path==="/anggota/dashboard"){
        await page.locator(".ls-member-priority").getByText("Lewat jatuh tempo",{exact:true}).waitFor();
+       const shelf=page.getByRole("region",{name:"Rak buku yang dapat digeser"});
+       assert.equal(await shelf.locator(".ls-book-card").count(),books.length);
+       await page.getByRole("button",{name:"Geser rak ke kanan",exact:true}).click();await page.waitForFunction(()=>document.querySelector(".ls-member-book-shelf").scrollLeft>5);
+       await page.getByRole("button",{name:"Geser rak ke kiri",exact:true}).click();await page.waitForFunction(()=>document.querySelector(".ls-member-book-shelf").scrollLeft<3);
        await page.getByRole("button",{name:/Rak digitalku/}).click();await page.locator(".ls-home-feature-grid .ls-book-card").nth(1).waitFor();assert.equal(await page.locator(".ls-home-feature-grid .ls-book-card").count(),2);await page.getByRole("button",{name:/Tersedia untuk dipinjam/}).click();
        await page.getByRole("searchbox",{name:"Cari buku di perpustakaan"}).fill("Clean Code");
        await page.getByRole("button",{name:"Cari buku",exact:true}).click();
@@ -137,6 +141,7 @@ try{
      }
      if(path==="/owner/dashboard"){
        await page.getByText("Buku baru untuk ditinjau",{exact:true}).waitFor();
+       await page.waitForFunction(()=>{const plot=document.querySelector(".owner-analytics-plot");const svg=plot?.querySelector("svg");return svg&&Math.abs(svg.viewBox.baseVal.width-plot.clientWidth)<2;});
        assert.equal(await page.locator(".admin-dashboard-queue").count(),0);
        await page.getByRole("button",{name:"Mingguan",exact:true}).click();
        await page.locator(".ls-chart-inspector").getByText("40",{exact:false}).waitFor();

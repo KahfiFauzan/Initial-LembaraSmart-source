@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../../shared/api";
 import "./OwnerAnalyticsPanel.css";
 
@@ -61,21 +61,25 @@ const localTimestamp = (value: string) => {
 
 function BorrowingChart({ series, period }: { series: Bucket[]; period: Period }) {
   const [selected,setSelected]=useState<string|null>(null);
+  const figure=useRef<HTMLElement>(null);
+  const [canvasWidth,setCanvasWidth]=useState(900);
+  useEffect(()=>{const element=figure.current;if(!element)return;const resize=()=>{const width=Math.max(260,Math.floor(element.clientWidth));setCanvasWidth(previous=>previous===width?previous:width);};const observer=new ResizeObserver(resize);observer.observe(element);resize();return()=>observer.disconnect();},[]);
   const active=series.find(point=>point.key===selected)??series.at(-1);
   const peak = Math.max(0, ...series.map(item => item.count));
   const step = Math.max(1, Math.ceil(peak/4));
   const max = step*4;
-  const plotX = 42, plotY = 25, plotH = 140, width = 818;
+  const plotX = 40, plotY = 25, plotH = 140, width = canvasWidth-50;
   const each = width / Math.max(series.length,1);
   const barW = Math.min(48,each * 0.62);
-  return <figure className="owner-analytics-plot">
+  const labelEvery=Math.max(1,Math.ceil(48/each));
+  return <figure ref={figure} className="owner-analytics-plot">
     <div className="ls-chart-inspector" aria-live="polite"><span>{active?dateLabel(active.key,period):"Tidak ada data"}</span><strong>{active?qty(active.count):"—"} <small>buku diserahkan</small></strong></div>
-    <svg viewBox="0 0 900 224" role="group"
+    <svg viewBox={`0 0 ${canvasWidth} 210`} role="group"
       aria-label={`Grafik jumlah buku yang diserahkan dalam ${MODES.find(mode => mode.key === period)?.description}. ${series.map(x => dateLabel(x.key,period) + ": " + x.count).join(", ")}`}>
       {[0,.25,.5,.75,1].map(tick => {
         const y = plotY + plotH - tick * plotH;
         return <g key={tick}>
-          <line x1={plotX} y1={y} x2={890} y2={y} stroke="var(--ls-border)" strokeWidth="1" />
+          <line x1={plotX} y1={y} x2={canvasWidth-10} y2={y} stroke="var(--ls-border)" strokeWidth="1" />
           <text x={plotX - 9} y={y + 4} fill="var(--ls-muted)" fontSize="11" textAnchor="end">{Math.round(max * tick)}</text>
         </g>;
       })}
@@ -90,8 +94,7 @@ function BorrowingChart({ series, period }: { series: Bucket[]; period: Period }
             rx="2" fill="var(--ls-blue)" className="ls-chart-bar" />}
           <text x={x + barW / 2} y={Math.max(16,y - 7)} fontSize="11"
             textAnchor="middle" fill="var(--ls-navy)" fontWeight="700">{point.count || ""}</text>
-          <text x={x + barW / 2} y={192} fill="var(--ls-muted)" fontSize={period === "daily" ? "12" : "10"}
-            textAnchor="middle">{dateLabel(point.key,period)}</text>
+          {(index%labelEvery===0)&&<text x={x + barW / 2} y={192} fill="var(--ls-muted)" fontSize="11" textAnchor="middle">{dateLabel(point.key,period)}</text>}
         </g>;
       })}
     </svg>

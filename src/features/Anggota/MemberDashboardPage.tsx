@@ -4,6 +4,7 @@ import BookCard from "../../components/books/BookCard";
 import BookSkeleton from "../../components/books/BookSkeleton";
 import {localCoverSources} from "../../components/books/BookCover";
 import ArrowIcon from "../../components/ui/ArrowIcon";
+import MemberBookShelf from "./MemberBookShelf";
 import MemberHomeActivity from "../Beranda/MemberHomeActivity";
 import "../Beranda/BerandaPage.css";
 import "./MemberDashboardPage.css";
@@ -22,7 +23,7 @@ export default function MemberDashboardPage({user,books,favorites,busy,loading,o
    <section className="ls-member-library" aria-labelledby="member-library-title">
      <div className="ls-home-section-title"><h2 id="member-library-title">Koleksi bacaan</h2><button className="ls-home-textlink" type="button" onClick={shelf==="saved"?onFavorites:onExplore}>{shelf==="saved"?"Buka rak digital":"Lihat seluruh koleksi"}<ArrowIcon/></button></div>
      <nav className="ls-member-shelves" aria-label="Pilih koleksi"><button type="button" aria-pressed={shelf==="available"} onClick={()=>setShelf("available")}>Tersedia untuk dipinjam <span>{loading?"—":available.length}</span></button><button type="button" aria-pressed={shelf==="saved"} onClick={()=>setShelf("saved")}>Rak digitalku <span>{favorites.length}</span></button></nav>
-     {loading?<BookSkeleton/>:selected.length?<div className="ls-home-feature-grid">{selected.slice(0,5).map(book=><BookCard key={book.id} book={book} saved={saved.has(book.id)} busy={busy} onSave={onFavorite} onBorrow={onBorrow} onDetails={onDetails} compact/>)}</div>:<div className="ls-member-empty"><h3>{shelf==="saved"?"Rak digital masih kosong":"Tidak ada buku yang tersedia"}</h3><p>{shelf==="saved"?"Simpan buku dari katalog agar mudah ditemukan kembali.":"Periksa katalog untuk melihat koleksi yang lain."}</p><button type="button" className="button button-ghost" onClick={onExplore}>Buka katalog</button></div>}
+     {loading?<BookSkeleton/>:selected.length?<MemberBookShelf key={shelf} count={Math.min(selected.length,12)}>{selected.slice(0,12).map(book=><BookCard key={book.id} book={book} saved={saved.has(book.id)} busy={busy} onSave={onFavorite} onBorrow={onBorrow} onDetails={onDetails} compact/>)}</MemberBookShelf>:<div className="ls-member-empty"><h3>{shelf==="saved"?"Rak digital masih kosong":"Tidak ada buku yang tersedia"}</h3><p>{shelf==="saved"?"Simpan buku dari katalog agar mudah ditemukan kembali.":"Periksa katalog untuk melihat koleksi yang lain."}</p><button type="button" className="button button-ghost" onClick={onExplore}>Buka katalog</button></div>}
    </section>
  </section>;
 }
